@@ -78,9 +78,10 @@ public sealed class Timeline
         for (Count what = 0; what < Count.Homing; what++)
             for (int s = 1; s <= seconds; s++) rows[(int)what][s] += rows[(int)what][s - 1];
 
-        // Every gem after the 70th is a homing dagger.
+        // Every gem after the 70th is a homing dagger. An arena can also start you with some.
+        int short3 = run.Gear.Hand switch { >= 3 => -run.Gear.Gems, 2 => 60 - run.Gear.Gems, _ => 70 - run.Gear.Gems };
         for (int s = 0; s <= seconds; s++)
-            rows[(int)Count.Homing][s] = Math.Max(0, rows[(int)Count.Gems][s] - 70 - rows[(int)Count.HomingUsed][s]);
+            rows[(int)Count.Homing][s] = Math.Max(0, rows[(int)Count.Gems][s] - short3 - rows[(int)Count.HomingUsed][s]);
 
         foreach (Enemy e in run.Enemies)
         {

@@ -55,6 +55,11 @@ public partial class ControlWindow : Window
                 AskFor(Own.Text);
             }
         };
+        Connect(Seconds, OwnSecond, StartAtSecond);
+        Connect(Homings, OwnHoming, StartWithHoming);
+        Leviathan.Click += (_, _) => ShowUnlessFine(_controls.ChangeLateStart(_controls.StartAt, _controls.StartHoming, Leviathan.IsChecked == true));
+        LastRun.Click += (_, _) => ShowUnlessFine(_controls.ChangeDeath(best: false));
+        BestRun.Click += (_, _) => ShowUnlessFine(_controls.ChangeDeath(best: true));
         ShotgunHarder.Click += (_, _) => _controls.ShotgunHarder = ShotgunHarder.IsChecked == true;
         HomingHarder.Click += (_, _) => _controls.HomingHarder = HomingHarder.IsChecked == true;
         Blind.Click += (_, _) =>
@@ -137,6 +142,54 @@ public partial class ControlWindow : Window
     }
 
     /// <summary>
+    /// Makes a row of numbers and the box next to it do the same thing.
+    /// </summary>
+    /// <param name="chips">The numbers to click.</param>
+    /// <param name="own">The box for your own.</param>
+    /// <param name="use">What to do with the number.</param>
+    private static void Connect(StackPanel chips, TextBox own, Action<String> use)
+    {
+        foreach (RadioButton chip in chips.Children.OfType<RadioButton>())
+        {
+            chip.Click += (_, _) => use((String)chip.Tag);
+        }
+        own.LostKeyboardFocus += (_, _) => use(own.Text);
+        own.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter)
+            {
+                use(own.Text);
+            }
+        };
+    }
+
+    private void StartAtSecond(String text)
+    {
+        ChangeLateStart(text, _controls.StartAt, second => _controls.ChangeLateStart(second, _controls.StartHoming, _controls.LeviathanUp));
+    }
+
+    private void StartWithHoming(String text)
+    {
+        ChangeLateStart(text, _controls.StartHoming, homing => _controls.ChangeLateStart(_controls.StartAt, homing, _controls.LeviathanUp));
+    }
+
+    /// <summary>
+    /// Uses a new number for the late start. Text that isn't a number changes nothing.
+    /// </summary>
+    /// <param name="text">What was picked or typed.</param>
+    /// <param name="now">The number in use.</param>
+    /// <param name="change">How to change it.</param>
+    private void ChangeLateStart(String text, Int32 now, Func<Int32, Outcome> change)
+    {
+        Boolean number = Int32.TryParse(text, out Int32 wanted);
+        if (number && wanted != now)
+        {
+            ShowUnlessFine(change(wanted));
+        }
+        ShowLateStart(force: true);
+    }
+
+    /// <summary>
     /// Throws the sensitivity rounds away, but only on the second click.
     /// </summary>
     private void Restart()
@@ -209,8 +262,16 @@ public partial class ControlWindow : Window
         ShotgunHarder.IsEnabled = !_controls.Blind;
         HomingHarder.IsEnabled = !_controls.Blind;
         Fill.IsChecked = _controls.Fill;
+        // Neither bar shows in these two, so their switches would only be in the way.
+        Visibility bars = arena is Arenas.Late or Arenas.Death ? Visibility.Collapsed : Visibility.Visible;
+        ShotgunHarder.Visibility = bars;
+        HomingHarder.Visibility = bars;
+        Blind.Visibility = bars;
         HomingPart.Visibility = arena == "homing" ? Visibility.Visible : Visibility.Collapsed;
         ShowNumbers(force: false);
+        LatePart.Visibility = arena == Arenas.Late ? Visibility.Visible : Visibility.Collapsed;
+        ShowLateStart(force: false);
+        ShowDeath(installed: arena == Arenas.Death);
         ShowTest(installed: arena == SpeedTest.CST_ARENA);
         ShowStatus(arena);
     }
@@ -232,6 +293,66 @@ public partial class ControlWindow : Window
         {
             Own.Text = known ? "" : _controls.Numbers;
         }
+    }
+
+    /// <summary>
+    /// Shows where the late start begins and what it gives you.
+    /// </summary>
+    /// <param name="force">Whether to replace what is being typed.</param>
+    private void ShowLateStart(Boolean force)
+    {
+        LateTile.Text = $"{_controls.StartAt}";
+        Mark(Seconds, OwnSecond, _controls.StartAt, force);
+        Mark(Homings, OwnHoming, _controls.StartHoming, force);
+        RecordPace.Content = $"Record pace, {LateStart.RecordHoming(_controls.StartAt)}";
+        Leviathan.IsChecked = _controls.LeviathanUp;
+        // Before that it comes in by itself.
+        Leviathan.Visibility = _controls.StartAt >= LateStart.CST_LEVIATHAN_AT ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>
+    /// Marks the number in use, or puts it in the box when it isn't one of the row.
+    /// </summary>
+    /// <param name="chips">The numbers to click.</param>
+    /// <param name="own">The box for your own.</param>
+    /// <param name="used">The number in use.</param>
+    /// <param name="force">Whether to replace what is being typed.</param>
+    private static void Mark(StackPanel chips, TextBox own, Int32 used, Boolean force)
+    {
+        Boolean known = false;
+        foreach (RadioButton chip in chips.Children.OfType<RadioButton>())
+        {
+            Boolean match = (String)chip.Tag == $"{used}";
+            chip.IsChecked = match;
+            known = known || match;
+        }
+        if (force || !own.IsKeyboardFocused)
+        {
+            own.Text = known ? "" : $"{used}";
+        }
+    }
+
+    /// <summary>
+    /// Shows the deaths you can go back to.
+    /// </summary>
+    /// <param name="installed">Whether one of them is installed.</param>
+    private void ShowDeath(Boolean installed)
+    {
+        DeathPoint? death = _controls.Death;
+        DeathNote.Text = death == null ? "Play the normal game for a minute first." : $"Back to {LateStart.CST_LEAD_IN} seconds before you died at {death.At:0}.";
+        DeathPart.Visibility = installed && death != null ? Visibility.Visible : Visibility.Collapsed;
+        if (death == null)
+        {
+            return;
+        }
+        LastRun.Visibility = _controls.LastRunDeath == null ? Visibility.Collapsed : Visibility.Visible;
+        LastRun.Content = $"Last run, {_controls.LastRunDeath?.At:0}";
+        LastRun.IsChecked = !_controls.BestDeath;
+        BestRun.Visibility = _controls.BestRunDeath == null ? Visibility.Collapsed : Visibility.Visible;
+        BestRun.Content = $"Best run, {_controls.BestRunDeath?.At:0}";
+        BestRun.IsChecked = _controls.BestDeath;
+        String gems = death.Gear.Hand > 2 ? "homing" : "gems";
+        DeathText.Text = $"Starts at {death.From} with a level {death.Gear.Hand} hand and {death.Gear.Gems} {gems}. The bigger enemies that were still up come back at full health. Skulls don't come back, and things can show up in other places.";
     }
 
     /// <summary>
@@ -320,7 +441,7 @@ public partial class ControlWindow : Window
         {
             text = "Ready. Start a run to play it.";
         }
-        else if (playing != arena)
+        else if (playing != arena || !_controls.UpToDate)
         {
             text = "Ready. Restart your run to play it.";
         }

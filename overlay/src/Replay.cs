@@ -9,7 +9,7 @@ using System.Text;
 
 namespace ShotgunOverlay;
 
-public enum Kind { SkullI = 1, SkullII, SkullIII, Spiderling, SkullIV, SquidI, SquidII, SquidIII, SpiderI, SpiderII, Centipede, Gigapede, Ghostpede, Other }
+public enum Kind { SkullI = 1, SkullII, SkullIII, Spiderling, SkullIV, SquidI, SquidII, SquidIII, SpiderI, SpiderII, Centipede, Gigapede, Ghostpede, Leviathan, Thorn, Other }
 
 public sealed class Dagger
 {
@@ -45,11 +45,11 @@ public sealed class Enemy
     {
         Kind.SkullI => (1, 1, false), Kind.SkullII => (5, 1, false), Kind.SkullIII => (10, 1, false), Kind.Spiderling => (3, 1, false), Kind.SkullIV => (100, 1, false),
         Kind.SquidI => (10, 1, true), Kind.SquidII => (10, 2, true), Kind.SquidIII => (30, 3, true), Kind.SpiderI => (25, 1, true), Kind.SpiderII => (200, 1, true),
-        Kind.Centipede => (3, 25, true), Kind.Gigapede => (5, 50, true), Kind.Ghostpede => (10, 10, true), _ => (0, 0, false),
+        Kind.Centipede => (3, 25, true), Kind.Gigapede => (5, 50, true), Kind.Ghostpede => (10, 10, true), Kind.Leviathan => (250, 6, true), Kind.Thorn => (120, 1, false), _ => (0, 0, false),
     };
 
     // Every part that breaks leaves a gem, except on the skulls that never carry one.
-    public bool HasGems => Kind is not (Kind.SkullI or Kind.Spiderling or Kind.SkullIV or Kind.Ghostpede or Kind.Other);
+    public bool HasGems => Kind is not (Kind.SkullI or Kind.Spiderling or Kind.SkullIV or Kind.Ghostpede or Kind.Leviathan or Kind.Thorn or Kind.Other);
 
     // Filled in between the recorded places with a smooth curve. Checked against 60,000 recorded
     // hits, this is off by about one skull width at worst.
@@ -105,6 +105,8 @@ public sealed class Replay
     public DateTime Ended { get; }
     public float Time { get; }
     public float StartTime { get; init; }
+    public float Began { get; }                    // the second on the clock at the start, above 0 after a late start
+    public Gear Gear { get; } = new(Hand: 1, Gems: 0);   // what the arena gave you at the start
     public int Death { get; }
     public int Gems { get; }
     public int Kills { get; }
@@ -149,6 +151,7 @@ public sealed class Replay
         Key = $"{ended:x}-{(int)(Time * 60)}";
         int at = 80 + BitConverter.ToInt32(file, 50), arena = BitConverter.ToInt32(file, at);
         Arena = file.AsSpan(at + 4, arena).ToArray();
+        (Began, Gear) = (LateStart.StartOf(Arena), LateStart.GearOf(Arena));
         ReadEvents(Unpack(file, at + 8 + arena));
     }
 
@@ -317,7 +320,7 @@ public sealed class Replay
 
     private static Kind KindOf(int type, byte skull) => type switch
     {
-        3 => Kind.SquidI, 4 => Kind.SquidII, 5 => Kind.SquidIII, 8 => Kind.SpiderI, 9 => Kind.SpiderII, 7 => Kind.Centipede, 12 => Kind.Gigapede, 15 => Kind.Ghostpede,
+        3 => Kind.SquidI, 4 => Kind.SquidII, 5 => Kind.SquidIII, 8 => Kind.SpiderI, 9 => Kind.SpiderII, 7 => Kind.Centipede, 12 => Kind.Gigapede, 15 => Kind.Ghostpede, 11 => Kind.Leviathan, 13 => Kind.Thorn,
         6 when skull is >= 1 and <= 5 => (Kind)skull,
         _ => Kind.Other,
     };

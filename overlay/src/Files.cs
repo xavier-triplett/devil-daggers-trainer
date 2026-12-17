@@ -20,6 +20,11 @@ public sealed class Settings
     public bool Blind { get; set; }
     public int Level { get; set; } = 1;
     public string HomingNumbers { get; set; } = ShotgunOverlay.HomingNumbers.CST_USUAL;
+    public int StartAt { get; set; } = 400;            // the late start
+    public int StartHoming { get; set; } = 100;        // below 0 for as much as the record runs have
+    public bool LeviathanUp { get; set; } = true;
+    public bool BestDeath { get; set; }                // replays your best run's death, not your last run's
+    public List<MadeArena> Made { get; set; } = [];    // the latest arenas made here, so they are known again next time
     public string GameFolder { get; set; } = @"C:\Program Files (x86)\Steam\steamapps\common\devildaggers";
 
     public static Settings Load()
@@ -47,12 +52,18 @@ public sealed class Settings
     }
 }
 
+// An arena made here for a late start. The goal is the second you died at, or 0 without one.
+public sealed record MadeArena(string Hash, string Name, double Goal);
+
 // Swaps the arena the game loads. It reads mods/survival each time a run starts, so this works
 // while the game is open. Without that file the game plays its normal arena.
 public static class Arenas
 {
     public static readonly (string File, string Name)[] All = [("shotgun", "Shotgun practice, no enemies"), ("homing", "Homing release gauge, level 4"), ("gigapedes", "Gigapede scrapes, level 4"), (SpeedTest.CST_ARENA, "Sensitivity test")];
+    public const string Late = "late", Death = "death";
     private const string Normal = "569fea";
+    private const int MadeToKeep = 50;
+    private static readonly ConcurrentDictionary<string, MadeArena> Made = [];
     private static readonly string Folder = Path.Combine(AppContext.BaseDirectory, "arenas");
     private static readonly Dictionary<string, string> Known = All.Where(a => File.Exists(Path.Combine(Folder, a.File)))
         .ToDictionary(a => Hash(File.ReadAllBytes(Path.Combine(Folder, a.File))), a => a.File);
@@ -61,7 +72,21 @@ public static class Arenas
 
     public static string NameOf(byte[] arena) => NameOfHash(Hash(arena));
 
-    public static string NameOfHash(string hash) => hash.StartsWith(Normal) ? "normal" : Known.GetValueOrDefault(hash, "custom");
+    public static string NameOfHash(string hash) => hash.StartsWith(Normal) ? "normal" : Made.TryGetValue(hash, out MadeArena? made) ? made.Name : Known.GetValueOrDefault(hash, "custom");
+
+    public static MadeArena? MadeFor(byte[] arena) => Made.GetValueOrDefault(Hash(arena));
+
+    public static void Remember(Settings settings) { foreach (MadeArena made in settings.Made) Made[made.Hash] = made; }
+
+    // The arena that comes with the game, or null when it isn't the one this was made for.
+    public static byte[]? FromGame(Settings settings)
+    {
+        try { return File.ReadAllBytes(Path.Combine(settings.GameFolder, "dd", "survival")) is var arena && Hash(arena).StartsWith(Normal) ? arena : null; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    // Whether the run in play started in exactly what is installed. A late start can change and keep its name.
+    public static bool IsLatest(Settings settings, string? hash) => hash == null || settings.Made.LastOrDefault(m => m.Name == NameOfHash(hash)) is not { } made || made.Hash == hash;
 
     private static string Slot(Settings settings) => Path.Combine(settings.GameFolder, "mods", "survival");
 
@@ -72,21 +97,32 @@ public static class Arenas
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return "custom"; }
     }
 
-    public static bool Use(Settings settings, string arena)
+    public static bool UseMade(Settings settings, string name, byte[] arena, double goal)
+    {
+        MadeArena made = new(Hash(arena), name, goal);
+        if (!Install(settings, slot => File.WriteAllBytes(slot, arena))) return false;
+        Made[made.Hash] = made;
+        settings.Made = [.. settings.Made.Where(m => m.Hash != made.Hash).TakeLast(MadeToKeep - 1), made];
+        settings.Save();
+        return true;
+    }
+
+    public static bool Use(Settings settings, string arena) =>
+        Install(settings, arena == "normal" ? null : slot => File.Copy(Path.Combine(Folder, arena), slot, true));
+
+    // Nothing to put there means the game goes back to its own arena.
+    private static bool Install(Settings settings, Action<string>? put)
     {
         string slot = Slot(settings);
         try
         {
+            if (put == null && !File.Exists(slot)) return true;
             // Somebody else's arena is kept, not thrown away.
             if (Current(settings) == "custom" && File.Exists(slot)) File.Copy(slot, slot + "-before-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"));
-            if (arena == "normal")
-            {
-                if (File.Exists(slot)) File.Delete(slot);
-                return true;
-            }
+            if (put == null) { File.Delete(slot); return true; }
             // Not every install comes with a mods folder.
             Directory.CreateDirectory(Path.GetDirectoryName(slot)!);
-            File.Copy(Path.Combine(Folder, arena), slot, true);
+            put(slot);
             return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
@@ -109,6 +145,9 @@ public sealed class Runs
     public Action<Report>? Studied;     // only for runs that just ended
     public Action<Card>? Tested;        // after a run of the sensitivity test
     public SpeedTest? Test;
+    public DeathPoint? LastDeath => Volatile.Read(ref _last);
+    public DeathPoint? BestDeath => Volatile.Read(ref _best);
+    private DeathPoint? _last, _best;
 
     public void Start() => new Thread(Work) { IsBackground = true, Priority = ThreadPriority.BelowNormal }.Start();
 
@@ -123,7 +162,9 @@ public sealed class Runs
     private void Work()
     {
         try { Directory.CreateDirectory(Folder); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log?.Invoke("could not make the runs folder"); }
-        foreach (string file in Files(Folder).OrderByDescending(File.GetLastWriteTimeUtc).Take(Remember)) Study(Load(file), false, false, File.GetLastWriteTime(file));
+        // The longest run is always read, however old it is, because its death can be replayed.
+        string[] kept = [.. Files(Folder).OrderByDescending(File.GetLastWriteTimeUtc)];
+        foreach (string file in kept.Take(Remember).Union(kept.OrderByDescending(Length).Take(1))) Study(Load(file), false, false, File.GetLastWriteTime(file));
         foreach (string file in Files(GameSaves)) { _readFiles.Add(file); Study(Load(file), true, false); }
         Write();
         foreach (byte[]? replay in _work.GetConsumingEnumerable())
@@ -139,6 +180,17 @@ public sealed class Runs
     }
 
     private static IEnumerable<string> Files(string folder) => Directory.Exists(folder) ? Directory.EnumerateFiles(folder, "*.ddreplay") : [];
+
+    // The file name ends with how many ticks the run took.
+    private static int Length(string file) => int.TryParse(Path.GetFileNameWithoutExtension(file).Split('-')[^1], out int ticks) ? ticks : 0;
+
+    // Keeps the latest and the longest run to go back to. A record doesn't say when it was played, so it is never the latest.
+    private void RememberDeath(Replay run, string arena)
+    {
+        if (arena is not ("normal" or Arenas.Late) || LateStart.DeathOf(run, run.Ended) is not { } death) return;
+        if (run.Player == null && (_last == null || death.Ended >= _last.Ended)) Volatile.Write(ref _last, death);
+        if (arena == "normal" && (_best == null || death.At > _best.At)) Volatile.Write(ref _best, death);
+    }
 
     private static byte[]? Load(string file)
     {
@@ -162,8 +214,9 @@ public sealed class Runs
                 return true;
             }
             // A record doesn't say when it was played, so it goes by when it was first read.
-            Report report = Coach.Study(run, arena, run.Player != null ? read ?? DateTime.Now : null);
+            Report report = Coach.Study(run, arena, run.Player != null ? read ?? DateTime.Now : null, Arenas.MadeFor(run.Arena)?.Goal ?? 0);
             _reports[run.Key] = report;
+            RememberDeath(run, arena);
             if (keep) File.WriteAllBytes(Path.Combine(Folder, run.Key + ".ddreplay"), file);
             if (!justEnded) return true;
             Log?.Invoke($"coach read a {report.Seconds:0.0} second run in the {report.Arena} arena. {report.Fix.Title}");

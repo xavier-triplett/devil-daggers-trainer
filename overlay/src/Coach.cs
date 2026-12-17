@@ -54,7 +54,7 @@ public static class Coach
         Kind.SquidI => "Squid I", Kind.SquidII => "Squid II", Kind.SquidIII => "Squid III", Kind.SpiderI => "Spider I", Kind.SpiderII => "Spider II", _ => kind.ToString(),
     };
 
-    public static Report Study(Replay run, string arena, DateTime? ended = null)
+    public static Report Study(Replay run, string arena, DateTime? ended = null, double diedAt = 0)
     {
         List<double[]> aim = [];
         Timeline mine = Timeline.Of(run, aim);
@@ -92,13 +92,14 @@ public static class Coach
                     levels.Add(new Level(number, mine.Reached(what, goal), theirs[theirs.Length / 10], theirs[^(theirs.Length / 10 + 1)]));
             }
 
-        List<Scrape> scrapes = [.. run.Enemies.Where(e => e.Kind == Kind.Gigapede).Select(e => new Scrape(Name(e.Kind), Math.Round(run.StartTime + e.From / 60.0, 1), e.Breaks.Count,
+        double began = run.Began > 0 ? run.Began : run.StartTime;
+        List<Scrape> scrapes = [.. run.Enemies.Where(e => e.Kind == Kind.Gigapede).Select(e => new Scrape(Name(e.Kind), Math.Round(began + e.From / 60.0, 1), e.Breaks.Count,
             e.Breaks.Count > 0 ? Math.Round((e.Breaks[0] - e.From) / 60.0, 1) : null, e.KilledAt is { } done ? Math.Round((done - e.Breaks[0]) / 60.0, 1) : null))];
 
         int moving = mine[Count.Moving, last];
         (double Low, double Mid, double High) usual = Records.Range(Math.Min(last, 1000), t => Behind.Of(t, 0, Math.Min(last, 1000))) ?? default;
         Ending? end = Final(run, run.Eye(), run.Look());
-        double seconds = Math.Round(run.StartTime + run.Time, 2);
+        double seconds = Math.Round(run.Began > 0 ? run.Began + run.Ticks.Count / 60.0 : run.StartTime + run.Time, 2);
 
         List<(double Score, Advice Text)> fixes = [];
         foreach (var group in behind.GroupBy(b => b.What))
@@ -109,6 +110,9 @@ public static class Coach
         }
         if (last >= 15 && end is { Unseen: >= 1 }) fixes.Add((1.2, new("What got you", $"The {end.Killer} that ended it was out of view for {end.Unseen:0.0} of the last 2 seconds.")));
         if (!compared && scrapes.Count > 0) fixes.Add((5, AboutScrapes(scrapes)));
+        if (arena == Arenas.Late) fixes.Add((10, new($"You reached {Math.Floor(seconds):0}", $"That's {seconds - began:0.0} seconds from your start at {began:0}.")));
+        if (arena == Arenas.Death && diedAt > 0)
+            fixes.Add((10, seconds > diedAt ? new("You got past it", $"You reached {seconds:0.0}. Last time you died at {diedAt:0.0}.") : new("Not past it yet", $"You reached {seconds:0.0}. Last time you died at {diedAt:0.0}.")));
         List<Advice> all = [.. fixes.OrderByDescending(f => f.Score).Select(f => f.Text)];
         if (all.Count == 0)
             all.Add(last < 15 ? new("Too short to compare", "The coach needs at least 15 seconds.")

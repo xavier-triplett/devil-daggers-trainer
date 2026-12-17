@@ -45,6 +45,7 @@ public sealed unsafe class Game : IDisposable
     public volatile bool Ready;        // the shot timer has been found
     public volatile string? Hint;      // something the sensitivity test wants to show right now
     public volatile string Arena = "custom";   // the arena of the latest run
+    public volatile string? ArenaHash;
     public SpeedTest? Test { get; init; }
 
     public static double Now => Stopwatch.GetTimestamp() * 1000.0 / Stopwatch.Frequency;
@@ -89,7 +90,8 @@ public sealed unsafe class Game : IDisposable
         if (!_stats.AsSpan(0xd0, 16).SequenceEqual(_arena))
         {
             _stats.AsSpan(0xd0, 16).CopyTo(_arena);
-            string arena = Arenas.NameOfHash(Convert.ToHexStringLower(_arena));
+            string hash = Convert.ToHexStringLower(_arena), arena = Arenas.NameOfHash(hash);
+            ArenaHash = hash;
             _forShotgun = arena is "shotgun" or "custom";
             _forTest = arena == SpeedTest.CST_ARENA;
             _forHoming = arena == "homing";

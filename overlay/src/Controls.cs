@@ -68,6 +68,29 @@ public sealed class Controls
     }
 
     /// <summary>
+    /// Whether your run started in exactly what is installed now.
+    /// </summary>
+    public Boolean UpToDate => Arenas.IsLatest(_settings, Game()?.ArenaHash);
+
+    public Int32 StartAt => _settings.StartAt;
+    public Int32 StartHoming => _settings.StartHoming;
+    public Boolean LeviathanUp => _settings.LeviathanUp;
+
+    /// <summary>
+    /// The homing a late start gives you, with the record pace looked up.
+    /// </summary>
+    public Int32 HomingGiven => StartHoming < 0 ? LateStart.RecordHoming(StartAt) : StartHoming;
+
+    /// <summary>
+    /// Whether to go back to your best run's death. Without one to choose from it is whichever there is.
+    /// </summary>
+    public Boolean BestDeath => _runs.LastDeath == null || (_settings.BestDeath && _runs.BestDeath != null);
+
+    public DeathPoint? LastRunDeath => _runs.LastDeath;
+    public DeathPoint? BestRunDeath => _runs.BestDeath;
+    public DeathPoint? Death => BestDeath ? _runs.BestDeath : _runs.LastDeath;
+
+    /// <summary>
     /// Whether the shotgun's green shrinks and then disappears as you get better.
     /// </summary>
     public Boolean ShotgunHarder
@@ -130,6 +153,10 @@ public sealed class Controls
             Log?.Invoke("could not find the game's folder");
             return new Outcome(Worked: false, "Couldn't find Devil Daggers. Open the game once and try again.");
         }
+        if (arena == Arenas.Late || arena == Arenas.Death)
+        {
+            return PickMade(arena);
+        }
         Boolean worked = Arenas.Use(_settings, arena);
         if (!worked)
         {
@@ -141,13 +168,85 @@ public sealed class Controls
     }
 
     /// <summary>
+    /// Makes and installs a late start or the moments before a death.
+    /// </summary>
+    /// <param name="arena">Which of the two.</param>
+    /// <returns>How it went.</returns>
+    private Outcome PickMade(String arena)
+    {
+        Byte[]? game = Arenas.FromGame(_settings);
+        if (game == null)
+        {
+            Log?.Invoke("the game's own arena is missing or different");
+            return new Outcome(Worked: false, "Couldn't read the game's own arena. Check the game's files in Steam and try again.");
+        }
+        DeathPoint? death = arena == Arenas.Death ? Death : null;
+        if (arena == Arenas.Death && death == null)
+        {
+            return new Outcome(Worked: false, "No death to go back to yet. Play the normal game for at least a minute first.");
+        }
+        Byte[] made;
+        if (death == null)
+        {
+            made = LateStart.Build(game, StartAt, new Gear(Hand: 4, HomingGiven), LateStart.StillUp(game, StartAt, LeviathanUp));
+        }
+        else
+        {
+            made = LateStart.Build(game, death.From, death.Gear, death.Back);
+        }
+        Boolean worked = Arenas.UseMade(_settings, arena, made, death?.At ?? 0);
+        if (!worked)
+        {
+            Log?.Invoke($"could not switch to the {arena} arena");
+            return new Outcome(Worked: false, "Couldn't switch the arena. Try again in a moment.");
+        }
+        Log?.Invoke($"switched to the {arena} arena, starting at {death?.From ?? StartAt}");
+        return new Outcome(Worked: true, "Ready. Restart your run to play it.");
+    }
+
+    /// <summary>
+    /// Changes the late start, and makes it again when it is the one installed.
+    /// </summary>
+    /// <param name="at">The second to start at.</param>
+    /// <param name="homing">The homing to start with, below 0 for the record pace.</param>
+    /// <param name="leviathan">Whether the Leviathan is still alive.</param>
+    /// <returns>How it went.</returns>
+    public Outcome ChangeLateStart(Int32 at, Int32 homing, Boolean leviathan)
+    {
+        const Int32 CST_MOST_HOMING = 9999;
+        _settings.StartAt = Math.Clamp(at, 0, LateStart.CST_LATEST);
+        _settings.StartHoming = Math.Clamp(homing, -1, CST_MOST_HOMING);
+        _settings.LeviathanUp = leviathan;
+        Save();
+        return MakeAgain(Arenas.Late);
+    }
+
+    /// <summary>
+    /// Changes which death to go back to, and makes it again when it is the one installed.
+    /// </summary>
+    /// <param name="best">Whether it is your best run's.</param>
+    /// <returns>How it went.</returns>
+    public Outcome ChangeDeath(Boolean best)
+    {
+        _settings.BestDeath = best;
+        Save();
+        return MakeAgain(Arenas.Death);
+    }
+
+    private Outcome MakeAgain(String arena)
+    {
+        return Arena == arena ? Pick(arena) : new Outcome(Worked: true, "");
+    }
+
+    /// <summary>
     /// Starts the sensitivity test, carries on with it, or adds rounds when it is finished.
     /// </summary>
     /// <param name="over">Whether to throw away the rounds so far.</param>
     /// <returns>How it went.</returns>
     public Outcome FindSpeed(Boolean over)
     {
-        String before = Arena;
+        // The test puts this one back when it is done, and an arena made here isn't kept anywhere.
+        String before = Arena is Arenas.Late or Arenas.Death ? "normal" : Arena;
         Boolean begun = Test.Begin(before, over);
         if (!begun)
         {

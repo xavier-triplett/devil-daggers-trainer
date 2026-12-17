@@ -228,6 +228,7 @@
           <RowDefinition Height="Auto"/>
           <RowDefinition Height="Auto"/>
           <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <RadioButton Style="{StaticResource Mode}" Tag="shotgun" AutomationProperties.Name="Shotgun practice">
@@ -291,7 +292,35 @@
           </DockPanel>
         </RadioButton>
 
-        <RadioButton Style="{StaticResource Mode}" Tag="normal" Grid.Row="2" Grid.ColumnSpan="2" AutomationProperties.Name="Normal game">
+        <RadioButton Style="{StaticResource Mode}" Tag="late" Grid.Row="2" AutomationProperties.Name="Late start">
+          <DockPanel>
+            <Border Style="{StaticResource Tile}">
+              <TextBlock x:Name="LateTile" FontSize="19" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <StackPanel>
+              <TextBlock Style="{StaticResource Name}" Text="Late start"/>
+              <TextBlock Style="{StaticResource Note}" Text="The normal game, starting at the second you pick."/>
+            </StackPanel>
+          </DockPanel>
+        </RadioButton>
+
+        <RadioButton Style="{StaticResource Mode}" Tag="death" Grid.Row="2" Grid.Column="1" AutomationProperties.Name="Replay my death">
+          <DockPanel>
+            <Border Style="{StaticResource Tile}">
+              <Canvas>
+                <Path Data="M35,17 A14,14 0 1 0 38,24" Stroke="{StaticResource Hot}" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                <Path Data="M36,9 V18 H27" Stroke="{StaticResource Hot}" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                <Path Data="M20,20 L28,28 M28,20 L20,28" Stroke="{StaticResource Ink}" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+              </Canvas>
+            </Border>
+            <StackPanel>
+              <TextBlock Style="{StaticResource Name}" Text="Replay my death"/>
+              <TextBlock x:Name="DeathNote" Style="{StaticResource Note}"/>
+            </StackPanel>
+          </DockPanel>
+        </RadioButton>
+
+        <RadioButton Style="{StaticResource Mode}" Tag="normal" Grid.Row="3" Grid.ColumnSpan="2" AutomationProperties.Name="Normal game">
           <DockPanel>
             <Border Style="{StaticResource Tile}">
               <Canvas>
@@ -325,6 +354,43 @@
           </StackPanel>
           <TextBox x:Name="Own" Style="{StaticResource Box}" Tag="Your own, like 8 to 16" MaxLength="60" AutomationProperties.Name="Your own numbers, like 8 to 16"/>
         </DockPanel>
+      </StackPanel>
+
+      <StackPanel x:Name="LatePart" Margin="6,20,6,0">
+        <TextBlock Text="Start at this second" FontWeight="SemiBold" Margin="0,0,0,8"/>
+        <DockPanel>
+          <StackPanel x:Name="Seconds" Orientation="Horizontal" DockPanel.Dock="Left">
+            <RadioButton Style="{StaticResource Chip}" GroupName="Seconds" Tag="225" Content="225"/>
+            <RadioButton Style="{StaticResource Chip}" GroupName="Seconds" Tag="255" Content="255"/>
+            <RadioButton Style="{StaticResource Chip}" GroupName="Seconds" Tag="345" Content="345"/>
+            <RadioButton Style="{StaticResource Chip}" GroupName="Seconds" Tag="400" Content="400"/>
+            <RadioButton Style="{StaticResource Chip}" GroupName="Seconds" Tag="450" Content="450"/>
+          </StackPanel>
+          <TextBox x:Name="OwnSecond" Style="{StaticResource Box}" Tag="Your own, up to 1000" MaxLength="4" AutomationProperties.Name="Your own second to start at, up to 1000"/>
+        </DockPanel>
+        <TextBlock Text="Homing to start with" FontWeight="SemiBold" Margin="0,14,0,8"/>
+        <DockPanel>
+          <StackPanel x:Name="Homings" Orientation="Horizontal" DockPanel.Dock="Left">
+            <RadioButton Style="{StaticResource Chip}" GroupName="Homings" Tag="0" Content="0"/>
+            <RadioButton Style="{StaticResource Chip}" GroupName="Homings" Tag="50" Content="50"/>
+            <RadioButton Style="{StaticResource Chip}" GroupName="Homings" Tag="100" Content="100"/>
+            <RadioButton Style="{StaticResource Chip}" GroupName="Homings" Tag="200" Content="200"/>
+            <RadioButton x:Name="RecordPace" Style="{StaticResource Chip}" GroupName="Homings" Tag="-1"/>
+          </StackPanel>
+          <TextBox x:Name="OwnHoming" Style="{StaticResource Box}" Tag="Your own" MaxLength="4" AutomationProperties.Name="Your own homing to start with"/>
+        </DockPanel>
+        <CheckBox x:Name="Leviathan" Style="{StaticResource Switch}" Margin="0,14,0,0" AutomationProperties.Name="Leviathan still alive">
+          <TextBlock Text="Leviathan still alive" FontWeight="SemiBold"/>
+        </CheckBox>
+        <TextBlock x:Name="LateText" Style="{StaticResource Note}" Margin="0,10,0,0" Text="You start with a level 4 hand. Whatever came in during the 15 seconds before comes back too."/>
+      </StackPanel>
+
+      <StackPanel x:Name="DeathPart" Margin="6,20,6,0">
+        <StackPanel x:Name="Deaths" Orientation="Horizontal">
+          <RadioButton x:Name="LastRun" Style="{StaticResource Chip}" GroupName="Deaths"/>
+          <RadioButton x:Name="BestRun" Style="{StaticResource Chip}" GroupName="Deaths"/>
+        </StackPanel>
+        <TextBlock x:Name="DeathText" Style="{StaticResource Note}" Margin="0,10,0,0"/>
       </StackPanel>
 
       <StackPanel x:Name="TestPart" Margin="6,20,6,0">

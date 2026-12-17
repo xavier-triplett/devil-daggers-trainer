@@ -42,6 +42,7 @@ public static class Program
         Win32.StayPunctual();
         try { _log = new StreamWriter(Path.Combine(AppContext.BaseDirectory, "last-session.log")) { AutoFlush = true }; } catch (IOException) { } catch (UnauthorizedAccessException) { }
         Write("overlay started");
+        Arenas.Remember(Settings);
         if (!Settings.FindGame()) Write("could not find the game's folder yet");
         Tracker.Log = Write;
         LookSpeed.Log = Write;
@@ -75,7 +76,7 @@ public static class Program
         blind.Click += (_, _) => Controls.Blind = !Controls.Blind;
         Forms.ToolStripMenuItem arena = new("Arena");
         // The sensitivity arena is only useful with its test, and that has its own item.
-        foreach ((string file, string name) in Arenas.All.Where(a => a.File != SpeedTest.CST_ARENA).Append(("normal", "Normal game")))
+        foreach ((string file, string name) in Arenas.All.Where(a => a.File != SpeedTest.CST_ARENA).Concat([(Arenas.Late, "Late start"), (Arenas.Death, "Replay my death"), ("normal", "Normal game")]))
         {
             Forms.ToolStripMenuItem item = new(name) { Tag = file };
             item.Click += (_, _) =>

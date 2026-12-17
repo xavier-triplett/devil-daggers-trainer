@@ -85,7 +85,7 @@ button:focus-visible{outline:2px solid var(--hot);outline-offset:-2px}
 </main>
 <script>
 const $=id=>document.getElementById(id)
-const arenas={normal:'Normal run',gigapedes:'Gigapede scrapes',shotgun:'Shotgun practice',homing:'Homing release practice',custom:'Custom arena'}
+const arenas={normal:'Normal run',gigapedes:'Gigapede scrapes',shotgun:'Shotgun practice',homing:'Homing release practice',late:'Late start',death:'Replay of a death',custom:'Custom arena'}
 let data=null,chosen=null,stamp=''
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 // The leaderboard's copy of a run doesn't hold its exact end, so only whole seconds are safe.
