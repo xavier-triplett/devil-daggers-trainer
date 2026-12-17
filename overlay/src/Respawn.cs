@@ -31,10 +31,10 @@ public sealed unsafe class Respawn : IDisposable
 
     private readonly Int32 _process;
     private readonly nint _arenaType;
-    private readonly Func<List<MemoryRange>> _memory;
+    private readonly Func<List<nint>> _arenas;
     private nint _handle, _arena;
     private Double _nextSearch;
-    private Boolean _missing;
+    private Boolean _missing, _stuck;
 
     public Action<String>? Log { get; set; }
 
@@ -43,12 +43,12 @@ public sealed unsafe class Respawn : IDisposable
     /// </summary>
     /// <param name="process">The id of the game's process.</param>
     /// <param name="arenaType">What every arena object of the game starts with.</param>
-    /// <param name="memory">Lists the memory the game keeps its objects in.</param>
-    public Respawn(Int32 process, nint arenaType, Func<List<MemoryRange>> memory)
+    /// <param name="arenas">Searches the game's memory for everything that starts like an arena object.</param>
+    public Respawn(Int32 process, nint arenaType, Func<List<nint>> arenas)
     {
         _process = process;
         _arenaType = arenaType;
-        _memory = memory;
+        _arenas = arenas;
     }
 
     /// <summary>
@@ -67,8 +67,7 @@ public sealed unsafe class Respawn : IDisposable
     /// Makes sure a new Squid is on its way for every one that died. Called several times a second.
     /// </summary>
     /// <param name="killed">How many Squids have died in this run.</param>
-    /// <returns>Whether the game's list was found.</returns>
-    public Boolean Keep(Int32 killed)
+    public void Keep(Int32 killed)
     {
         Byte[]? list = Find(out Int32 next, out nint at);
         if (list == null)
@@ -78,7 +77,7 @@ public sealed unsafe class Respawn : IDisposable
                 Log?.Invoke("could not find the list of spawns, so a Squid that dies stays gone");
             }
             _missing = true;
-            return false;
+            return;
         }
         _missing = false;
 
@@ -88,22 +87,38 @@ public sealed unsafe class Respawn : IDisposable
         Int32 want = CST_SQUIDS + killed;
         Int32 have = Enumerable.Range(0, spawns).Count(i => EnemyOf(list, i) == CST_SQUID);
         // The very next one could be read by the game at this moment, so it is left alone. So is the last one, which keeps the list from starting over.
-        for (Int32 i = Math.Max(CST_SQUIDS, next + 1); i < spawns - 1 && have < want; i++)
+        Int32 first = Math.Max(CST_SQUIDS, next + 1);
+        Boolean wrote = true;
+        for (Int32 i = first; i < spawns - 1 && have < want && wrote; i++)
         {
-            if (EnemyOf(list, i) == CST_NOTHING && Write(at + i * CST_SPAWN + CST_ENEMY, CST_SQUID))
+            if (EnemyOf(list, i) != CST_NOTHING)
+            {
+                continue;
+            }
+            wrote = Write(at + i * CST_SPAWN + CST_ENEMY, CST_SQUID);
+            if (wrote)
             {
                 have++;
                 Log?.Invoke($"a Squid died, so another one comes in. {killed} killed in this run");
             }
         }
-        for (Int32 i = spawns - 2; i >= Math.Max(CST_SQUIDS, next + 1) && have > want; i--)
+        for (Int32 i = spawns - 2; i >= first && have > want && wrote; i--)
         {
-            if (EnemyOf(list, i) == CST_SQUID && Write(at + i * CST_SPAWN + CST_ENEMY, CST_NOTHING))
+            if (EnemyOf(list, i) != CST_SQUID)
+            {
+                continue;
+            }
+            wrote = Write(at + i * CST_SPAWN + CST_ENEMY, CST_NOTHING);
+            if (wrote)
             {
                 have--;
             }
         }
-        return true;
+        if (!wrote && !_stuck)
+        {
+            Log?.Invoke("could not change the list of spawns, so a Squid that dies stays gone");
+        }
+        _stuck = !wrote;
     }
 
     /// <summary>
@@ -116,6 +131,11 @@ public sealed unsafe class Respawn : IDisposable
     {
         next = 0;
         at = 0;
+        // No arena type means a game this wasn't made for. Searching for it would match every empty word.
+        if (_arenaType == 0)
+        {
+            return null;
+        }
         if (_handle == 0)
         {
             _handle = OpenProcess(access: 0x0008 | 0x0010 | 0x0020 | 0x0400, inherit: false, _process);   // the usual reading, plus writing
@@ -125,19 +145,35 @@ public sealed unsafe class Respawn : IDisposable
             return null;
         }
         // Checked every time, so a list that moved or belongs to another arena is never written to.
-        Byte[]? list = _arena == 0 ? null : ListOf(_arena, out next, out at);
+        Byte[]? list = null;
+        if (_arena != 0)
+        {
+            list = ListOf(_arena, out next, out at);
+        }
         if (list != null || Game.Now < _nextSearch)
         {
             return list;
         }
 
         Double began = Game.Now;
-        List<nint> found = [.. Places().Where(place => ListOf(place, out _, out _) != null)];
+        List<nint> found = [];
+        foreach (nint place in _arenas())
+        {
+            Byte[]? its = ListOf(place, out _, out _);
+            if (its != null)
+            {
+                found.Add(place);
+            }
+        }
         _nextSearch = Game.Now + CST_LOOK_AGAIN;
         if (found.Count != 1)
         {
             _arena = 0;
-            Log?.Invoke($"found {found.Count} arenas of the sensitivity test in {Game.Now - began:0} ms, so none of them is used");
+            // The search comes back every two seconds, so this is said once and not every time.
+            if (!_missing)
+            {
+                Log?.Invoke($"found {found.Count} arenas of the sensitivity test in {Game.Now - began:0} ms, so none of them is used");
+            }
             return null;
         }
         _arena = found[0];
@@ -158,7 +194,10 @@ public sealed unsafe class Respawn : IDisposable
         at = 0;
         Int64 type = 0, from = 0, to = 0;
         Int32 index = 0;
-        Boolean read = Read(arena, &type, size: 8) && Read(arena + CST_LIST, &from, size: 8) && Read(arena + CST_LIST_END, &to, size: 8) && Read(arena + CST_NEXT, &index, size: 4);
+        Boolean read = Read(arena, &type, size: 8);
+        read = read && Read(arena + CST_LIST, &from, size: 8);
+        read = read && Read(arena + CST_LIST_END, &to, size: 8);
+        read = read && Read(arena + CST_NEXT, &index, size: 4);
         Int64 length = to - from;
         if (!read || type != _arenaType || from == 0 || length % CST_SPAWN != 0 || length < CST_FEWEST_SPAWNS * CST_SPAWN || length > CST_MOST_SPAWNS * CST_SPAWN)
         {
@@ -191,52 +230,41 @@ public sealed unsafe class Respawn : IDisposable
         return squids && row && WaitOf(list, spawns - 1) == CST_LAST_WAIT && EnemyOf(list, spawns - 1) == CST_NOTHING;
     }
 
+    /// <summary>
+    /// Reads which enemy one spawn brings in.
+    /// </summary>
+    /// <param name="list">The list of spawns.</param>
+    /// <param name="spawn">Which one, counted from the first.</param>
+    /// <returns>The game's number for the enemy.</returns>
     private static Int32 EnemyOf(Byte[] list, Int32 spawn) => BitConverter.ToInt32(list, spawn * CST_SPAWN + CST_ENEMY);
 
+    /// <summary>
+    /// Reads how long the game waits before one spawn.
+    /// </summary>
+    /// <param name="list">The list of spawns.</param>
+    /// <param name="spawn">Which one, counted from the first.</param>
+    /// <returns>The wait in seconds.</returns>
     private static Single WaitOf(Byte[] list, Int32 spawn) => BitConverter.ToSingle(list, spawn * CST_SPAWN);
 
     /// <summary>
-    /// Searches the game's memory for arena objects.
+    /// Sets which enemy one spawn of the running game brings in.
     /// </summary>
-    /// <returns>Everything that starts like one.</returns>
-    private List<nint> Places()
-    {
-        List<nint> found = [];
-        Byte[] chunk = new Byte[1 << 22];
-        foreach (MemoryRange range in _memory())
-        {
-            for (nint from = range.From; from < range.To; from += chunk.Length)
-            {
-                Int32 size = (Int32)Math.Min(chunk.Length, range.To - from);
-                Boolean read;
-                fixed (Byte* p = chunk)
-                {
-                    read = Read(from, p, size);
-                }
-                if (!read)
-                {
-                    continue;
-                }
-                ReadOnlySpan<Int64> words = MemoryMarshal.Cast<Byte, Int64>(chunk.AsSpan(0, size));
-                Int32 start = 0;
-                Int32 hit = words.IndexOf(_arenaType);
-                while (hit >= 0)
-                {
-                    found.Add(from + (start + hit) * 8);
-                    start += hit + 1;
-                    hit = words[start..].IndexOf(_arenaType);
-                }
-            }
-        }
-        return found;
-    }
-
+    /// <param name="at">Where the spawn keeps its enemy.</param>
+    /// <param name="enemy">The game's number for the enemy.</param>
+    /// <returns>Whether the game took it.</returns>
     private Boolean Write(nint at, Int32 enemy)
     {
         Boolean wrote = WriteProcessMemory(_handle, at, &enemy, size: 4, out nint got);
         return wrote && got == 4;
     }
 
+    /// <summary>
+    /// Reads from the running game.
+    /// </summary>
+    /// <param name="at">Where to read.</param>
+    /// <param name="into">Where to put it.</param>
+    /// <param name="size">How many bytes.</param>
+    /// <returns>Whether all of it was read.</returns>
     private Boolean Read(nint at, void* into, Int32 size)
     {
         Boolean read = ReadProcessMemory(_handle, at, into, size, out nint got);

@@ -61,7 +61,7 @@ public sealed unsafe class Game : IDisposable
         _handle = OpenProcess(0x0010 | 0x0400, false, process.Id); // read memory, query
         if (_handle == 0) throw new InvalidOperationException("Could not open the game");
         _look = new LookSpeed(process.Id, Memory);
-        _squids = new Respawn(process.Id, _layout.ArenaType, Memory) { Log = text => Log?.Invoke(text) };
+        _squids = new Respawn(process.Id, _layout.ArenaType, () => Objects(_layout.ArenaType)) { Log = text => Log?.Invoke(text) };
     }
 
     public void Dispose()
@@ -223,9 +223,9 @@ public sealed unsafe class Game : IDisposable
         return all;
     }
 
-    private nint FindPlayer()
+    // Everything in the game's memory that starts with this type.
+    private List<nint> Objects(nint type)
     {
-        double began = Now;
         List<nint> found = [];
         byte[] chunk = new byte[1 << 22];
         foreach ((nint start, nint end) in Memory())
@@ -235,10 +235,17 @@ public sealed unsafe class Game : IDisposable
                 int size = (int)Math.Min(chunk.Length, end - from);
                 fixed (byte* p = chunk) if (!Read(from, p, size)) continue;
                 ReadOnlySpan<long> words = MemoryMarshal.Cast<byte, long>(chunk.AsSpan(0, size));
-                for (int i = 0, hit; (hit = words[i..].IndexOf((long)_layout.PlayerType)) >= 0; i += hit + 1)
+                for (int i = 0, hit; (hit = words[i..].IndexOf((long)type)) >= 0; i += hit + 1)
                     found.Add(from + (i + hit) * 8);
             }
         }
+        return found;
+    }
+
+    private nint FindPlayer()
+    {
+        double began = Now;
+        List<nint> found = Objects(_layout.PlayerType);
         found.RemoveAll(x => !LooksRight(x));
         nint best = found.Count == 1 ? found[0] : Liveliest(found);
         Log?.Invoke($"found {found.Count} player object(s) in {Now - began:0} ms, using {best:x}");
