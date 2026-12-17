@@ -12,7 +12,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 
-namespace ShotgunOverlay;
+namespace DevilDaggersTrainer;
 
 /// <summary>
 /// The scored part of one round, with what decides whether it counts.

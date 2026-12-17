@@ -5,7 +5,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Numerics;
 
-namespace ShotgunOverlay;
+namespace DevilDaggersTrainer;
 
 // What to count, second by second. Everything up to Homing adds up over the run. The rest is how it stood at that moment.
 public enum Count { Gems, Lost, Fired, Hit, Breaks, Shotguns, Moving, Behind, Ahead, HomingUsed, Homing, Skulls, Squids }

@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace ShotgunOverlay;
+namespace DevilDaggersTrainer;
 
 /// <summary>
 /// What happened in the scored part of one round, split by how many skulls were alive at the time.

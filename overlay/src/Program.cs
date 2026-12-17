@@ -11,7 +11,7 @@ using System.Windows.Threading;
 using Drawing = System.Drawing;
 using Forms = System.Windows.Forms;
 
-namespace ShotgunOverlay;
+namespace DevilDaggersTrainer;
 
 public static class Program
 {
@@ -30,6 +30,7 @@ public static class Program
     [STAThread]
     public static void Main()
     {
+        // Both still have the first name of this app, so it never runs next to an older copy.
         using Mutex single = new(true, "ShotgunOverlay", out bool first);
         using EventWaitHandle openAgain = new(false, EventResetMode.AutoReset, "ShotgunOverlayOpen");
         if (!first)
@@ -151,7 +152,7 @@ public static class Program
         menu.Items.Add(blind);
         menu.Items.Add(fill);
         menu.Items.Add("Quit", null, (_, _) => app.Shutdown());
-        using Forms.NotifyIcon tray = new() { Icon = MakeIcon(Forms.SystemInformation.SmallIconSize.Width), Text = "Shotgun overlay", ContextMenuStrip = menu, Visible = true };
+        using Forms.NotifyIcon tray = new() { Icon = MakeIcon(Forms.SystemInformation.SmallIconSize.Width), Text = "Devil Daggers Trainer", ContextMenuStrip = menu, Visible = true };
         tray.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) controls.Open(); };
         RegisteredWaitHandle again = ThreadPool.RegisterWaitForSingleObject(openAgain, (_, _) => app.Dispatcher.BeginInvoke(controls.Open), null, Timeout.Infinite, executeOnlyOnce: false);
 

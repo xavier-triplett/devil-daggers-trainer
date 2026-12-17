@@ -6,7 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 
-namespace ShotgunOverlay;
+namespace DevilDaggersTrainer;
 
 /// <summary>
 /// The look speed setting of the game.

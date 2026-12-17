@@ -11,7 +11,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
 
-namespace ShotgunOverlay;
+namespace DevilDaggersTrainer;
 
 /// <summary>
 /// Keeps the number of Squids up in the running game.

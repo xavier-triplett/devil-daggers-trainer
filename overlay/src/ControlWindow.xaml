@@ -1,8 +1,8 @@
 <!-- The window you use outside the game. One big button for each thing to practice, then the settings for it. -->
-<Window x:Class="ShotgunOverlay.ControlWindow"
+<Window x:Class="DevilDaggersTrainer.ControlWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Shotgun overlay" Width="690" SizeToContent="Height" ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
+        Title="Devil Daggers Trainer" Width="690" SizeToContent="Height" ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
         Background="#0E0E10" Foreground="#FFF8ED" FontFamily="Segoe UI" FontSize="15" UseLayoutRounding="True">
   <Window.Resources>
     <SolidColorBrush x:Key="Ink" Color="#FFF8ED"/>

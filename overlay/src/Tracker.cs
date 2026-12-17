@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 
-namespace ShotgunOverlay;
+namespace DevilDaggersTrainer;
 
 public enum Result { None, Shotgun, TooEarly, TooLate, TooSlow }
 

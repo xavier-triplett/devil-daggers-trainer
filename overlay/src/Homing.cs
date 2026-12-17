@@ -7,7 +7,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
 
-namespace ShotgunOverlay;
+namespace DevilDaggersTrainer;
 
 /// <summary>
 /// How many ticks to hold for a certain number of daggers, from the fewest to the most.

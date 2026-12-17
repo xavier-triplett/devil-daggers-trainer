@@ -6,7 +6,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Forms = System.Windows.Forms;
 
-namespace ShotgunOverlay;
+namespace DevilDaggersTrainer;
 
 // A see-through picture above the game. Clicks go through it and it never takes focus.
 //
@@ -33,7 +33,7 @@ public sealed class OverlayWindow : Forms.NativeWindow, IDisposable
     {
         const int popup = unchecked((int)0x80000000);
         const int topmost = 8, transparent = 0x20, toolWindow = 0x80, layered = 0x80000, noActivate = 0x08000000;
-        CreateHandle(new Forms.CreateParams { Caption = "Shotgun overlay", Style = popup, ExStyle = topmost | transparent | toolWindow | layered | noActivate });
+        CreateHandle(new Forms.CreateParams { Caption = "Devil Daggers Trainer overlay", Style = popup, ExStyle = topmost | transparent | toolWindow | layered | noActivate });
         Thread painter = new(Paint) { IsBackground = true, Priority = ThreadPriority.AboveNormal };
         painter.SetApartmentState(ApartmentState.STA);
         painter.Start();

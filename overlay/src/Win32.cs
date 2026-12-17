@@ -2,7 +2,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Threading;
 
-namespace ShotgunOverlay;
+namespace DevilDaggersTrainer;
 
 public static class Win32
 {

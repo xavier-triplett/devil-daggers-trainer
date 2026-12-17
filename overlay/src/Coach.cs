@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 
-namespace ShotgunOverlay;
+namespace DevilDaggersTrainer;
 
 public sealed record Advice(string Title, string Text);
 public sealed record Spot(double T, double X, double Z);

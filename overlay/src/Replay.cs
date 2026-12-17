@@ -7,7 +7,7 @@ using System.Numerics;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace ShotgunOverlay;
+namespace DevilDaggersTrainer;
 
 public enum Kind { SkullI = 1, SkullII, SkullIII, Spiderling, SkullIV, SquidI, SquidII, SquidIII, SpiderI, SpiderII, Centipede, Gigapede, Ghostpede, Leviathan, Thorn, Other }
 

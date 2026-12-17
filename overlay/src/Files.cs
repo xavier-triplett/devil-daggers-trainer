@@ -8,7 +8,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Threading;
 
-namespace ShotgunOverlay;
+namespace DevilDaggersTrainer;
 
 public sealed class Settings
 {
@@ -19,7 +19,7 @@ public sealed class Settings
     public bool HidingBar { get; set; } = true;        // the homing gauge gets harder
     public bool Blind { get; set; }
     public int Level { get; set; } = 1;
-    public string HomingNumbers { get; set; } = ShotgunOverlay.HomingNumbers.CST_USUAL;
+    public string HomingNumbers { get; set; } = DevilDaggersTrainer.HomingNumbers.CST_USUAL;
     public int StartAt { get; set; } = 400;            // the late start
     public int StartHoming { get; set; } = 100;        // below 0 for as much as the record runs have
     public bool LeviathanUp { get; set; } = true;

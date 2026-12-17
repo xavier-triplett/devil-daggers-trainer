@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
 
-namespace ShotgunOverlay;
+namespace DevilDaggersTrainer;
 
 // What the coach has to say after a run.
 public sealed record Card(string Title, string Text);

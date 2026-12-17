@@ -4,7 +4,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading;
 
-namespace ShotgunOverlay;
+namespace DevilDaggersTrainer;
 
 // Where things are in Devil Daggers v3.2. Found by reading dd.exe.
 // The global is the stats block the game shares with outside tools.
