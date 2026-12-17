@@ -29,7 +29,7 @@ public sealed class SpeedTest
     public const Int32 CST_FULL_TEST = 20, CST_MORE = 10;
     private const Int32 CST_LEAD_IN = 10, CST_ROUND = 40, CST_SETTLE = 10;
     private const Int32 CST_FEWEST_TO_FIT = 5, CST_FEWEST_SHOTS = 300;
-    private const Double CST_FEWEST_SQUIDS = 2.5;
+    private const Double CST_FEWEST_SQUIDS = 4.5;         // out of six, and one that dies is only gone for a second or two
     private static readonly String CST_FILE = Path.Combine(AppContext.BaseDirectory, "sensitivity.json");
 
     /// <summary>
@@ -223,7 +223,7 @@ public sealed class SpeedTest
             }
             if (round == 0)
             {
-                return time < 3 ? "Leave the four Squids alone and kill every skull." : null;
+                return time < 3 ? "Leave the Squids alone and kill every skull." : null;
             }
             return into < 2 ? "New speed" : null;
         }
@@ -495,7 +495,7 @@ public sealed class SpeedTest
     /// Says how far along the test is after a run.
     /// </summary>
     /// <param name="got">How many rounds of the run counted.</param>
-    /// <param name="fewSquids">How many didn't because Squids died.</param>
+    /// <param name="fewSquids">How many didn't because there were too few Squids.</param>
     /// <param name="fewShots">How many didn't because of too little shooting.</param>
     /// <returns>The card to show.</returns>
     private Card Progress(Int32 got, Int32 fewSquids, Int32 fewShots)
@@ -503,7 +503,7 @@ public sealed class SpeedTest
         String why = "";
         if (fewSquids > 0)
         {
-            why = $" {Rounds(fewSquids)} didn't count because Squids died.";
+            why = $" {Rounds(fewSquids)} didn't count because too few Squids were up.";
         }
         else if (fewShots > 0)
         {

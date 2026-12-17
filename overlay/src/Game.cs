@@ -8,15 +8,15 @@ namespace ShotgunOverlay;
 
 // Where things are in Devil Daggers v3.2. Found by reading dd.exe.
 // The global is the stats block the game shares with outside tools.
-public sealed record Layout(nint Global, nint PlayerType)
+public sealed record Layout(nint Global, nint PlayerType, nint ArenaType = 0)
 {
-    public static Layout For(nint moduleBase) => new(moduleBase + 0x256dc0, moduleBase + 0x1fdb18);
+    public static Layout For(nint moduleBase) => new(moduleBase + 0x256dc0, moduleBase + 0x1fdb18, moduleBase + 0x1f8580);
 }
 
 // A stretch of the game's memory.
 public sealed record MemoryRange(nint From, nint To);
 
-// Watches the running game. It only reads, except that the sensitivity test may set the look speed.
+// Watches the running game. It only reads, except that the sensitivity test may set the look speed and bring Squids back.
 public sealed unsafe class Game : IDisposable
 {
     private const int StatsSize = 0x360, PlayerSize = 0x420;
@@ -33,6 +33,8 @@ public sealed unsafe class Game : IDisposable
     private bool _readRecord, _forShotgun, _forTest;
     private volatile bool _forHoming;
     private readonly LookSpeed _look;
+    private readonly Respawn _squids;
+    private double _nextSquids;
 
     public Process Process { get; }
     public Tracker Tracker { get; }
@@ -59,12 +61,14 @@ public sealed unsafe class Game : IDisposable
         _handle = OpenProcess(0x0010 | 0x0400, false, process.Id); // read memory, query
         if (_handle == 0) throw new InvalidOperationException("Could not open the game");
         _look = new LookSpeed(process.Id, Memory);
+        _squids = new Respawn(process.Id, _layout.ArenaType, Memory) { Log = text => Log?.Invoke(text) };
     }
 
     public void Dispose()
     {
         Test?.Rest(_look);
         _look.Dispose();
+        _squids.Dispose();
         CloseHandle(_handle);
     }
 
@@ -98,7 +102,12 @@ public sealed unsafe class Game : IDisposable
             Arena = arena;
         }
         InSandbox = InRun && (_forShotgun || _forHoming);
-        if (InRun && _forTest) Hint = Test?.Play(_look, BitConverter.ToSingle(_stats, 0x350));
+        if (InRun && _forTest)
+        {
+            Hint = Test?.Play(_look, BitConverter.ToSingle(_stats, 0x350));
+            // The game counts kills for each kind of enemy. This is the one for Squid II.
+            if (Test != null && Now >= _nextSquids) { _squids.Keep(BitConverter.ToUInt16(_stats, 0x92)); _nextSquids = Now + 100; }
+        }
         else { Hint = null; Test?.Rest(_look); }
         Watching(replay);
         if (InRun) _endedAt = 0;

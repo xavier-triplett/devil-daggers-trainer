@@ -1,5 +1,5 @@
 // Reads and sets the look speed of the running game, and of the settings file it starts from.
-// This is the only thing the overlay ever changes in the game.
+// Besides this the overlay only ever changes the spawns of its own sensitivity arena.
 using System;
 using System.Collections.Generic;
 using System.IO;

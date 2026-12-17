@@ -3,8 +3,9 @@
 //   gigapedes   a Gigapede every 15 seconds, level 4 hand, 1000 homing, floor the size it is at 480 seconds.
 //               This is the scrape drill from the 1000 second guide by sotp.
 //   homing      no enemies, level 4 hand, 100000 homing. For letting out an exact number of them.
-//   sensitivity four Squid IIs that you leave alone, 5 seconds apart, level 3 hand. Each one lets out
-//               11 skulls every 20 seconds, so there is always the same number to shoot.
+//   sensitivity six Squid IIs that you leave alone, 3 seconds apart, level 3 hand. Each one lets out
+//               11 skulls every 20 seconds, so there is always the same number to shoot. Then half an
+//               hour of empty spawns, one a second, which the overlay turns into Squids when one dies.
 // usage: node make-sandbox.cjs <devildaggers folder> <output folder>
 const fs = require('fs'), path = require('path')
 const [game, out] = process.argv.slice(2)
@@ -38,6 +39,6 @@ function arena({ hand, gems = 0, size = widest, spawns: list = [] }) {
 fs.mkdirSync(out, { recursive: true })
 fs.writeFileSync(path.join(out, 'shotgun'), arena({ hand: 3 }))
 fs.writeFileSync(path.join(out, 'gigapedes'), arena({ hand: 4, gems: 1000, size: widest - shrinks * 480, spawns: [3, ...Array(99).fill(15)].map(delay => [gigapede, delay]) }))
-fs.writeFileSync(path.join(out, 'sensitivity'), arena({ hand: 3, spawns: [[squid2, 3], [squid2, 5], [squid2, 5], [squid2, 5], [nothing, 36000]] }))
+fs.writeFileSync(path.join(out, 'sensitivity'), arena({ hand: 3, spawns: [...Array(6).fill([squid2, 3]), ...Array(1800).fill([nothing, 1]), [nothing, 36000]] }))
 fs.writeFileSync(path.join(out, 'homing'), arena({ hand: 4, gems: 100000 }))
 console.log('wrote shotgun, homing, gigapedes and sensitivity to ' + out)

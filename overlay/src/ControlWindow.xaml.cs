@@ -388,7 +388,7 @@ public partial class ControlWindow : Window
         if (best == null)
         {
             TestTitle.Text = $"{done} of {test.Goal} rounds done";
-            TestText.Text = "Leave the four Squids alone and kill every skull. Dying is fine, but restarting in the middle of a run loses its rounds.";
+            TestText.Text = "Leave the six Squids alone and kill every skull. If a Squid dies, a new one comes in. Dying is fine, but restarting in the middle of a run loses its rounds.";
             return;
         }
         String range = $"{best.Low:0.000} to {best.High:0.000}";

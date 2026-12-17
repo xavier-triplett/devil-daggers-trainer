@@ -230,7 +230,7 @@ function drawSpeed(){
   }
   if(!t.best){
     $('speed').innerHTML=`<div class="bar"><i style="width:${100*t.done/t.goal}%"></i></div>`
-    $('speedCap').textContent='The speeds stay secret until the last round, so you can\'t favor one. Leave the four Squids alone and kill every skull. Dying is fine, just start another run.'
+    $('speedCap').textContent='The speeds stay secret until the last round, so you can\'t favor one. Leave the six Squids alone and kill every skull. If one dies, a new one comes in. Dying is fine, just start another run.'
     return
   }
   const f=v=>v.toFixed(3)

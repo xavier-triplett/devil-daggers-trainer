@@ -258,7 +258,7 @@ public sealed class Controls
             return picked;
         }
         _runs.Refresh();
-        return new Outcome(Worked: true, "Sensitivity test ready. Restart your run, leave the four Squids alone and kill every skull.");
+        return new Outcome(Worked: true, "Sensitivity test ready. Restart your run, leave the six Squids alone and kill every skull.");
     }
 
     /// <summary>
