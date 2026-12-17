@@ -4,7 +4,7 @@ using System.Globalization;
 
 namespace ShotgunOverlay;
 
-public enum Result { None, Shotgun, TooEarly, RapidFire, TooSlow }
+public enum Result { None, Shotgun, TooEarly, TooLate, TooSlow }
 
 // The game's shot timer. Same rules as the practice page, in the same single precision.
 public static class Gun
@@ -242,14 +242,14 @@ public sealed class Tracker
     {
         (int lo, int hi) = _window;
         // The game's own timer decides. It drops far below zero only when a shotgun fires.
-        Result result = before >= 0 ? Result.RapidFire
+        Result result = before >= 0 ? Result.TooLate
             : before >= Gun.Idle && after < -.6f ? Result.Shotgun
             : Result.TooEarly;
-        Result expected = _held > hi ? Result.RapidFire : _held >= lo ? Result.Shotgun : Result.TooEarly;
+        Result expected = _held > hi ? Result.TooLate : _held >= lo ? Result.Shotgun : Result.TooEarly;
         if (result != expected) Misreads++;
         bool opener = !_onBar;
         double place = Math.Min(1, (_held + .5) * Gun.TickMs / BarMs);
-        _frozen = _onBar || result == Result.RapidFire ? place : null;
+        _frozen = _onBar || result == Result.TooLate ? place : null;
         _holding = false;
         _chain = result == Result.Shotgun;
         _ended = !_chain;
@@ -276,7 +276,7 @@ public sealed class Tracker
                 Say(result, "Too early", opener ? "The cooldown was still going" : "Let go " + Seconds(lo - _held) + " s too soon");
                 break;
             default:
-                Say(result, "Rapid fire", opener ? "The first click is a quick click" : "Held " + Seconds(_held - hi) + " s too long");
+                Say(result, "Too late", "Let go " + Seconds(_held - hi) + " s too late");
                 break;
         }
         Log?.Invoke($"{result,-9} {(opener ? "opening" : "chain"),-7} up {_up,3} held {_held,3} window {lo}-{hi} timer {before:0.0000} to {after:0.0000} began {_origin:0.00}{(result == expected ? "" : "  MODEL SAID " + expected)}");
@@ -308,11 +308,13 @@ public sealed class Tracker
     {
         bool over = _holding && _held > _window.Hi;
         (int lo, int hi) = Target(_band);
-        Current = new View(_result, _word, _detail, _streak, _best, [.. _history], [.. _marks],
+        // Says so right when the green has passed. How late it was comes when the button is let go.
+        (string word, string detail) = over ? ("Too late", _onBar ? "Let go now" : "The first click is a quick click") : (_word, _detail);
+        Current = new View(over ? Result.TooLate : _result, word, detail, _streak, _best, [.. _history], [.. _marks],
             lo * Gun.TickMs / BarMs, Math.Min(1, (hi + 1) * Gun.TickMs / BarMs),
             _band.Lo * Gun.TickMs / BarMs, Math.Min(1, (_band.Hi + 1) * Gun.TickMs / BarMs),
             Shrinks && !Blind ? Level : 0, Blind || (Shrinks && Level == TopLevel),
             _holding && (_onBar || over) ? _origin : null, _frozen,
-            over ? Result.RapidFire : _holding ? Result.None : _result);
+            over ? Result.TooLate : _holding ? Result.None : _result);
     }
 }

@@ -140,7 +140,7 @@ body.blind .stats{margin-top:6px}
    </div>
   </div>
   <div class="toggles">
-   <button id="sounds" class="toggle" aria-pressed="true" title="The game's shotgun and rapid fire sounds">Sounds<span class="switch"></span></button>
+   <button id="sounds" class="toggle" aria-pressed="true" title="The game's own sounds">Sounds<span class="switch"></span></button>
    <button id="blind" class="toggle" aria-pressed="false" title="Hide the bar and the shot log. Click anywhere on the page.">Blind<span class="switch"></span></button>
    <button id="sound" class="toggle" aria-pressed="false">Metronome <small id="bpm"></small><span class="switch"></span></button>
   </div>
@@ -190,7 +190,7 @@ function windowFor(timer,gap){
  return {start,lo,hi:n-1}
 }
 function judge(w,hold){
- if(hold>w.hi)return {kind:'Rapid fire',timer:0}
+ if(hold>w.hi)return {kind:'Too late',timer:0}
  if(hold>=w.lo)return {kind:'Shotgun',timer:postShot}
  let timer=w.start
  for(let i=0;i<hold;i++)timer=advance(timer,true)
@@ -288,7 +288,7 @@ function freezeFill(start,time,kind){
  }
  el('fill').className=kind
 }
-const labels={hit:'Shotgun',early:'Too early',rapid:'Rapid fire',slow:'Too slow'}
+const labels={hit:'Shotgun',early:'Too early',rapid:'Too late',slow:'Too slow'}
 function stats(){
  el('streak').textContent=streak
  el('best').textContent=best
@@ -426,14 +426,22 @@ function press(t,key){
  if(!onBar){
   clearFill()
   showZone(followWindow)
-  zoneTimers.push(at((start+w.hi+1)*tickMs,()=>{startFill(start);el('fill').className='over'}))
+  zoneTimers.push(at((start+w.hi+1)*tickMs,()=>{
+   startFill(start)
+   el('fill').className='over'
+   say('rapid','Too late','The first click is a quick click. Let go now.')
+  }))
   return
  }
  showZone(w)
  startFill(start)
  // Light the zone while a release would fire, on the game's tick boundaries.
  const enter=()=>{el('fill').className='in';el('band').classList.add('live')}
- const leave=()=>{el('fill').className='over';el('band').classList.remove('live')}
+ const leave=()=>{
+  el('fill').className='over'
+  el('band').classList.remove('live')
+  say('rapid','Too late','The green has passed. Let go now.')
+ }
  if(w.hi>=w.lo)zoneTimers.push(at((start+w.lo)*tickMs,enter))
  zoneTimers.push(at((start+w.hi+1)*tickMs,leave))
 }
@@ -452,7 +460,7 @@ function release(t,key){
   say('early','Too fast','Leave a little more time between clicks.')
   return
  }
- const kind={'Shotgun':'hit','Too early':'early','Rapid fire':'rapid'}[r.kind]
+ const kind={'Shotgun':'hit','Too early':'early','Too late':'rapid'}[r.kind]
  if(kind==='hit')shotSound()
  freezeFill(start,t,kind)
  const first=w.start===idle,prior=previous
@@ -483,7 +491,7 @@ function release(t,key){
   resetLater()
  }else{
   const why=onBar?'':'The first click is a quick click, so let go right away. '
-  outcome('rapid','Rapid fire',why+'You held '+amount(t-closes)+' too long.',newChain)
+  outcome('rapid','Too late',why+'You let go '+amount(t-closes)+' late.',newChain)
   resetLater()
  }
 }

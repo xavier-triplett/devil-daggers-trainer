@@ -16,7 +16,7 @@ for(let gap=1;gap<=70;gap++) {
   for(let hold=0;hold<=60;hold++) {
     const min = Math.max(0,19-Math.floor(gap/2))
     const max = gap>=39 ? 9 : min+8
-    const expected = hold<min ? 'Too early' : hold>max ? 'Rapid fire' : 'Shotgun'
+    const expected = hold<min ? 'Too early' : hold>max ? 'Too late' : 'Shotgun'
     assert.equal(sample(previous,gap*tickMs,(gap+hold)*tickMs).kind,expected)
   }
 }
@@ -33,8 +33,8 @@ for(const prior of [null,previous,{timer:sample(previous,326.3,424).timer,time:4
       assert.equal(sample(prior,down,earliest-0.01).kind,'Too early')
       assert.equal(sample(prior,down,earliest).kind,'Shotgun')
     }
-    if(w.hi>=w.lo&&rapid-0.01>down) assert.notEqual(sample(prior,down,rapid-0.01).kind,'Rapid fire')
-    assert.equal(sample(prior,down,Math.max(down,rapid)).kind,'Rapid fire')
+    if(w.hi>=w.lo&&rapid-0.01>down) assert.notEqual(sample(prior,down,rapid-0.01).kind,'Too late')
+    assert.equal(sample(prior,down,Math.max(down,rapid)).kind,'Too late')
   }
 }
 // The bar: a release lands inside the green zone exactly when the game fires a
@@ -85,7 +85,7 @@ const tap=sample(previous,50,130)
 assert.equal(tap.kind,'Too early')
 assert(readyAt({timer:tap.timer,time:130})-130>maxGapMs)
 assert.equal(sample(null,0,9*tickMs).kind,'Shotgun')
-assert.equal(sample(null,0,10*tickMs).kind,'Rapid fire')
+assert.equal(sample(null,0,10*tickMs).kind,'Too late')
 assert.equal(sample(previous,300,375).kind,'Too early')
 assert.equal(sample(previous,50,375).kind,'Shotgun')
 assert(!edge(previous,50,375,'Shotgun'))
@@ -96,9 +96,9 @@ assert.equal(early.kind,'Too early')
 assert.equal(early.w.lo,10)
 const retry={timer:early.timer,time:424}
 const late=sample(retry,474,660)
-assert.deepEqual([late.w.lo,late.w.hi,late.kind],[2,10,'Rapid fire'])
+assert.deepEqual([late.w.lo,late.w.hi,late.kind],[2,10,'Too late'])
 const rapid={timer:late.timer,time:660}
-assert.equal(sample(rapid,665,695).kind,'Rapid fire')
+assert.equal(sample(rapid,665,695).kind,'Too late')
 assert.equal(sample(rapid,720,780).kind,'Shotgun')
 assert.equal(sample(previous,2,5),null)
 console.log('Timing boundaries passed, bar checked at '+barChecks+' releases')
@@ -139,7 +139,7 @@ function parse(file) {
 
 const ids=[1328,1785,3039,3068,3069,3168,3182,3183,3190,3367,3452,3476,4289,5267,5285,5720,6169,6170]
 async function verify(location) {
-  const totals={'Shotgun':0,'Too early':0,'Rapid fire':0,openers:0}
+  const totals={'Shotgun':0,'Too early':0,'Too late':0,openers:0}
   for(const id of ids) {
     let file
     if(location==='--download') {
@@ -159,7 +159,7 @@ async function verify(location) {
       const context='Replay '+id+' at tick '+end
       // Anchor each trial to an observed normal shot, not a predicted result.
       if(prior) {
-        const actual=last.shot?'Shotgun':ticks.slice(i,end+1).some(t=>t.rapid)?'Rapid fire':'Too early'
+        const actual=last.shot?'Shotgun':ticks.slice(i,end+1).some(t=>t.rapid)?'Too late':'Too early'
         assert.equal(sample(prior,i*tickMs,end*tickMs).kind,actual,context)
         totals[actual]++
       }
@@ -173,6 +173,6 @@ async function verify(location) {
     }
   }
   console.log(totals)
-  assert.deepEqual(totals,{'Shotgun':8198,'Too early':286,'Rapid fire':1369,openers:925})
+  assert.deepEqual(totals,{'Shotgun':8198,'Too early':286,'Too late':1369,openers:925})
 }
 if(process.argv[2]) verify(process.argv[2]).catch(error=>{console.error(error);process.exitCode=1})

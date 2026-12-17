@@ -285,7 +285,7 @@ public sealed class HomingTracker
         Result result = Result.Shotgun;
         if (off != 0)
         {
-            result = close ? Result.TooEarly : Result.RapidFire;
+            result = close ? Result.TooEarly : Result.TooLate;
         }
         _history.Add(new HistoryDot(result, Loose: false));
         if (_history.Count > CST_HISTORY)
@@ -370,7 +370,7 @@ public sealed class HomingTracker
         HoldWindow under = WindowFor(Math.Max(HomingNumbers.CST_FEWEST, _target - 1));
         HoldWindow above = WindowFor(_target + 1);
         Double? off = _off.Count == 0 ? null : _off.Average();
-        Result fill = _holding && _held > above.Hi ? Result.RapidFire : Result.None;
+        Result fill = _holding && _held > above.Hi ? Result.TooLate : Result.None;
         Current = new View(_result, _word, _detail, _streak, _best, [.. _history], _holding ? [] : [.. _marks],
             BandFrom: exact.Lo / bar, BandTo: (exact.Hi + 1) / bar, GunFrom: under.Lo / bar, GunTo: (above.Hi + 1) / bar,
             Level: 0, Hidden: Blind || (Hides && _hidden), FillFrom: _holding ? _origin : null, FillAt: null, FillResult: fill)

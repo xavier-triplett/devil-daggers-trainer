@@ -87,7 +87,7 @@ public sealed class Panel
             f = System.Math.Clamp(f, 0, 1);
             // The line is drawn slightly ahead, so it can pass the green just after a good release.
             // It only turns red once the gun itself has gone over.
-            bool over = v.FillResult == Result.RapidFire;
+            bool over = v.FillResult == Result.TooLate;
             Brush color = !moving || over ? Tone(v.FillResult) : f >= v.GunFrom ? Good : Hot;
             Rect done = new(track.X, track.Y, f * track.Width, track.Height);
             dc.PushOpacity(.45);
@@ -143,7 +143,7 @@ public sealed class Panel
     {
         Result.Shotgun => Good,
         Result.TooEarly => Early,
-        Result.RapidFire or Result.TooSlow => Bad,
+        Result.TooLate or Result.TooSlow => Bad,
         _ => Ink,
     };
 
