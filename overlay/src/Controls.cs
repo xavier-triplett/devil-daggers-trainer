@@ -125,6 +125,11 @@ public sealed class Controls
     /// <returns>How it went.</returns>
     public Outcome Pick(String arena)
     {
+        if (!_settings.FindGame())
+        {
+            Log?.Invoke("could not find the game's folder");
+            return new Outcome(Worked: false, "Couldn't find Devil Daggers. Open the game once and try again.");
+        }
         Boolean worked = Arenas.Use(_settings, arena);
         if (!worked)
         {

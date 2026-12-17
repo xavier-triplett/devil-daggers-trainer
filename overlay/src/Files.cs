@@ -34,6 +34,13 @@ public sealed class Settings
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { return new(); }
     }
 
+    // Asks Steam when the game isn't where it was last time. False when it can't be found.
+    public bool FindGame()
+    {
+        if (!Steam.HasGame(GameFolder) && Steam.FindGame() is { } found) GameFolder = found;
+        return Steam.HasGame(GameFolder);
+    }
+
     public void Save()
     {
         try { File.WriteAllText(At, JsonSerializer.Serialize(this, Pretty)); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
@@ -72,8 +79,14 @@ public static class Arenas
         {
             // Somebody else's arena is kept, not thrown away.
             if (Current(settings) == "custom" && File.Exists(slot)) File.Copy(slot, slot + "-before-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"));
-            if (arena == "normal") File.Delete(slot);
-            else File.Copy(Path.Combine(Folder, arena), slot, true);
+            if (arena == "normal")
+            {
+                if (File.Exists(slot)) File.Delete(slot);
+                return true;
+            }
+            // Not every install comes with a mods folder.
+            Directory.CreateDirectory(Path.GetDirectoryName(slot)!);
+            File.Copy(Path.Combine(Folder, arena), slot, true);
             return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }

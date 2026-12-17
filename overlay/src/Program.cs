@@ -42,6 +42,7 @@ public static class Program
         Win32.StayPunctual();
         try { _log = new StreamWriter(Path.Combine(AppContext.BaseDirectory, "last-session.log")) { AutoFlush = true }; } catch (IOException) { } catch (UnauthorizedAccessException) { }
         Write("overlay started");
+        if (!Settings.FindGame()) Write("could not find the game's folder yet");
         Tracker.Log = Write;
         LookSpeed.Log = Write;
         Tracker.Shrinks = Settings.ShrinkingGreen;
