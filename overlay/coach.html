@@ -56,6 +56,7 @@ button:focus-visible{outline:2px solid var(--hot);outline-offset:-2px}
 .parts td b{display:block;font-size:16px;font-weight:600}
 .parts td small{display:block;font-size:12px;color:var(--faint)}
 .parts td.bad b{color:var(--bad)}
+.parts td.ahead b,.levels .ahead b{color:var(--good)}
 .levels{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:14px;font-size:14px;color:var(--muted)}
 .levels b{color:var(--ink);font-weight:600}
 .levels .bad b{color:var(--bad)}
@@ -73,7 +74,7 @@ button:focus-visible{outline:2px solid var(--hot);outline-offset:-2px}
   <ul class="then" id="then"></ul>
   <section id="speedBox"><header><h2>Mouse sensitivity</h2><span id="speedCount"></span></header><div id="speed"></div><p class="cap" id="speedCap"></p></section>
   <div class="grid" id="grid" hidden>
-    <section class="wide" id="partsBox"><header><h2>You against the record runs</h2><span>21 runs from the official top 100</span></header><div class="scroll"><table class="parts"><thead id="partsHead"></thead><tbody id="parts"></tbody></table></div><div class="levels" id="levels"></div><p class="cap">The small numbers are what record runs do in the same seconds. Red is outside that. Shotgun and homing daggers don't count toward rapid fire.</p></section>
+    <section class="wide" id="partsBox"><header><h2>You against the record runs</h2><span>21 runs from the official top 100</span></header><div class="scroll"><table class="parts"><thead id="partsHead"></thead><tbody id="parts"></tbody></table></div><div class="levels" id="levels"></div><p class="cap">The small numbers are what record runs do in the same seconds. Green is ahead of them and red is behind. Shotgun and homing daggers don't count toward rapid fire.</p></section>
     <section id="gemBox"><header><h2>Gems</h2><span id="gemRead"></span></header><div id="gemLine"></div></section>
     <section id="skullBox"><header><h2>Skulls alive</h2><span id="skullRead"></span></header><div id="skullLine"></div></section>
     <section class="wide" id="homingBox"><header><h2>Homing in the bank</h2><span id="homingRead"></span></header><div id="homingLine"></div></section>
@@ -132,13 +133,15 @@ function draw(){
 function drawParts(run){
   $('partsBox').hidden=!run.parts.length
   const unit=['','','%','%','',''],show=(v,i)=>(i===5?v.toFixed(1):Math.round(v))+unit[i]
+  // More is better for gems, hits and breaks. Ahead only counts when the numbers on screen show it, so a tie stays white.
+  const more=[true,false,true,false,true,false],n=(v,i)=>parseFloat(show(v,i)),ahead=(c,i)=>more[i]?n(c.yours,i)>n(c.high,i):n(c.yours,i)<n(c.low,i),behind=(c,i)=>more[i]?n(c.yours,i)<n(c.low,i):n(c.yours,i)>n(c.high,i)
   $('partsHead').innerHTML='<tr><th></th>'+data.columns.map(c=>`<th>${c}</th>`).join('')+'</tr>'
   $('parts').innerHTML=run.parts.map(p=>`<tr><td><b>${p.name}</b><small>${p.from} to ${p.to} s</small></td>`+p.cells.map((c,i)=>{
     if(!c)return '<td><small>no data</small></td>'
     const a=show(c.low,i),b=show(c.high,i)
-    return `<td class="${c.worse?'bad':''}"><b>${show(c.yours,i)}</b><small>${a===b?a:a+' to '+b}</small></td>`
+    return `<td class="${behind(c,i)?'bad':ahead(c,i)?'ahead':''}"><b>${show(c.yours,i)}</b><small>${a===b?a:a+' to '+b}</small></td>`
   }).join('')+'</tr>').join('')
-  $('levels').innerHTML=run.levels.map(l=>`<span class="${(l.yours??run.seconds)>l.high?'bad':''}">Level ${l.number} <b>${l.yours==null?'not reached':l.yours+' s'}</b> (records ${l.low} to ${l.high} s)</span>`).join('')
+  $('levels').innerHTML=run.levels.map(l=>`<span class="${(l.yours??run.seconds)>l.high?'bad':l.yours!=null&&l.yours<l.low?'ahead':''}">Level ${l.number} <b>${l.yours==null?'not reached':l.yours+' s'}</b> (records ${l.low} to ${l.high} s)</span>`).join('')
 }
 
 // Your line over the shaded range of the record runs. Point at it to read the numbers.

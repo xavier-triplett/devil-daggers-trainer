@@ -45,6 +45,8 @@ public static class Coach
         Shotguns = new("Shotguns", false, 3, (t, a, b) => t.Between(Count.Shotguns, a, b), (_, a, b) => a == Opening && b - a >= 20),
         Homing = new("Homing fired", false, 10, (t, a, b) => t.Between(Count.HomingUsed, a, b), (_, a, _) => a < 600);
     private static readonly Measure[] Shown = [Gems, Lost, HitRate, Behind, Breaks, Crowd], All = [.. Shown, Shotguns, Homing];
+    // How you shoot, not what came of it. A top run can do these its own way, so they never come first.
+    private static readonly Measure[] Habits = [HitRate, Behind, Breaks];
 
     public static string[] Columns => [.. Shown.Select(m => m.Name)];
 
@@ -101,14 +103,14 @@ public static class Coach
         Ending? end = Final(run, run.Eye(), run.Look());
         double seconds = Math.Round(run.Began > 0 ? run.Began + run.Ticks.Count / 60.0 : run.StartTime + run.Time, 2);
 
-        List<(double Score, Advice Text)> fixes = [];
+        List<(double Score, Advice Text)> fixes = [], habits = [];
         foreach (var group in behind.GroupBy(b => b.What))
         {
             // Show the worst stretch, except for gems, where the first slip is what the later ones come from.
             var shown = group.Key == Gems ? group.First() : group.MaxBy(b => b.Score);
-            fixes.Add((group.Max(b => b.Score), Explain(shown.What, mine, shown.From, shown.To)));
+            (Habits.Contains(group.Key) ? habits : fixes).Add((group.Max(b => b.Score), Explain(shown.What, mine, shown.From, shown.To)));
         }
-        if (last >= 15 && end is { Unseen: >= 1 }) fixes.Add((1.2, new("What got you", $"The {end.Killer} that ended it was out of view for {end.Unseen:0.0} of the last 2 seconds.")));
+        if (last >= 15 && end is { Unseen: >= 1 }) fixes.Add((1.2, new($"{end.Killer} from out of view", $"The {end.Killer} that ended it was out of view for {end.Unseen:0.0} of the last 2 seconds.")));
         if (!compared && scrapes.Count > 0) fixes.Add((5, AboutScrapes(scrapes)));
         if (arena == Arenas.Late) fixes.Add((10, new($"You reached {Math.Floor(seconds):0}", $"That's {seconds - began:0.0} seconds from your start at {began:0}.")));
         if (arena == Arenas.Death && diedAt > 0)
@@ -116,8 +118,10 @@ public static class Coach
         List<Advice> all = [.. fixes.OrderByDescending(f => f.Score).Select(f => f.Text)];
         if (all.Count == 0)
             all.Add(last < 15 ? new("Too short to compare", "The coach needs at least 15 seconds.")
-                : compared ? new("On record pace", $"Everything up to {last} seconds was in the range of the record runs.")
-                : new("Practice run", "Only runs in the normal game are compared with the record runs."));
+                : !compared ? new("Practice run", "Only runs in the normal game are compared with the record runs.")
+                : end != null ? new($"On pace until the {end.Killer}", $"Your gems and skulls were in the range of the record runs for all {last} seconds. The {end.Killer} that ended it was in view, so it came down to the dodge.")
+                : new("On record pace", $"Your gems and skulls were in the range of the record runs for all {last} seconds."));
+        all.AddRange(habits.OrderByDescending(h => h.Score).Select(h => h.Text));
         return new Report(run.Key, ended ?? run.Ended, seconds, arena, run.Death >= 0 && run.Death < Deaths.Length ? Deaths[run.Death] : "Unknown", run.Gems, run.Kills, compared,
             Line(Count.Gems), Line(Count.Homing), Line(Count.Skulls), Line(Count.Squids), step, mine[Count.Lost, last], Math.Round(HitRate.Of(mine, 0, last)),
             parts, levels, scrapes,
@@ -143,7 +147,7 @@ public static class Coach
                 return new("Farm more before the Centipede", $"You had {mine[Count.Gems, to]} gems when it came at {to} seconds. Record runs have about {theirGems:0}, and 45 makes you level 3 as it dies.{(few ? " " + leave : "")}");
             string why = mine.Between(Count.Lost, from, to) >= (mid - yours) / 2 ? $"You let {mine.Between(Count.Lost, from, to)} more disappear."
                 : few ? leave
-                : "The gems are in the Skull IIs and IIIs, so take those first when a Squid lets them out.";
+                : Missed(mine, from, to) ?? "The gems are in the Skull IIs and IIIs, so take those first when a Squid lets them out.";
             return new("Behind on gems", $"You picked up {yours:0} {when}. Record runs get about {mid:0}. {why}");
         }
         if (what == Lost)
@@ -166,6 +170,14 @@ public static class Coach
         double up = Records.Range(worst, t => t[Count.Skulls, worst])!.Value.Mid, squidsUp = Records.Range(worst, t => t[Count.Squids, worst])!.Value.Mid;
         string yourSquids = mine[Count.Squids, worst] == 1 ? "1 Squid" : $"{mine[Count.Squids, worst]} Squids";
         return new("Clear the skulls sooner", $"At {worst} seconds you had {mine[Count.Skulls, worst]} skulls up with {yourSquids} alive. Record runs had {(up < 1 ? "cleared theirs" : $"about {up:0}")} with {squidsUp:0}. {(to <= SixSquids ? "Leave the Squids and kill" : "Kill")} every skull as it comes out.");
+    }
+
+    // Missing a lot is worth a mention when it cost gems. Null when the hit rate was fine.
+    private static string? Missed(Timeline mine, int from, int to)
+    {
+        if (!HitRate.Enough(mine, from, to) || Records.Range(to, t => HitRate.Of(t, from, to)) is not var (low, _, high)) return null;
+        double yours = HitRate.Of(mine, from, to);
+        return yours < low - HitRate.Slack ? $"{yours:0}% of your rapid fire hit there, and record runs land {low:0} to {high:0}%." : null;
     }
 
     private static Advice AboutScrapes(List<Scrape> all)
