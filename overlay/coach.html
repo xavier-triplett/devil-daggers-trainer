@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Devil Daggers coach</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http%3A//www.w3.org/2000/svg%22%20viewBox=%220%200%2032%2032%22%3E%3Crect%20width=%2232%22%20height=%2232%22%20rx=%227%22%20fill=%22%231b100a%22/%3E%3Cpath%20d=%22M16%202.5%2020%2018h-8zM8%2018h16v3.5H8zM14%2021.5h4V27h-4z%22%20fill=%22%23ff915b%22/%3E%3Ccircle%20cx=%2216%22%20cy=%2227.5%22%20r=%222.5%22%20fill=%22%23ff915b%22/%3E%3Cpath%20d=%22M16%202.5V18h-4z%22%20fill=%22%23ffc09c%22/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:dark;--bg:#0e0e10;--ink:#fff8ed;--muted:#b4ada8;--faint:#8e8783;--line:#ffffff17;--hot:#ff915b;--good:#87e9bb;--early:#ffc86b;--bad:#ff7d6e;--mono:Consolas,"SFMono-Regular",monospace}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 50% -10%,#2b1d16 0%,transparent 62%),var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+main{width:min(92vw,780px);margin:clamp(20px,5vh,56px) auto 56px}
+p,h1,h2{margin:0}
+.eyebrow{font:700 12px/1 var(--mono);letter-spacing:2px;text-transform:uppercase;color:var(--hot)}
+h1{font-size:clamp(36px,8vw,56px);font-weight:700;letter-spacing:-.05em;line-height:1.05;margin:12px 0 12px}
+.lede{font-size:19px;color:#eee6df;max-width:36em;text-wrap:pretty}
+.meta{margin-top:10px;font-size:14px;color:var(--muted)}
+.then{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:10px;font-size:15px;color:var(--muted);max-width:44em}
+.then li{padding-left:14px;border-left:2px solid var(--line);text-wrap:pretty}
+.then b{display:block;font-weight:600;color:var(--ink)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:28px}
+section{min-width:0;padding:18px 20px 20px;border:1px solid var(--line);border-radius:18px;background:#ffffff06}
+section.wide{grid-column:1/-1}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}
+h2{font-size:17px;font-weight:650}
+header span{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+svg{display:block;width:100%;height:auto;overflow:visible}
+text{font:13px "Segoe UI",system-ui,sans-serif;fill:var(--muted)}
+.cap{margin-top:12px;font-size:14px;color:var(--muted);text-wrap:pretty}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center;font-size:13px;color:var(--muted)}
+.three b{display:block;font-size:22px;line-height:1.2;font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
+.three .bad b{color:var(--bad)}
+#speedBox{margin-top:28px}
+#grid+#speedBox{margin-top:14px}
+.bar{height:10px;border-radius:5px;background:#ffffff12;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:5px;background:var(--hot)}
+.answer{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 22px;margin-bottom:14px}
+.answer b{font-size:44px;line-height:1;font-weight:700;letter-spacing:-.04em}
+.answer p{flex:1 1 280px;font-size:15px;color:#eee6df;text-wrap:pretty}
+.dpi{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:14px;font-size:14px;color:var(--muted)}
+.dpi input{width:84px;padding:5px 8px;border:1px solid #ffffff2e;border-radius:8px;background:#ffffff0a;color:var(--ink);font:inherit}
+.dpi b{color:var(--ink);font-weight:600}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th{font-weight:400;text-align:left;color:var(--faint);padding:0 8px 6px 0;white-space:nowrap}
+td{padding:0;border-top:1px solid var(--line);white-space:nowrap}
+td:first-child button{padding-left:8px}
+tr button{display:block;width:100%;padding:8px 8px 8px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+tbody tr:hover{background:#ffffff0a}
+tbody tr.on{background:#ff915b1f}
+button:focus-visible{outline:2px solid var(--hot);outline-offset:-2px}
+#aim svg{max-height:210px}
+.parts th,.parts td{text-align:right;padding:8px 0 8px 14px;vertical-align:top}
+.parts th{padding-top:0;white-space:normal;line-height:1.25;vertical-align:bottom}
+.parts th:first-child,.parts td:first-child{text-align:left;padding-left:0}
+.parts td b{display:block;font-size:16px;font-weight:600}
+.parts td small{display:block;font-size:12px;color:var(--faint)}
+.parts td.bad b{color:var(--bad)}
+.levels{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:14px;font-size:14px;color:var(--muted)}
+.levels b{color:var(--ink);font-weight:600}
+.levels .bad b{color:var(--bad)}
+.key{display:inline-block;width:14px;height:8px;border-radius:2px;margin-right:6px;vertical-align:1px}
+[hidden]{display:none!important}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Devil Daggers coach</p>
+  <h1 id="title">Play a run</h1>
+  <p class="lede" id="text">Keep the overlay running and play. This page updates by itself each time you die.</p>
+  <p class="meta" id="meta"></p>
+  <ul class="then" id="then"></ul>
+  <section id="speedBox"><header><h2>Mouse sensitivity</h2><span id="speedCount"></span></header><div id="speed"></div><p class="cap" id="speedCap"></p></section>
+  <div class="grid" id="grid" hidden>
+    <section class="wide" id="partsBox"><header><h2>You against the record runs</h2><span>21 runs from the official top 100</span></header><div class="scroll"><table class="parts"><thead id="partsHead"></thead><tbody id="parts"></tbody></table></div><div class="levels" id="levels"></div><p class="cap">The small numbers are what record runs do in the same seconds. Red is outside that. Shotgun and homing daggers don't count toward rapid fire.</p></section>
+    <section id="gemBox"><header><h2>Gems</h2><span id="gemRead"></span></header><div id="gemLine"></div></section>
+    <section id="skullBox"><header><h2>Skulls alive</h2><span id="skullRead"></span></header><div id="skullLine"></div></section>
+    <section class="wide" id="homingBox"><header><h2>Homing in the bank</h2><span id="homingRead"></span></header><div id="homingLine"></div></section>
+    <section class="wide" id="scrapeBox"><header><h2>Gigapede scrapes</h2><span id="scrapeCount"></span></header><div id="scrapes"></div><p class="cap">The bar runs from the first segment to the last. Record runs do it in 4 to 5 seconds when it goes well.</p></section>
+    <section id="aimBox"><header><h2>Leading moving skulls</h2><span id="aimCount"></span></header><div id="aim"></div><div class="three" id="aimNumbers"></div><p class="cap" id="aimCap"></p></section>
+    <section id="mapBox"><header><h2>Your last 2 seconds</h2><span id="killer"></span></header><div id="map"></div><p class="cap" id="mapCap"></p></section>
+    <section class="wide"><header><h2>Your runs</h2><span>Click one to see it</span></header><div class="scroll"><table><thead><tr><th>When</th><th>Lasted</th><th>Gems</th><th>Gems lost</th><th>Rapid fire hit</th><th>Behind</th><th>First fix</th></tr></thead><tbody id="runs"></tbody></table></div></section>
+  </div>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const arenas={normal:'Normal run',gigapedes:'Gigapede scrapes',shotgun:'Shotgun practice',homing:'Homing release practice',custom:'Custom arena'}
+let data=null,chosen=null,stamp=''
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
+// The leaderboard's copy of a run doesn't hold its exact end, so only whole seconds are safe.
+const long=r=>r.record?Math.floor(r.seconds):r.seconds.toFixed(1)
+const plural=(n,word)=>n+' '+word+(n===1?'':'s')
+
+// The overlay writes coach-data.js after every run. Loading it calls this.
+function coach(fresh){
+  if(fresh.written===stamp)return
+  const newest=fresh.runs[0]?.id
+  if(!data||data.runs[0]?.id!==newest)chosen=newest
+  stamp=fresh.written;data=fresh
+  draw()
+}
+function look(){
+  const s=document.createElement('script')
+  s.src='coach-data.js?'+Date.now()
+  s.onload=s.onerror=()=>s.remove()
+  document.head.append(s)
+}
+
+function draw(){
+  drawSpeed()
+  const run=data.runs.find(r=>r.id===chosen)
+  if(!run)return
+  $('title').textContent=run.fix.title
+  $('text').textContent=run.fix.text
+  const ended=run.death==='Falling off'?', you fell off':run.death==='Unknown'?'':run.death==='The Orb'?', ended by The Orb':', ended by a '+run.death
+  $('meta').textContent=`${run.record?'Your record':arenas[run.arena]}, ${long(run)} seconds${ended}`
+  $('then').innerHTML=run.also.map(a=>`<li><b>${a.title}</b>${a.text}</li>`).join('')
+  $('grid').hidden=false
+  drawParts(run);drawScrapes(run)
+  const homing=Math.max(...run.homingLine)>0
+  for(const id of ['gemBox','skullBox'])$(id).hidden=!run.compared
+  $('homingBox').hidden=!run.compared||!homing
+  if(run.compared){
+    drawLine('gem',run,'gemLine',340,170)
+    drawLine('skull',run,'skullLine',340,170)
+    if(homing)drawLine('homing',run,'homingLine',740,190)
+  }
+  drawAim(run);drawEnd(run);drawRuns()
+}
+
+function drawParts(run){
+  $('partsBox').hidden=!run.parts.length
+  const unit=['','','%','%','',''],show=(v,i)=>(i===5?v.toFixed(1):Math.round(v))+unit[i]
+  $('partsHead').innerHTML='<tr><th></th>'+data.columns.map(c=>`<th>${c}</th>`).join('')+'</tr>'
+  $('parts').innerHTML=run.parts.map(p=>`<tr><td><b>${p.name}</b><small>${p.from} to ${p.to} s</small></td>`+p.cells.map((c,i)=>{
+    if(!c)return '<td><small>no data</small></td>'
+    const a=show(c.low,i),b=show(c.high,i)
+    return `<td class="${c.worse?'bad':''}"><b>${show(c.yours,i)}</b><small>${a===b?a:a+' to '+b}</small></td>`
+  }).join('')+'</tr>').join('')
+  $('levels').innerHTML=run.levels.map(l=>`<span class="${(l.yours??run.seconds)>l.high?'bad':''}">Level ${l.number} <b>${l.yours==null?'not reached':l.yours+' s'}</b> (records ${l.low} to ${l.high} s)</span>`).join('')
+}
+
+// Your line over the shaded range of the record runs. Point at it to read the numbers.
+function drawLine(name,run,key,W,H){
+  const mine=run[key],band=data.records[key],gap=data.records.step,end=(mine.length-1)*run.step
+  const shown=band.filter((_,i)=>i*gap<=end+gap),left=34,foot=20
+  const top=Math.max(4,...mine,...shown.map(b=>b[2]))*1.06,x=t=>left+(W-left-4)*clamp(t/end,0,1),y=v=>(H-foot)*(1-v/top)+2
+  const path=pts=>pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L')
+  const at=i=>x(Math.min(i*gap,end))
+  const nice=top>40?Math.pow(10,Math.floor(Math.log10(top))):top>12?10:5,tick=top/nice>5?nice*2:top/nice<2?nice/2:nice
+  let g=''
+  for(let v=0;v<top;v+=tick)g+=`<line x1="${left}" x2="${W-4}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${left-8}" y="${y(v)+4}" text-anchor="end">${v}</text>`
+  if(shown.length>1)g+=`<path d="M${path(shown.map((b,i)=>[at(i),y(b[2])]))}L${path(shown.map((b,i)=>[at(i),y(b[0])]).reverse())}Z" fill="#87e9bb2e"/><path d="M${path(shown.map((b,i)=>[at(i),y(b[1])]))}" fill="none" stroke="var(--good)" stroke-width="1.2" opacity=".7"/>`
+  g+=`<path d="M${path(mine.map((v,i)=>[x(i*run.step),y(v)]))}" fill="none" stroke="var(--hot)" stroke-width="2.2" stroke-linejoin="round"/>`
+  g+=`<line id="${name}Mark" y1="0" y2="${H-foot}" stroke="#ffffff55" visibility="hidden"/><text x="${left}" y="${H-3}">0 s</text><text x="${W-4}" y="${H-3}" text-anchor="end">${end} s</text>`
+  const box=$(name+'Line')
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Your run in orange over the range of the record runs in green">${g}</svg>`
+  const read=$(name+'Read'),idle='<i class="key" style="background:var(--hot)"></i>you <i class="key" style="background:#87e9bb80;margin-left:10px"></i>records'
+  read.innerHTML=idle
+  box.onpointermove=e=>{
+    const r=box.getBoundingClientRect(),t=clamp(((e.clientX-r.left)/r.width*W-left)/(W-left-4),0,1)*end,b=band[Math.min(band.length-1,Math.round(t/gap))]
+    const m=$(name+'Mark');m.setAttribute('x1',x(t));m.setAttribute('x2',x(t));m.setAttribute('visibility','visible')
+    read.textContent=`${Math.round(t)} s, you ${mine[Math.round(t/run.step)]}`+(b?`, records ${b[0]} to ${b[2]}`:'')
+  }
+  box.onpointerleave=()=>{$(name+'Mark').setAttribute('visibility','hidden');read.innerHTML=idle}
+}
+
+function drawScrapes(run){
+  const all=run.scrapes.slice(0,12)
+  $('scrapeBox').hidden=!all.length
+  if(!all.length)return
+  const dead=run.scrapes.filter(s=>s.took!=null)
+  $('scrapeCount').textContent=`${dead.length} of ${run.scrapes.length} killed`
+  const W=740,left=90,row=26,H=all.length*row,most=Math.max(10,...dead.map(s=>s.took)),x=v=>left+(W-left-170)*clamp(v/most,0,1)
+  $('scrapes').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="How long each Gigapede scrape took">`+all.map((s,i)=>{
+    const y=i*row+3,long=s.took==null?0:s.took
+    return `<text x="0" y="${y+13}">at ${Math.round(s.at)} s</text>`+(s.took==null?'':`<rect x="${left}" y="${y}" width="${Math.max(3,x(long)-left)}" height="16" rx="4" fill="${long<=5?'var(--good)':'var(--hot)'}" opacity=".85"/>`)+`<text x="${x(long)+8}" y="${y+13}" style="fill:var(--ink)">${s.took==null?s.segments+' of 50 segments':long.toFixed(1)+' seconds'}</text>`
+  }).join('')+'</svg>'
+}
+
+function drawAim(run){
+  const n=run.moving
+  $('aimCount').textContent=n?plural(n,'shot'):''
+  if(n<15){$('aim').innerHTML='';$('aimNumbers').innerHTML='';$('aimCap').textContent=run.oldFormat?'This run is from an older version of the game that didn\'t write down skulls often enough to judge your lead.':'Not enough shots at skulls crossing your view to judge this one.';return}
+  const W=340,H=200,c=[W/2,H/2],u=24
+  let g=`<line x1="20" x2="${W-26}" y1="${c[1]}" y2="${c[1]}" stroke="var(--line)"/><path d="M${W-34} ${c[1]-6}l9 6l-9 6" fill="none" stroke="var(--muted)" stroke-width="1.5"/>`
+  g+=`<circle cx="${c[0]}" cy="${c[1]}" r="${u}" fill="#87e9bb26" stroke="var(--good)" stroke-width="1.5"/>`
+  for(const [a,b] of run.aim){const off=Math.abs(a)>1;g+=`<circle cx="${(c[0]+clamp(a,-6.3,6.3)*u).toFixed(1)}" cy="${(c[1]-clamp(b,-3.8,3.8)*u).toFixed(1)}" r="2.4" fill="${a<-1?'var(--bad)':a>1?'var(--early)':'var(--good)'}" opacity="${off?.75:.9}"/>`}
+  g+=`<text x="2" y="${H-4}">behind</text><text x="${W-2}" y="${H-4}" text-anchor="end">too far ahead</text>`
+  $('aim').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Where your shots went around the spot you needed to hit">${g}</svg>`
+  $('aimNumbers').innerHTML=`<div class="${run.compared&&run.behind>run.behindHigh?'bad':''}"><b>${run.behind}%</b>behind</div><div><b>${Math.max(0,100-run.behind-run.ahead)}%</b>right lead</div><div><b>${run.ahead}%</b>too far ahead</div>`
+  $('aimCap').textContent='The circle is where the skull will be when your dagger gets there, and it is moving right.'+(run.compared?` Record runs of this length are behind ${run.behindLow} to ${run.behindHigh}% of the time.`:'')
+}
+
+function drawEnd(run){
+  const e=run.end
+  $('mapBox').hidden=!e
+  $('aimBox').classList.toggle('wide',!e)
+  if(!e)return
+  $('killer').textContent=e.killer
+  const me=e.me.at(-1),W=340,H=200
+  // Turn the picture so the way you were looking is up.
+  const turn=Math.atan2(e.lookX,e.lookZ),co=Math.cos(turn),si=Math.sin(turn)
+  const flat=p=>{const a=p[0]-me.x,b=p[1]-me.z;return[-(a*co-b*si),-(a*si+b*co)]}
+  const path=list=>list.map(s=>flat([s.x,s.z]))
+  const mine=path(e.me),its=path(e.it),far=Math.max(14,...mine.concat(its).map(p=>Math.max(Math.abs(p[0])/1.6,Math.abs(p[1]))))
+  const k=(H/2-8)/far,at=p=>[W/2+p[0]*k,H/2+p[1]*k],line=ps=>ps.map(p=>at(p).map(v=>v.toFixed(1)).join(' ')).join('L')
+  let g=`<path d="M${W/2} ${H/2}L${W/2-150} ${H/2-87}A173 173 0 0 1 ${W/2+150} ${H/2-87}Z" fill="#ffffff0b"/>`
+  for(const o of e.others){const p=at(flat(o));if(Math.abs(p[0]-W/2)<W/2&&Math.abs(p[1]-H/2)<H/2)g+=`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3" fill="var(--faint)" opacity=".6"/>`}
+  g+=`<path d="M${line(mine)}" fill="none" stroke="var(--good)" stroke-width="2.5" stroke-linecap="round"/><path d="M${line(its)}" fill="none" stroke="var(--bad)" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 5"/>`
+  if(its.length){const s=at(its[0]);g+=`<circle cx="${s[0]}" cy="${s[1]}" r="5" fill="var(--bad)"/>`}
+  g+=`<circle cx="${W/2}" cy="${H/2}" r="6" fill="var(--good)"/>`
+  $('map').innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="overflow:hidden" role="img" aria-label="You and the skull that got you, from above">${g}</svg>`
+  $('mapCap').textContent=(e.unseen>=.8?`The ${e.killer} was out of view for ${e.unseen.toFixed(1)} of the last 2 seconds.`:`The ${e.killer} was in view for ${(2-e.unseen).toFixed(1)} of the last 2 seconds.`)+' You are green, it is red, and the light part is what you could see.'
+}
+
+// The sensitivity test. It keeps the speeds to itself until the last round is done.
+function drawSpeed(){
+  const t=data.speed,box=$('speedBox'),grid=$('grid')
+  if(t)grid.before(box);else grid.after(box)
+  const key=JSON.stringify(t)
+  if(box.dataset.shown===key)return
+  box.dataset.shown=key
+  $('speedCount').textContent=t?`${t.done} of ${t.goal} rounds done`:''
+  if(!t){
+    $('speed').innerHTML=''
+    $('speedCap').textContent='Not sure what speed suits your mouse? Click the overlay\'s icon by the clock and pick Find my sensitivity. It changes your look speed every 40 seconds while you play, never tells you what it is, and works out which speed you kill best with. It takes about 15 minutes of play, in as many runs as you like.'
+    return
+  }
+  if(!t.best){
+    $('speed').innerHTML=`<div class="bar"><i style="width:${100*t.done/t.goal}%"></i></div>`
+    $('speedCap').textContent='The speeds stay secret until the last round, so you can\'t favor one. Leave the four Squids alone and kill every skull. Dying is fine, just start another run.'
+    return
+  }
+  const f=v=>v.toFixed(3)
+  const sure=t.high<t.low*1.6?`Anything from ${f(t.low)} to ${f(t.high)} should be just as good.`
+    :t.clear?`The best is most likely somewhere from ${f(t.low)} to ${f(t.high)}. More rounds would narrow it down.`
+    :`The best could still be anywhere from ${f(t.low)} to ${f(t.high)}. The rounds came out too close to call. Do more of them, or take the speed that feels best in that range and stick with it.`
+  $('speed').innerHTML=`<div class="answer"><b>${t.clear?f(t.best):'No clear winner'}</b><p>${sure} You started at ${f(t.start)}.</p></div><div id="speedChart"></div><label class="dpi">Mouse DPI <input id="dpi" type="number" min="100" max="32000" step="50" placeholder="800"><span id="turn"></span></label>`
+  $('speedCap').textContent='Each dot is one round you played. Zero is how well you kill at your best speed, going by how fast skulls died and how many daggers hit for the number of skulls around you. The shaded part is where the best speed most likely is.'
+  drawSpeedChart(t)
+  const dpi=$('dpi'),turn=()=>{
+    const d=+dpi.value,cm=s=>(2*Math.PI/(s*.006)/d*2.54).toFixed(0)
+    try{localStorage.setItem('dpi',dpi.value)}catch{}
+    $('turn').innerHTML=d>=100?(t.clear?`<b>${cm(t.best)} cm</b> of mouse for a full turn. You started at ${cm(t.start)} cm.`:`A full turn took <b>${cm(t.start)} cm</b> of mouse at the speed you started with.`):'Fill this in to see how far the mouse moves for a full turn.'
+  }
+  try{dpi.value=localStorage.getItem('dpi')??''}catch{}
+  dpi.oninput=turn;turn()
+}
+
+function drawSpeedChart(t){
+  const W=740,H=250,left=52,foot=26,f=v=>v.toFixed(3),most=Math.max(...t.curve.map(c=>c[1]))
+  // Scores only say how rounds compare with each other, so they are lined up with the curve here.
+  const at=s=>{const i=t.curve.findIndex(c=>c[0]>=s);if(i<=0)return t.curve.at(i)[1]-most;const a=t.curve[i-1],b=t.curve[i],k=Math.log(s/a[0])/Math.log(b[0]/a[0]);return a[1]+(b[1]-a[1])*k-most}
+  const shift=t.rounds.reduce((a,r)=>a+r[1]-at(r[0]),0)/t.rounds.length
+  const percent=v=>(Math.exp(v)-1)*100,dots=t.rounds.map(r=>[r[0],percent(r[1]-shift)])
+  const lo=Math.min(...dots.map(d=>d[0]),t.low)*.92,hi=Math.max(...dots.map(d=>d[0]),t.high)*1.08
+  const line=t.curve.filter(c=>c[0]>=lo&&c[0]<=hi).map(c=>[c[0],percent(c[1]-most)])
+  const top=Math.max(5,...dots.map(d=>d[1]))+3,low=Math.min(-8,...dots.map(d=>d[1]),...line.map(c=>c[1]))-3
+  const x=s=>left+(W-left-10)*Math.log(s/lo)/Math.log(hi/lo),y=v=>8+(H-foot-8)*(top-v)/(top-low),n=v=>v.toFixed(1)
+  const step=[5,10,20,25,50].find(v=>(top-low)/v<6)??100
+  let g=`<rect x="${n(x(t.low))}" y="8" width="${n(x(t.high)-x(t.low))}" height="${H-foot-8}" rx="4" fill="#87e9bb1f"/>`
+  for(let v=Math.ceil(low/step)*step;v<top;v+=step)g+=`<line x1="${left}" x2="${W-10}" y1="${n(y(v))}" y2="${n(y(v))}" stroke="${v?'var(--line)':'#ffffff40'}"/><text x="${left-8}" y="${n(y(v)+4)}" text-anchor="end">${v>0?'+':''}${v}%</text>`
+  for(const s of [.04,.05,.07,.1,.14,.2,.3,.4,.6,.8])if(s>lo&&s<hi)g+=`<text x="${n(x(s))}" y="${H-6}" text-anchor="middle">${s}</text>`
+  g+=`<path d="M${line.map(c=>n(x(c[0]))+' '+n(y(c[1]))).join('L')}" fill="none" stroke="var(--good)" stroke-width="2"/>`
+  g+=`<line x1="${n(x(t.best))}" x2="${n(x(t.best))}" y1="8" y2="${H-foot}" stroke="var(--good)" stroke-width="1.5" stroke-dasharray="3 4"/>`
+  g+=dots.map((d,i)=>`<circle cx="${n(x(d[0]))}" cy="${n(y(d[1]))}" r="4.5" fill="var(--hot)" stroke="#131315" stroke-width="2" data-i="${i}"/>`).join('')
+  const box=$('speedChart'),idle='Point at a dot to read it'
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="How well you killed in each round against the look speed, with the best speed marked">${g}</svg><div class="dpi" style="margin-top:6px" id="speedRead">${idle}</div>`
+  box.onpointermove=e=>{
+    const r=box.firstChild.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*W,py=(e.clientY-r.top)/r.height*H
+    let near=0,best=1e9;dots.forEach((d,i)=>{const q=Math.hypot(x(d[0])-px,y(d[1])-py);if(q<best){best=q;near=i}})
+    box.querySelectorAll('circle').forEach((c,i)=>c.setAttribute('r',best<40&&i===near?7:4.5))
+    const d=dots[near],off=Math.abs(d[1]).toFixed(0)
+    $('speedRead').textContent=best<40?`Round ${near+1} at ${f(d[0])} went ${off==='0'?'as well as your best speed usually does':off+'% '+(d[1]>0?'better':'worse')+' than your best speed usually does'}`:idle
+  }
+  box.onpointerleave=()=>{box.querySelectorAll('circle').forEach(c=>c.setAttribute('r',4.5));$('speedRead').textContent=idle}
+}
+
+function drawRuns(){
+  const day=t=>new Date(t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).replaceAll(':','.')
+  $('runs').replaceChildren(...data.runs.slice(0,20).map(r=>{
+    const tr=document.createElement('tr');tr.className=r.id===chosen?'on':''
+    for(const v of [r.record?'Your record':day(r.ended),long(r)+' s',r.gems,r.lost,r.hitRate+'%',r.moving>=15?r.behind+'%':'too few',r.fix.title]){
+      const td=document.createElement('td'),b=document.createElement('button');b.textContent=v;b.tabIndex=td.parentNode||tr.children.length?-1:0
+      b.onclick=()=>{chosen=r.id;draw();scrollTo({top:0,behavior:'smooth'})};td.append(b);tr.append(td)}
+    return tr}))
+}
+look()
+setInterval(look,2000)
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+# Your own runs and settings
+overlay/runs/
+overlay/coach-data.js
+overlay/settings.json
+overlay/sensitivity.json
+*.log
+
+# The game's own sounds
+game-sounds.js
+
+# Builds
+*.exe
+overlay/publish/
+bin/
+obj/

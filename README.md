@@ -1,0 +1,13 @@
+# Devil Daggers Trainer
+
+Practice shotgun timing, homing releases, Gigapede scrapes and sensitivity right inside Devil Daggers.
+
+![The overlay during shotgun practice](preview.png)
+
+1. Install the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) for Windows.
+2. Download the zip from [Releases](../../releases/latest) and unzip it.
+3. Open **ShotgunOverlay.exe**, pick what to practice and start the game.
+
+Not at your gaming PC? Open **practice.html** in any browser to practice shotgun timing.
+
+A fan project, not made by the Devil Daggers developers.

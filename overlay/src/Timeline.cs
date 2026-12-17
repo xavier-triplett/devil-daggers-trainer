@@ -1,0 +1,202 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Numerics;
+
+namespace ShotgunOverlay;
+
+// What to count, second by second. Everything up to Homing adds up over the run. The rest is how it stood at that moment.
+public enum Count { Gems, Lost, Fired, Hit, Breaks, Shotguns, Moving, Behind, Ahead, HomingUsed, Homing, Skulls, Squids }
+
+// A run boiled down to one row of numbers a second.
+public sealed class Timeline
+{
+    public static readonly int Kinds = Enum.GetValues<Count>().Length;
+    private const int GemLife = 600;      // loose gems are gone after 10 seconds
+    private const double Degrees = 180 / Math.PI;
+
+    private readonly int[][] _rows;
+
+    public int Seconds => _rows[0].Length - 1;
+
+    private Timeline(int[][] rows) => _rows = rows;
+
+    public int this[Count what, int second] => _rows[(int)what][Math.Clamp(second, 0, Seconds)];
+
+    public int Between(Count what, int from, int to) => this[what, to] - this[what, from];
+
+    // The average of something like skulls alive, from one moment to another.
+    public double Average(Count what, int from, int to)
+    {
+        to = Math.Min(to, Seconds);
+        double sum = 0;
+        for (int s = from; s <= to; s++) sum += this[what, s];
+        return sum / Math.Max(1, to - from + 1);
+    }
+
+    // The first second something got this high, or null.
+    public int? Reached(Count what, int goal)
+    {
+        int at = Array.FindIndex(_rows[(int)what], v => v >= goal);
+        return at < 0 ? null : at;
+    }
+
+    public static Timeline Of(Replay run, List<double[]>? aim = null)
+    {
+        int seconds = run.Ticks.Count / 60;
+        int[][] rows = [.. Enumerable.Range(0, Kinds).Select(_ => new int[seconds + 1])];
+        void Add(Count what, int tick, int many = 1) { int s = tick / 60 + 1; if (s <= seconds) rows[(int)what][s] += many; }
+
+        foreach (int tick in run.PickedUp) Add(Count.Gems, tick);
+        foreach (int tick in LostGems(run)) Add(Count.Lost, tick);
+
+        int last = -1000;
+        bool rapid = false;
+        foreach (IGrouping<int, Dagger> burst in run.Daggers.Where(d => !d.Homing).GroupBy(d => d.Tick))
+        {
+            if (burst.First().Shotgun) Add(Count.Shotguns, burst.Key);
+            else
+            {
+                Add(Count.Fired, burst.Key, burst.Count());
+                Add(Count.Hit, burst.Key, burst.Count(d => d.Target > 0));
+            }
+            // Letting go of rapid fire for a moment and then carrying on. Shotgun clicks don't count.
+            if (rapid && !burst.First().Shotgun && burst.Key - last is >= 9 and < 90) Add(Count.Breaks, burst.Key);
+            (last, rapid) = (burst.Key, !burst.First().Shotgun);
+        }
+        foreach ((int tick, double x, double y) in Aim(run))
+        {
+            Add(Count.Moving, tick);
+            if (x < -1) Add(Count.Behind, tick);
+            if (x > 1) Add(Count.Ahead, tick);
+            aim?.Add([Math.Round(x, 2), Math.Round(y, 2)]);
+        }
+        foreach (Dagger d in run.Daggers) if (d.Type is 4 or 6) Add(Count.HomingUsed, d.Tick);
+
+        for (Count what = 0; what < Count.Homing; what++)
+            for (int s = 1; s <= seconds; s++) rows[(int)what][s] += rows[(int)what][s - 1];
+
+        // Every gem after the 70th is a homing dagger.
+        for (int s = 0; s <= seconds; s++)
+            rows[(int)Count.Homing][s] = Math.Max(0, rows[(int)Count.Gems][s] - 70 - rows[(int)Count.HomingUsed][s]);
+
+        foreach (Enemy e in run.Enemies)
+        {
+            if (!e.IsSquid && (!e.IsSkull || e.Kind == Kind.Spiderling)) continue;
+            int[] row = rows[(int)(e.IsSquid ? Count.Squids : Count.Skulls)];
+            for (int s = (e.From + 59) / 60; s <= seconds && s * 60 < e.Until; s++) row[s]++;
+        }
+        return new Timeline(rows);
+    }
+
+    // The game doesn't say which gem was collected, so each pickup takes the one that has been out longest.
+    public static List<int> LostGems(Replay run)
+    {
+        List<int> lost = [];
+        Queue<int> loose = new();
+        int next = 0;
+        void Drop(int now)
+        {
+            while (next < run.Dropped.Count && run.Dropped[next] <= now) loose.Enqueue(run.Dropped[next++]);
+            while (loose.TryPeek(out int at) && now - at > GemLife) lost.Add(loose.Dequeue());
+        }
+        foreach (int tick in run.PickedUp)
+        {
+            Drop(tick);
+            // Nothing left lying around means a Spider was holding this one, so it wasn't lost after all.
+            if (!loose.TryDequeue(out _) && lost.Count > 0) lost.RemoveAt(lost.Count - 1);
+        }
+        Drop(run.Ticks.Count);
+        return lost;
+    }
+
+    // Every shot at a skull crossing the view, in skull widths from the spot it had to hit. Left of it is behind.
+    private static List<(int Tick, double X, double Y)> Aim(Replay run)
+    {
+        List<(int, double, double)> all = [];
+        if (run.SkullGap > 70) return all;   // an old recording, too rough to say where a skull was heading
+        Vector3[] look = run.Look();
+        Func<int, Vector3> eye = run.Eye();
+        Enemy[] known = [.. run.Enemies.Where(e => Radius(e.Kind) > 0)];
+        List<Enemy> near = [];
+        int next = 0;
+        foreach (IGrouping<int, Dagger> burst in run.Daggers.Where(d => !d.Homing).GroupBy(d => d.Tick))
+        {
+            int tick = Math.Min(burst.Key, look.Length - 1);
+            while (next < known.Length && known[next].From <= tick) near.Add(known[next++]);
+            near.RemoveAll(e => e.Until < tick);
+            Vector3 from = eye(tick), way = look[tick];
+            float speed = burst.First().Speed;
+            double best = double.MaxValue, size = 0;
+            Vector3 now = default, want = default;
+            Enemy? target = null;
+            foreach (Enemy e in near)
+            {
+                if (e.Where(tick) is not { } w) continue;
+                Vector3 to = w.At - from, meet = to;
+                for (int i = 0; i < 5; i++) meet = to + w.Going * 60 * (meet.Length() / speed);
+                double wide = Math.Atan(Radius(e.Kind) / meet.Length()) * Degrees, off = Replay.Angle(way, meet) - wide;
+                if (off >= best) continue;
+                (best, size, target, now, want) = (off, wide, e, Vector3.Normalize(to), Vector3.Normalize(meet));
+            }
+            double lead = target == null ? 0 : Replay.Angle(now, want);
+            if (target is not { IsSkull: true } || lead <= 5 || best > 15) continue;
+            Vector3 along = Vector3.Normalize(want - now * Vector3.Dot(want, now)), across = Vector3.Cross(now, along);
+            double given = Math.Atan2(Vector3.Dot(way, along), Vector3.Dot(way, now)) * Degrees;
+            all.Add((tick, (given - lead) / size, Math.Asin(Math.Clamp(Vector3.Dot(way, across), -1, 1)) * Degrees / size));
+        }
+        return all;
+    }
+
+    private static float Radius(Kind kind) => kind switch
+    {
+        Kind.SkullI or Kind.Spiderling => 1.5f, Kind.SkullII => 1.9f, Kind.SkullIII => 2.4f, Kind.SkullIV => 3.5f,
+        Kind.SquidI => 2.4f, Kind.SquidII => 2.9f, Kind.SquidIII => 6.8f, Kind.SpiderI => 5, Kind.SpiderII => 8, _ => 0,
+    };
+
+    public static void Save(string file, IReadOnlyCollection<Timeline> all)
+    {
+        using BinaryWriter to = new(new GZipStream(File.Create(file), CompressionLevel.SmallestSize));
+        to.Write(all.Count);
+        foreach (Timeline t in all)
+        {
+            to.Write(t.Seconds);
+            foreach (int[] row in t._rows) for (int s = 0; s <= t.Seconds; s++) to.Write((short)(row[s] - (s > 0 ? row[s - 1] : 0)));
+        }
+    }
+
+    public static List<Timeline> Load(Stream file)
+    {
+        using BinaryReader from = new(new GZipStream(file, CompressionMode.Decompress));
+        List<Timeline> all = [];
+        for (int n = from.ReadInt32(); n > 0; n--)
+        {
+            int seconds = from.ReadInt32();
+            int[][] rows = [.. Enumerable.Range(0, Kinds).Select(_ => new int[seconds + 1])];
+            foreach (int[] row in rows) for (int s = 0; s <= seconds; s++) row[s] = from.ReadInt16() + (s > 0 ? row[s - 1] : 0);
+            all.Add(new Timeline(rows));
+        }
+        return all;
+    }
+}
+
+// 21 runs from the official top 100, boiled down the same way as yours.
+public static class Records
+{
+    public static readonly List<Timeline> All = Read();
+
+    private static List<Timeline> Read()
+    {
+        using Stream? file = typeof(Records).Assembly.GetManifestResourceStream("records");
+        return file == null ? [] : Timeline.Load(file);
+    }
+
+    // The middle of the pack, and the edges without the odd ones out. Only runs that got that far count.
+    public static (double Low, double Mid, double High)? Range(int second, Func<Timeline, double> what)
+    {
+        double[] all = [.. All.Where(t => t.Seconds >= second).Select(what).Order()];
+        return all.Length < 5 ? null : (all[all.Length / 10], all[all.Length / 2], all[^(all.Length / 10 + 1)]);
+    }
+}
