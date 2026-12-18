@@ -24,6 +24,7 @@ public sealed class Settings
     public int StartHoming { get; set; } = 100;        // below 0 for as much as the record runs have
     public bool LeviathanUp { get; set; } = true;
     public bool BestDeath { get; set; }                // replays your best run's death, not your last run's
+    public Boolean AgainstBest { get; set; } = true;   // gems and homing against your best run, by the game's gem counter
     public List<MadeArena> Made { get; set; } = [];    // the latest arenas made here, so they are known again next time
     public string GameFolder { get; set; } = @"C:\Program Files (x86)\Steam\steamapps\common\devildaggers";
 
@@ -149,6 +150,12 @@ public sealed class Runs
     public DeathPoint? BestDeath => Volatile.Read(ref _best);
     private DeathPoint? _last, _best;
 
+    /// <summary>
+    /// Your longest run in the normal game, to hold the one in play up against. Null until there is one.
+    /// </summary>
+    public Pace? BestPace => Volatile.Read(ref _pace);
+    private Pace? _pace;
+
     public void Start() => new Thread(Work) { IsBackground = true, Priority = ThreadPriority.BelowNormal }.Start();
 
     public void Add(byte[] replay) => _work.Add(replay);
@@ -192,6 +199,26 @@ public sealed class Runs
         if (arena == "normal" && (_best == null || death.At > _best.At)) Volatile.Write(ref _best, death);
     }
 
+    /// <summary>
+    /// Keeps the run as the one to compare with when it lasted longer than the one kept so far.
+    /// </summary>
+    /// <param name="run">A run just read.</param>
+    /// <param name="arena">The arena it was played in.</param>
+    private void RememberPace(Replay run, String arena)
+    {
+        if (arena != "normal")
+        {
+            return;
+        }
+        Pace? kept = _pace;
+        if (kept != null && kept.Ticks >= run.Ticks.Count)
+        {
+            return;
+        }
+        Volatile.Write(ref _pace, Pace.Of(run));
+        Log?.Invoke($"gems and homing now compared with the {run.Ticks.Count / 60.0:0.00} second run {run.Key}");
+    }
+
     private static byte[]? Load(string file)
     {
         try { return File.ReadAllBytes(file) is { Length: > 100 } read ? read : null; }
@@ -217,6 +244,7 @@ public sealed class Runs
             Report report = Coach.Study(run, arena, run.Player != null ? read ?? DateTime.Now : null, Arenas.MadeFor(run.Arena)?.Goal ?? 0);
             _reports[run.Key] = report;
             RememberDeath(run, arena);
+            RememberPace(run, arena);
             if (keep) File.WriteAllBytes(Path.Combine(Folder, run.Key + ".ddreplay"), file);
             if (!justEnded) return true;
             Log?.Invoke($"coach read a {report.Seconds:0.0} second run in the {report.Arena} arena. {report.Fix.Title}");

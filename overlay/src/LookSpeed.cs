@@ -1,5 +1,15 @@
 // Reads and sets the look speed of the running game, and of the settings file it starts from.
 // Besides this the overlay only ever changes the spawns of its own sensitivity arena.
+//
+// The same block in the game's memory also holds a switch for each part of its display, one byte
+// each, in the order of their keys after Tab's.
+//
+//   speed ... keys ... Tab  3  1  4  2
+//                       |  |  |  |  └ gem counter
+//                       |  |  |  └ a friend's time
+//                       |  |  └ timer
+//                       |  └ your best time
+//                       └ the whole display
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -15,12 +25,18 @@ public sealed unsafe class LookSpeed : IDisposable
 {
     // The settings file has the speed and then the keys. In memory the speed sits this far before the keys.
     private const Int32 CST_SPEED_IN_FILE = 0x0b, CST_KEYS_IN_FILE = 0x11, CST_KEYS_LENGTH = 32, CST_BEFORE_KEYS = 0xb0;
+    // Measured in v3.2 by watching which bytes flipped with each press of Tab and 2.
+    private const Int32 CST_DISPLAY_SWITCH = CST_BEFORE_KEYS + 0x218, CST_GEMS_SWITCH = 4;
+    // Finding the block searches all of the game's memory, so after a failed search the display waits this long.
+    private const Double CST_SEARCH_AGAIN_MS = 3000;
     private static readonly Byte[] CST_SIGNATURE = ":hx:cf:"u8.ToArray();
 
     private readonly Int32 _process;
     private readonly Func<List<MemoryRange>> _memory;
-    private nint _handle, _at;
+    private nint _handle, _at, _checkedAt;
     private Byte[] _keys = [];
+    private Boolean _onStack;
+    private Double _searchAgainAt;
 
     public static String ConfigFile { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DevilDaggers", "config");
     public static Action<String>? Log { get; set; }
@@ -129,6 +145,41 @@ public sealed unsafe class LookSpeed : IDisposable
                 WriteProcessMemory(_handle, _at, &speed, size: 4, out _);
             }
         }
+    }
+
+    /// <summary>
+    /// Whether the game draws its gem counter right now. Tab hides the whole display and 2 hides just the counter.
+    /// </summary>
+    /// <returns>Null while the game's settings can't be found.</returns>
+    public Boolean? GemCounterShown()
+    {
+        if (_at == 0 && Game.Now < _searchAgainAt)
+        {
+            return null;
+        }
+        Boolean found = Find();
+        if (!found)
+        {
+            _searchAgainAt = Game.Now + CST_SEARCH_AGAIN_MS;
+            return null;
+        }
+        // The switches only sit next to the block on the main thread's stack, not next to the copy a run makes.
+        if (_checkedAt != _at)
+        {
+            _onStack = OnStack(_at);
+            _checkedAt = _at;
+        }
+        if (!_onStack)
+        {
+            return null;
+        }
+        Byte[] switches = new Byte[CST_GEMS_SWITCH + 1];
+        Boolean read = Read(_at + CST_DISPLAY_SWITCH, switches);
+        if (!read)
+        {
+            return null;
+        }
+        return switches[0] != 0 && switches[CST_GEMS_SWITCH] != 0;
     }
 
     /// <summary>

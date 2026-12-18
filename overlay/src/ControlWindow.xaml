@@ -404,6 +404,12 @@
 
       <Border Height="1" Background="{StaticResource Line}" Margin="6,20,6,4"/>
 
+      <CheckBox x:Name="AgainstBest" Style="{StaticResource Switch}" AutomationProperties.Name="Compare with my best run">
+        <StackPanel>
+          <TextBlock Text="Compare with my best run" FontWeight="SemiBold"/>
+          <TextBlock x:Name="AgainstBestNote" Style="{StaticResource Note}"/>
+        </StackPanel>
+      </CheckBox>
       <CheckBox x:Name="ShotgunHarder" Style="{StaticResource Switch}" AutomationProperties.Name="Make shotgun harder as I improve">
         <StackPanel>
           <TextBlock Text="Make shotgun harder as I improve" FontWeight="SemiBold"/>

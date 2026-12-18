@@ -60,6 +60,7 @@ public partial class ControlWindow : Window
         Leviathan.Click += (_, _) => ShowUnlessFine(_controls.ChangeLateStart(_controls.StartAt, _controls.StartHoming, Leviathan.IsChecked == true));
         LastRun.Click += (_, _) => ShowUnlessFine(_controls.ChangeDeath(best: false));
         BestRun.Click += (_, _) => ShowUnlessFine(_controls.ChangeDeath(best: true));
+        AgainstBest.Click += (_, _) => _controls.AgainstBest = AgainstBest.IsChecked == true;
         ShotgunHarder.Click += (_, _) => _controls.ShotgunHarder = ShotgunHarder.IsChecked == true;
         HomingHarder.Click += (_, _) => _controls.HomingHarder = HomingHarder.IsChecked == true;
         Blind.Click += (_, _) =>
@@ -271,6 +272,7 @@ public partial class ControlWindow : Window
         ShotgunHarder.Visibility = bars;
         HomingHarder.Visibility = bars;
         Blind.Visibility = bars;
+        ShowAgainstBest(installed: arena == "normal");
         HomingPart.Visibility = arena == "homing" ? Visibility.Visible : Visibility.Collapsed;
         ShowNumbers(force: false);
         LatePart.Visibility = arena == Arenas.Late ? Visibility.Visible : Visibility.Collapsed;
@@ -278,6 +280,23 @@ public partial class ControlWindow : Window
         ShowDeath(installed: arena == Arenas.Death);
         ShowTest(installed: arena == SpeedTest.CST_ARENA);
         ShowStatus(arena);
+    }
+
+    /// <summary>
+    /// Shows the switch for comparing with your best run, and which run that is.
+    /// </summary>
+    /// <param name="installed">Whether the normal game is installed, the only one it works in.</param>
+    private void ShowAgainstBest(Boolean installed)
+    {
+        AgainstBest.Visibility = installed ? Visibility.Visible : Visibility.Collapsed;
+        AgainstBest.IsChecked = _controls.AgainstBest;
+        Pace? best = _controls.BestPace;
+        if (best == null)
+        {
+            AgainstBestNote.Text = "Shows how many gems and homing you are ahead or behind your best run, next to the game's gem counter. Play a normal run first, or watch your record on the leaderboard so the trainer can read it.";
+            return;
+        }
+        AgainstBestNote.Text = $"Gems and homing ahead or behind your {best.Ticks / 60.0:0.00} second run, next to the game's gem counter.";
     }
 
     /// <summary>

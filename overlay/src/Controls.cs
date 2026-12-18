@@ -142,6 +142,25 @@ public sealed class Controls
     }
 
     /// <summary>
+    /// Whether runs of the normal game show how many gems and homing you are ahead of your best run,
+    /// next to the game's gem counter.
+    /// </summary>
+    public Boolean AgainstBest
+    {
+        get => _settings.AgainstBest;
+        set
+        {
+            _settings.AgainstBest = value;
+            Save();
+        }
+    }
+
+    /// <summary>
+    /// The run the normal game is held up against, or null until there is one.
+    /// </summary>
+    public Pace? BestPace => _runs.BestPace;
+
+    /// <summary>
     /// Installs an arena for the next run.
     /// </summary>
     /// <param name="arena">The arena's file name, or "normal" for the game's own.</param>

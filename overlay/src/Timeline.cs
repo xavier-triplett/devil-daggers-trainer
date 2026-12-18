@@ -73,13 +73,12 @@ public sealed class Timeline
             if (x > 1) Add(Count.Ahead, tick);
             aim?.Add([Math.Round(x, 2), Math.Round(y, 2)]);
         }
-        foreach (Dagger d in run.Daggers) if (d.Type is 4 or 6) Add(Count.HomingUsed, d.Tick);
+        foreach (Dagger d in run.Daggers) if (d.SpendsHoming) Add(Count.HomingUsed, d.Tick);
 
         for (Count what = 0; what < Count.Homing; what++)
             for (int s = 1; s <= seconds; s++) rows[(int)what][s] += rows[(int)what][s - 1];
 
-        // Every gem after the 70th is a homing dagger. An arena can also start you with some.
-        int short3 = run.Gear.Hand switch { >= 3 => -run.Gear.Gems, 2 => 60 - run.Gear.Gems, _ => 70 - run.Gear.Gems };
+        int short3 = GemsBeforeHoming(run.Gear);
         for (int s = 0; s <= seconds; s++)
             rows[(int)Count.Homing][s] = Math.Max(0, rows[(int)Count.Gems][s] - short3 - rows[(int)Count.HomingUsed][s]);
 
@@ -90,6 +89,17 @@ public sealed class Timeline
             for (int s = (e.From + 59) / 60; s <= seconds && s * 60 < e.Until; s++) row[s]++;
         }
         return new Timeline(rows);
+    }
+
+    /// <summary>
+    /// How many gems a run picks up before the next one is a homing dagger. Every gem after the 70th
+    /// is one, and an arena can start you further along, or with homing already in hand.
+    /// </summary>
+    /// <param name="gear">What the arena gives you at the start.</param>
+    /// <returns>The gems to go, below 0 when you start holding homing.</returns>
+    public static Int32 GemsBeforeHoming(Gear gear)
+    {
+        return gear.Hand switch { >= 3 => -gear.Gems, 2 => 60 - gear.Gems, _ => 70 - gear.Gems };
     }
 
     // The game doesn't say which gem was collected, so each pickup takes the one that has been out longest.

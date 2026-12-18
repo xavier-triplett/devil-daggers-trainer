@@ -21,6 +21,9 @@ public sealed unsafe class Game : IDisposable
 {
     private const int StatsSize = 0x360, PlayerSize = 0x420;
     private const int Playing = 3;
+    // In the stats block, as github.com/NoahStolk/ddinfo-tools reads it.
+    private const Int32 CST_TIME = 0x34, CST_GEMS = 0x38, CST_HOMING = 0x50;
+    private const Double CST_COUNTER_LOOK_MS = 100;
     private static readonly byte[] Marker = "__ddstats__"u8.ToArray();
 
     private readonly byte[] _stats = new byte[StatsSize], _player = new byte[PlayerSize], _seen = new byte[PlayerSize];
@@ -30,7 +33,9 @@ public sealed unsafe class Game : IDisposable
     private float _time = -1, _pending = -1;
     private double _pendingAt, _nextScan, _movedAt, _endedAt, _nextLook, _watchedFor;
     private readonly byte[] _arena = new byte[16];
-    private bool _readRecord, _forShotgun, _forTest;
+    private bool _readRecord, _forShotgun, _forTest, _forNormal;
+    private Haul? _haul;
+    private Double _nextCounterLook;
     private volatile bool _forHoming;
     private readonly LookSpeed _look;
     private readonly Respawn _squids;
@@ -48,6 +53,16 @@ public sealed unsafe class Game : IDisposable
     public volatile string? Hint;      // something the sensitivity test wants to show right now
     public volatile string Arena = "custom";   // the arena of the latest run
     public volatile string? ArenaHash;
+
+    /// <summary>
+    /// What you hold in a run of the normal game, or null outside one.
+    /// </summary>
+    public Haul? Haul => Volatile.Read(ref _haul);
+
+    /// <summary>
+    /// Whether the game draws its gem counter. True when that can't be told.
+    /// </summary>
+    public volatile Boolean GemCounterShown = true;
     public SpeedTest? Test { get; init; }
 
     public static double Now => Stopwatch.GetTimestamp() * 1000.0 / Stopwatch.Frequency;
@@ -99,9 +114,11 @@ public sealed unsafe class Game : IDisposable
             _forShotgun = arena is "shotgun" or "custom";
             _forTest = arena == SpeedTest.CST_ARENA;
             _forHoming = arena == "homing";
+            _forNormal = arena == "normal";
             Arena = arena;
         }
         InSandbox = InRun && (_forShotgun || _forHoming);
+        Follow(InRun && _forNormal);
         if (InRun && _forTest)
         {
             Hint = Test?.Play(_look, BitConverter.ToSingle(_stats, 0x350));
@@ -151,6 +168,31 @@ public sealed unsafe class Game : IDisposable
         if (_forHoming) Homing.Tick(_pendingAt, elapsed, timer, shoot: BitConverter.ToInt32(_player, 0x104), homing: BitConverter.ToInt32(_player, 0x360));
         else Tracker.Tick(_pendingAt, elapsed, timer, BitConverter.ToInt32(_player, 0x100));
         return 1;
+    }
+
+    /// <summary>
+    /// Keeps up with what you hold in a run of the normal game, and whether the game shows its gem counter.
+    /// </summary>
+    /// <param name="normal">Whether a run of the normal game is in play.</param>
+    private void Follow(Boolean normal)
+    {
+        if (!normal)
+        {
+            Volatile.Write(ref _haul, null);
+            return;
+        }
+        Single time = BitConverter.ToSingle(_stats, CST_TIME);
+        Int32 gems = BitConverter.ToInt32(_stats, CST_GEMS), homing = BitConverter.ToInt32(_stats, CST_HOMING);
+        Haul? held = _haul;
+        if (held == null || held.Time != time || held.Gems != gems || held.Homing != homing)
+        {
+            Volatile.Write(ref _haul, new Haul(time, gems, homing));
+        }
+        if (Now >= _nextCounterLook)
+        {
+            _nextCounterLook = Now + CST_COUNTER_LOOK_MS;
+            GemCounterShown = _look.GemCounterShown() ?? true;
+        }
     }
 
     // The game keeps the replay of the last run in memory for a while after it ends.

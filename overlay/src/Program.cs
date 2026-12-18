@@ -70,7 +70,10 @@ public static class Program
         Application app = new() { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         using OverlayWindow window = new() { Source = () => _game?.Shown ?? Tracker.Current };
         Win32.Borderless borderless = new();
+        using GapWindow gapWindow = new();
         Forms.ToolStripMenuItem fill = new("Fill the screen"), shotgunHarder = new("Make shotgun harder as I improve"), homingHarder = new("Make homing harder as I improve"), blind = new("Blind mode");
+        Forms.ToolStripMenuItem againstBest = new("Compare with my best run");
+        againstBest.Click += (_, _) => Controls.AgainstBest = !Controls.AgainstBest;
         fill.Click += (_, _) => Controls.Fill = !Controls.Fill;
         shotgunHarder.Click += (_, _) => Controls.ShotgunHarder = !Controls.ShotgunHarder;
         homingHarder.Click += (_, _) => Controls.HomingHarder = !Controls.HomingHarder;
@@ -129,6 +132,7 @@ public static class Program
             blind.Checked = Controls.Blind;
             shotgunHarder.Enabled = homingHarder.Enabled = !Controls.Blind;
             fill.Checked = Controls.Fill;
+            againstBest.Checked = Controls.AgainstBest;
             bool finished = Test.Finished;
             find.Text = finished ? $"Do {SpeedTest.CST_MORE} more sensitivity rounds" : Test.Done > 0 ? $"Find my sensitivity, {Test.Done} of {Test.Goal} rounds done" : "Find my sensitivity";
             restart.Visible = Test.Done > 0;
@@ -146,6 +150,7 @@ public static class Program
         menu.Items.Add(use);
         menu.Items.Add(restart);
         menu.Items.Add(arena);
+        menu.Items.Add(againstBest);
         menu.Items.Add(numbers);
         menu.Items.Add(shotgunHarder);
         menu.Items.Add(homingHarder);
@@ -199,6 +204,7 @@ public static class Program
                 window.PlaceOver(over ? area : PrimaryScreen(), playing || !over ? .64 : .82);
             }
             else if (window.IsVisible) window.Hide();
+            ShowGap(gapWindow, game, gameWindow, inFront);
         };
         timer.Start();
         reader.Start();
@@ -250,6 +256,38 @@ public static class Program
                 Homing.NewRun();
             }
         }
+    }
+
+    /// <summary>
+    /// Shows how far the run in play is ahead of your best, next to the game's gem counter, while the game shows that counter.
+    /// </summary>
+    /// <param name="gapWindow">Where it is drawn.</param>
+    /// <param name="game">The game, or null while it is closed.</param>
+    /// <param name="gameWindow">The game's window.</param>
+    /// <param name="inFront">Whether the game is the window in front.</param>
+    private static void ShowGap(GapWindow gapWindow, Game? game, nint gameWindow, Boolean inFront)
+    {
+        Haul? haul = game?.Haul;
+        Pace? best = Runs.BestPace;
+        Boolean wanted = Controls.AgainstBest && inFront && game != null && game.GemCounterShown;
+        if (!wanted || haul == null || best == null || gameWindow == 0)
+        {
+            gapWindow.Hide();
+            return;
+        }
+        Gap? gap = best.Against(haul);
+        if (gap == null)
+        {
+            gapWindow.Hide();
+            return;
+        }
+        Boolean measured = Win32.ClientArea(gameWindow, out Win32.Rect client);
+        if (!measured)
+        {
+            gapWindow.Hide();
+            return;
+        }
+        gapWindow.Show(gap, client, haul.Gems);
     }
 
     private static void Write(string line)

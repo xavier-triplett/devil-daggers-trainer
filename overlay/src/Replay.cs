@@ -17,6 +17,11 @@ public sealed class Dagger
     public bool Shotgun;
     public Vector3 At, Way;
     public bool Homing => Type is 4 or 6 or 7;
+
+    /// <summary>
+    /// Whether firing it used up one of the homing daggers you were holding.
+    /// </summary>
+    public Boolean SpendsHoming => Type is 4 or 6;
     // Units a second, measured from real runs. Shotgun daggers fly a lot faster.
     public float Speed => Shotgun ? 75 : 53.5f;
 }

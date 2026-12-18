@@ -16,6 +16,34 @@ public static class Win32
 
     public static bool IsForeground(int process) => GetWindowThreadProcessId(GetForegroundWindow(), out int owner) != 0 && owner == process;
 
+    [StructLayout(LayoutKind.Sequential)] private struct Spot { public Int32 X, Y; }
+    [DllImport("user32")] private static extern Boolean GetClientRect(nint window, out Rect rect);
+    [DllImport("user32")] private static extern Boolean ClientToScreen(nint window, ref Spot point);
+
+    /// <summary>
+    /// Finds the inside of a window on the screen, without its frame and title bar.
+    /// </summary>
+    /// <param name="window">The window.</param>
+    /// <param name="area">Where its inside is, in screen pixels.</param>
+    /// <returns>Whether the window could be measured.</returns>
+    public static Boolean ClientArea(nint window, out Rect area)
+    {
+        area = default;
+        Boolean measured = GetClientRect(window, out Rect inside);
+        if (!measured)
+        {
+            return false;
+        }
+        Spot corner = new();
+        Boolean placed = ClientToScreen(window, ref corner);
+        if (!placed)
+        {
+            return false;
+        }
+        area = new Rect { Left = corner.X, Top = corner.Y, Right = corner.X + inside.Right, Bottom = corner.Y + inside.Bottom };
+        return true;
+    }
+
     [StructLayout(LayoutKind.Sequential)]
     private struct Throttling { public uint Version, ControlMask, StateMask; }
     [DllImport("kernel32")] private static extern bool SetProcessInformation(nint process, int kind, ref Throttling info, int size);
