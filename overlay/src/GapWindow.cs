@@ -111,7 +111,7 @@ public sealed class GapWindow : Forms.NativeWindow, IDisposable
     }
 
     /// <summary>
-    /// Draws the gems on the counter's line, and the homing under them once either run has its level 3 hand.
+    /// Draws the gems and the gems lost on the counter's line, and the homing under them once either run has its level 3 hand.
     /// </summary>
     /// <param name="dc">Where to draw, in the counter's units.</param>
     /// <param name="gap">How far you are ahead.</param>
@@ -123,6 +123,12 @@ public sealed class GapWindow : Forms.NativeWindow, IDisposable
         // Digits stand about seven tenths of the font size tall, so this puts their middle on the game's.
         Double gemsTop = CST_DIGITS_MIDDLE - CST_TOP - (gems.Baseline - CST_GEMS_SIZE * .35);
         Shadowed(dc, gems, Words(gemsText, CST_GEMS_SIZE, CST_BOLD, CST_SHADOW, unit), new Point(0, gemsTop));
+        // The gems lost so far share the line, on the same baseline as the gap.
+        String lostText = gap.Lost.ToString(CultureInfo.InvariantCulture) + " lost";
+        Brush lostTone = gap.Lost > 0 ? CST_BEHIND : CST_MUTED;
+        FormattedText lost = Words(lostText, CST_HOMING_SIZE, CST_TEXT, lostTone, unit);
+        Point lostAt = new(gems.WidthIncludingTrailingWhitespace + 8, gemsTop + gems.Baseline - lost.Baseline);
+        Shadowed(dc, lost, Words(lostText, CST_HOMING_SIZE, CST_TEXT, CST_SHADOW, unit), lostAt);
         if (!gap.HasHoming)
         {
             return;

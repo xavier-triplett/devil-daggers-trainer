@@ -309,7 +309,7 @@ public partial class ControlWindow : Window
             AgainstBestNote.Text = "Play a normal run or watch your leaderboard replay to set a reference.";
             return;
         }
-        AgainstBestNote.Text = $"Show gem and homing differences against your {best.Ticks / 60.0:0.00} s best.";
+        AgainstBestNote.Text = $"Show gem and homing differences against your {best.Ticks / 60.0:0.00} s best, and the gems you have lost.";
     }
 
     /// <summary>
