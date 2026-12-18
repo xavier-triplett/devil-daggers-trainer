@@ -2,7 +2,7 @@
 
 A practice tool for the game [Devil Daggers](https://store.steampowered.com/app/422970/Devil_Daggers/). You need the Steam version on Windows.
 
-Practice shotgun timing, homing releases, Gigapede scrapes and sensitivity right inside the game.
+Practice shotgun timing, shotgun on Spider Is, homing releases, Gigapede scrapes and sensitivity right inside the game.
 
 ![The overlay during shotgun practice](preview.png)
 

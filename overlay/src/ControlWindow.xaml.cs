@@ -39,6 +39,14 @@ public partial class ControlWindow : Window
         _controls = controls;
         InitializeComponent();
         MaxHeight = SystemParameters.WorkArea.Height;
+        if (!Features.CST_QUICK_AIM)
+        {
+            QuickAim.Visibility = Visibility.Collapsed;
+        }
+        if (!Features.CST_SKULL_ARENA)
+        {
+            SkullArena.Visibility = Visibility.Collapsed;
+        }
         foreach (RadioButton mode in Modes.Children.OfType<RadioButton>())
         {
             mode.Click += (_, _) => Pick((String)mode.Tag);
@@ -274,9 +282,9 @@ public partial class ControlWindow : Window
         HomingHarder.IsEnabled = !_controls.Blind;
         Fill.IsChecked = _controls.Fill;
         // The gauges share blind mode, but each has its own progression.
-        ShotgunHarder.Visibility = arena == "shotgun" ? Visibility.Visible : Visibility.Collapsed;
+        ShotgunHarder.Visibility = arena is "shotgun" or "spiders" ? Visibility.Visible : Visibility.Collapsed;
         HomingHarder.Visibility = arena == "homing" ? Visibility.Visible : Visibility.Collapsed;
-        Blind.Visibility = arena is "shotgun" or "homing" ? Visibility.Visible : Visibility.Collapsed;
+        Blind.Visibility = arena is "shotgun" or "spiders" or "homing" ? Visibility.Visible : Visibility.Collapsed;
         ShowAgainstBest(installed: arena == "normal");
         HomingPart.Visibility = arena == "homing" ? Visibility.Visible : Visibility.Collapsed;
         ShowNumbers(force: false);

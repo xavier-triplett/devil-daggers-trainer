@@ -60,7 +60,7 @@ public sealed record MadeArena(string Hash, string Name, double Goal);
 // while the game is open. Without that file the game plays its normal arena.
 public static class Arenas
 {
-    public static readonly (string File, string Name)[] All = [("shotgun", "Shotgun practice, no enemies"), ("homing", "Homing release gauge, level 4"), ("gigapedes", "Gigapede scrapes, level 4"), (SpeedTest.CST_ARENA, "Sensitivity test")];
+    public static readonly (string File, string Name)[] All = [("shotgun", "Shotgun practice, no enemies"), ("homing", "Homing release gauge, level 4"), ("gigapedes", "Gigapede scrapes, level 4"), ("spiders", "Spider shotgun, level 3"), (SpeedTest.CST_ARENA, "Sensitivity test")];
     public const string Late = "late", Death = "death";
     private const string Normal = "569fea";
     private const int MadeToKeep = 50;
@@ -270,7 +270,7 @@ public sealed class Runs
     private void Write()
     {
         Report[] all = [.. _reports.Values.OrderByDescending(r => r.Ended).Take(Remember)];
-        string text = "coach(" + JsonSerializer.Serialize(new { written = DateTime.Now, columns = Coach.Columns, records = Bands(all), runs = all, speed = Test?.ForPage() }, Web) + ")";
+        string text = "coach(" + JsonSerializer.Serialize(new { written = DateTime.Now, columns = Coach.Columns, records = Bands(all), runs = all, speed = Features.CST_SKULL_ARENA ? Test?.ForPage() : null, skullArena = Features.CST_SKULL_ARENA }, Web) + ")";
         try { File.WriteAllText(Page + ".new", text); File.Move(Page + ".new", Page, true); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log?.Invoke("could not write the coach page. " + e.Message); }
     }

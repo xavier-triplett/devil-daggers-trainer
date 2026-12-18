@@ -15,12 +15,14 @@ public sealed record Part(int From, int To, string Name, List<Cell?> Cells,
     int Moving, double Behind, double Ahead, List<double[]> Aim);
 public sealed record Level(int Number, int? Yours, double Low, double High);
 public sealed record Scrape(string Name, double At, int Segments, double? Wait, double? Took);
+// Spider Is that came in together. Took is from when they came in to when the last one died, null while any lived.
+public sealed record SpiderSet(double At, int Spiders, int Killed, double? Took, int Shotguns, int Rapid);
 
 // Everything the page shows about one run.
 public sealed record Report(
     string Id, DateTime Ended, double Seconds, string Arena, string Death, int Gems, int Kills, bool Compared,
     int[] GemLine, int[] HomingLine, int[] SkullLine, int[] SquidLine, int Step, int Lost, double HitRate,
-    List<Part> Parts, List<Level> Levels, List<Scrape> Scrapes,
+    List<Part> Parts, List<Level> Levels, List<Scrape> Scrapes, List<SpiderSet> Sets,
     int Moving, double Behind, double Ahead, double BehindLow, double BehindHigh, List<double[]> Aim,
     Ending? End, bool Record, bool OldFormat, Advice Fix, List<Advice> Also);
 
@@ -103,6 +105,7 @@ public static class Coach
         double began = run.Began > 0 ? run.Began : run.StartTime;
         List<Scrape> scrapes = [.. run.Enemies.Where(e => e.Kind == Kind.Gigapede).Select(e => new Scrape(Name(e.Kind), Math.Round(began + e.From / 60.0, 1), e.Breaks.Count,
             e.Breaks.Count > 0 ? Math.Round((e.Breaks[0] - e.From) / 60.0, 1) : null, e.KilledAt is { } done ? Math.Round((done - e.Breaks[0]) / 60.0, 1) : null))];
+        List<SpiderSet> sets = arena == "spiders" ? SpiderSets(run, began) : [];
 
         int moving = mine[Count.Moving, last];
         (double Low, double Mid, double High) usual = Records.Range(Math.Min(last, 1000), t => Behind.Of(t, 0, Math.Min(last, 1000))) ?? default;
@@ -118,6 +121,7 @@ public static class Coach
         }
         if (last >= 15 && end is { Unseen: >= 1 }) fixes.Add((1.2, new($"{end.Killer} from out of view", $"The {end.Killer} that ended it was out of view for {end.Unseen:0.0} of the last 2 seconds.")));
         if (!compared && scrapes.Count > 0) fixes.Add((5, AboutScrapes(scrapes)));
+        if (sets.Count > 0) fixes.Add((10, AboutSpiders(sets)));
         if (arena == Arenas.Late) fixes.Add((10, new($"You reached {Math.Floor(seconds):0}", $"That's {seconds - began:0.0} seconds from your start at {began:0}.")));
         if (arena == Arenas.Death && diedAt > 0)
             fixes.Add((10, seconds > diedAt ? new("You got past it", $"You reached {seconds:0.0}. Last time you died at {diedAt:0.0}.") : new("Not past it yet", $"You reached {seconds:0.0}. Last time you died at {diedAt:0.0}.")));
@@ -130,7 +134,7 @@ public static class Coach
         all.AddRange(habits.OrderByDescending(h => h.Score).Select(h => h.Text));
         return new Report(run.Key, ended ?? run.Ended, seconds, arena, run.Death >= 0 && run.Death < Deaths.Length ? Deaths[run.Death] : "Unknown", run.Gems, run.Kills, compared,
             Line(Count.Gems), Line(Count.Homing), Line(Count.Skulls), Line(Count.Squids), step, mine[Count.Lost, last], Math.Round(HitRate.Of(mine, 0, last)),
-            parts, levels, scrapes,
+            parts, levels, scrapes, sets,
             moving, Share(mine[Count.Behind, last], moving), Share(mine[Count.Ahead, last], moving), Math.Round(usual.Low), Math.Round(usual.High), Thin(aim.GetRange(0, moving), 260),
             end, run.Player != null, run.SkullGap > 70, all[0], all[1..Math.Min(4, all.Count)]);
     }
@@ -191,6 +195,89 @@ public static class Coach
         double[] clean = [.. all.Select(s => s.Took).OfType<double>().Order()];
         return clean.Length == 0 ? new("No full scrape yet", $"Your best took {all.Max(s => s.Segments)} of 50 segments. Record runs take all 50 in about 4 to 5 seconds.")
             : new(clean[0] <= 5 ? "Clean scrape" : "Finish the scrape in one pass", $"Your fastest took {clean[0]:0.0} seconds from the first segment to the last, and {clean.Length} of {all.Count} died. Record runs take about 4 to 5 seconds when it goes well.");
+    }
+
+    /// <summary>
+    /// Splits the Spider Is into the sets they came in, and counts the shots each set took.
+    /// </summary>
+    /// <param name="run">A run in the spider shotgun arena.</param>
+    /// <param name="began">The second on the clock at the start.</param>
+    /// <returns>The sets in the order they came.</returns>
+    private static List<SpiderSet> SpiderSets(Replay run, double began)
+    {
+        // A set comes in on one tick, so a second apart is a new set.
+        List<List<Enemy>> sets = [];
+        foreach (Enemy spider in run.Enemies.Where(e => e.Kind == Kind.SpiderI).OrderBy(e => e.From))
+        {
+            if (sets.Count == 0 || spider.From - sets[^1][0].From > 60)
+            {
+                sets.Add([]);
+            }
+            sets[^1].Add(spider);
+        }
+        Dictionary<int, int> setOf = [];
+        for (int i = 0; i < sets.Count; i++)
+        {
+            foreach (Enemy spider in sets[i])
+            {
+                setOf[spider.Id] = i;
+            }
+        }
+
+        // A shot belongs to the set it hit. One that hit no spider goes to the oldest set still up,
+        // so misses count against the set you were working on and nothing is counted twice when sets overlap.
+        int[] shotguns = new int[sets.Count], rapid = new int[sets.Count];
+        foreach (IGrouping<int, Dagger> burst in run.Daggers.Where(d => !d.Homing).GroupBy(d => d.Tick))
+        {
+            int tick = burst.Key;
+            int set = burst.Select(d => setOf.GetValueOrDefault(d.Target, -1)).FirstOrDefault(i => i >= 0, -1);
+            if (set < 0)
+            {
+                set = sets.FindIndex(s => s[0].From <= tick && s.Any(spider => spider.KilledAt == null || spider.KilledAt >= tick));
+            }
+            if (set < 0)
+            {
+                continue;
+            }
+            if (burst.First().Shotgun)
+            {
+                shotguns[set]++;
+            }
+            else
+            {
+                rapid[set] += burst.Count();
+            }
+        }
+
+        List<SpiderSet> all = [];
+        for (int i = 0; i < sets.Count; i++)
+        {
+            List<Enemy> set = sets[i];
+            int from = set[0].From, killed = set.Count(spider => spider.KilledAt != null);
+            double? took = null;
+            if (killed == set.Count)
+            {
+                took = Math.Round((set.Max(spider => spider.KilledAt!.Value) - from) / 60.0, 2);
+            }
+            all.Add(new SpiderSet(Math.Round(began + from / 60.0, 1), set.Count, killed, took, shotguns[i], rapid[i]));
+        }
+        return all;
+    }
+
+    /// <summary>
+    /// Sums up how quickly the sets died and how many shotguns they took.
+    /// </summary>
+    /// <param name="all">The sets of the run.</param>
+    /// <returns>The advice to show first.</returns>
+    private static Advice AboutSpiders(List<SpiderSet> all)
+    {
+        SpiderSet[] cleared = [.. all.Where(s => s.Took != null)];
+        if (cleared.Length == 0)
+        {
+            return new("No set cleared yet", $"You killed {all.Sum(s => s.Killed)} of {all.Sum(s => s.Spiders)} Spider Is. A set counts once every spider in it is dead.");
+        }
+        double took = cleared.Average(s => s.Took!.Value), shots = cleared.Average(s => s.Shotguns), fastest = cleared.Min(s => s.Took!.Value);
+        return new($"{took:0.00} seconds a set", $"You cleared {cleared.Length} of {all.Count} sets with {shots:0.0} shotguns a set on average. Your fastest took {fastest:0.00} seconds.");
     }
 
     private static double Percent(int part, int all) => all == 0 ? 0 : 100.0 * part / all;

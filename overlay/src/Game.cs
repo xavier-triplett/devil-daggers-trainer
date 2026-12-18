@@ -111,7 +111,7 @@ public sealed unsafe class Game : IDisposable
             _stats.AsSpan(0xd0, 16).CopyTo(_arena);
             string hash = Convert.ToHexStringLower(_arena), arena = Arenas.NameOfHash(hash);
             ArenaHash = hash;
-            _forShotgun = arena is "shotgun" or "custom";
+            _forShotgun = arena is "shotgun" or "spiders" or "custom";
             _forTest = arena == SpeedTest.CST_ARENA;
             _forHoming = arena == "homing";
             _forNormal = arena == "normal";

@@ -146,9 +146,12 @@ public static class Program
         menu.Items.Add("Open the window", null, (_, _) => controls.Open());
         menu.Items.Add(start);
         menu.Items.Add("Open the coach", null, (_, _) => Controls.OpenCoach());
-        menu.Items.Add(find);
-        menu.Items.Add(use);
-        menu.Items.Add(restart);
+        if (Features.CST_SKULL_ARENA)
+        {
+            menu.Items.Add(find);
+            menu.Items.Add(use);
+            menu.Items.Add(restart);
+        }
         menu.Items.Add(arena);
         menu.Items.Add(againstBest);
         menu.Items.Add(numbers);
