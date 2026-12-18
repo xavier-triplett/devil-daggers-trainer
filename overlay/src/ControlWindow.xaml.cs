@@ -14,7 +14,7 @@ using System.Windows.Threading;
 namespace DevilDaggersTrainer;
 
 /// <summary>
-/// Big buttons for what to practice, and the settings that go with them.
+/// Practice modes and the settings for the selected mode.
 /// </summary>
 public partial class ControlWindow : Window
 {
@@ -263,15 +263,10 @@ public partial class ControlWindow : Window
         ShotgunHarder.IsEnabled = !_controls.Blind;
         HomingHarder.IsEnabled = !_controls.Blind;
         Fill.IsChecked = _controls.Fill;
-        // The bars only show in these two, so anywhere else their switches would only be in the way.
-        Visibility bars = Visibility.Collapsed;
-        if (arena == "shotgun" || arena == "homing")
-        {
-            bars = Visibility.Visible;
-        }
-        ShotgunHarder.Visibility = bars;
-        HomingHarder.Visibility = bars;
-        Blind.Visibility = bars;
+        // The gauges share blind mode, but each has its own progression.
+        ShotgunHarder.Visibility = arena == "shotgun" ? Visibility.Visible : Visibility.Collapsed;
+        HomingHarder.Visibility = arena == "homing" ? Visibility.Visible : Visibility.Collapsed;
+        Blind.Visibility = arena is "shotgun" or "homing" ? Visibility.Visible : Visibility.Collapsed;
         ShowAgainstBest(installed: arena == "normal");
         HomingPart.Visibility = arena == "homing" ? Visibility.Visible : Visibility.Collapsed;
         ShowNumbers(force: false);
@@ -293,10 +288,10 @@ public partial class ControlWindow : Window
         Pace? best = _controls.BestPace;
         if (best == null)
         {
-            AgainstBestNote.Text = "Shows how many gems and homing you are ahead or behind your best run, next to the game's gem counter. Play a normal run first, or watch your record on the leaderboard so the trainer can read it.";
+            AgainstBestNote.Text = "Play a normal run or watch your leaderboard replay to set a reference.";
             return;
         }
-        AgainstBestNote.Text = $"Gems and homing ahead or behind your {best.Ticks / 60.0:0.00} second run, next to the game's gem counter.";
+        AgainstBestNote.Text = $"Show gem and homing differences against your {best.Ticks / 60.0:0.00} s best.";
     }
 
     /// <summary>
@@ -324,7 +319,7 @@ public partial class ControlWindow : Window
     /// <param name="force">Whether to replace what is being typed.</param>
     private void ShowLateStart(Boolean force)
     {
-        LateTile.Text = $"{_controls.StartAt}";
+        LateTile.Text = $"Start at {_controls.StartAt} seconds with {_controls.HomingGiven} homing.";
         Mark(Seconds, OwnSecond, _controls.StartAt, force);
         Mark(Homings, OwnHoming, _controls.StartHoming, force);
         RecordPace.Content = $"Record pace, {LateStart.RecordHoming(_controls.StartAt)}";
@@ -362,7 +357,7 @@ public partial class ControlWindow : Window
     private void ShowDeath(Boolean installed)
     {
         DeathPoint? death = _controls.Death;
-        DeathNote.Text = death == null ? "Play the normal game for a minute first." : $"Back to {LateStart.CST_LEAD_IN} seconds before you died at {death.At:0}.";
+        DeathNote.Text = death == null ? "Play the normal game for a minute first." : $"Replay the last {LateStart.CST_LEAD_IN} seconds before death at {death.At:0} s.";
         DeathPart.Visibility = installed && death != null ? Visibility.Visible : Visibility.Collapsed;
         if (death == null)
         {
@@ -397,7 +392,7 @@ public partial class ControlWindow : Window
         }
         else
         {
-            TestNote.Text = "Changes your look speed as you play. About 15 minutes.";
+            TestNote.Text = "Test different look speeds over 15 minutes.";
         }
 
         TestPart.Visibility = installed || finished ? Visibility.Visible : Visibility.Collapsed;
@@ -458,19 +453,19 @@ public partial class ControlWindow : Window
         }
         else if (!open)
         {
-            text = "Ready. Start the game to play it.";
+            text = "Ready to start.";
         }
         else if (playing == null)
         {
-            text = "Ready. Start a run to play it.";
+            text = "Start a run to play this mode.";
         }
         else if (playing != arena || !_controls.UpToDate)
         {
-            text = "Ready. Restart your run to play it.";
+            text = "Restart your run to switch modes.";
         }
         else
         {
-            text = "You're playing it now.";
+            text = "Mode active.";
             color = "Good";
         }
         Status.Text = text;

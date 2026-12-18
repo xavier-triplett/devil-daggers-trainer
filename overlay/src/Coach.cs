@@ -11,7 +11,8 @@ public sealed record Ending(string Killer, double Unseen, List<Spot> Me, List<Sp
 
 // One number from one part of the run, next to what the record runs did in the same seconds.
 public sealed record Cell(double Yours, double Low, double High, bool Worse);
-public sealed record Part(int From, int To, string Name, List<Cell?> Cells);
+public sealed record Part(int From, int To, string Name, List<Cell?> Cells,
+    int Moving, double Behind, double Ahead, List<double[]> Aim);
 public sealed record Level(int Number, int? Yours, double Low, double High);
 public sealed record Scrape(string Name, double At, int Segments, double? Wait, double? Took);
 
@@ -82,7 +83,12 @@ public static class Coach
                 return new Cell(Math.Round(yours, 1), Math.Round(low, 1), Math.Round(high, 1), worse);
             }
             Cell?[] cells = [.. All.Select(Compare)];
-            parts.Add(new Part(from, to, name, [.. cells.Take(Shown.Length)]));
+            // Timeline adds points in replay order. Slice by cumulative shot count before
+            // sampling so that a short phase still has its own representative plot.
+            int first = mine[Count.Moving, from], count = mine.Between(Count.Moving, from, to);
+            parts.Add(new Part(from, to, name, [.. cells.Take(Shown.Length)], count,
+                Share(mine.Between(Count.Behind, from, to), count), Share(mine.Between(Count.Ahead, from, to), count),
+                Thin(aim.GetRange(first, count), 260)));
         }
 
         List<Level> levels = [];
@@ -125,7 +131,7 @@ public static class Coach
         return new Report(run.Key, ended ?? run.Ended, seconds, arena, run.Death >= 0 && run.Death < Deaths.Length ? Deaths[run.Death] : "Unknown", run.Gems, run.Kills, compared,
             Line(Count.Gems), Line(Count.Homing), Line(Count.Skulls), Line(Count.Squids), step, mine[Count.Lost, last], Math.Round(HitRate.Of(mine, 0, last)),
             parts, levels, scrapes,
-            moving, Share(mine[Count.Behind, last], moving), Share(mine[Count.Ahead, last], moving), Math.Round(usual.Low), Math.Round(usual.High), Thin(aim, 260),
+            moving, Share(mine[Count.Behind, last], moving), Share(mine[Count.Ahead, last], moving), Math.Round(usual.Low), Math.Round(usual.High), Thin(aim.GetRange(0, moving), 260),
             end, run.Player != null, run.SkullGap > 70, all[0], all[1..Math.Min(4, all.Count)]);
     }
 
@@ -158,7 +164,7 @@ public static class Coach
             return new("Waste fewer daggers", $"{yours:0}% of your rapid fire hit {when}. Record runs land {theirs}%.{aim}");
         }
         if (what == Behind)
-            return new("Lead them more", $"{yours:0}% of your shots at moving skulls went behind them {when}. Record runs are behind {theirs}% of the time.");
+            return new("Lead the skulls.", $"{yours:0}% of your shots at moving skulls went behind them {when}. Record runs are behind {theirs}% of the time. Aim a little farther ahead as each skull crosses your view.");
         if (what == Breaks)
             return new("Let go more often", $"You broke your rapid fire {yours:0} times a minute {when}. Record runs do it {theirs} times. Every break pulls loose gems toward you.");
         if (what == Shotguns)

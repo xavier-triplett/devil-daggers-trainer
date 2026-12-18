@@ -4,41 +4,66 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Devil Daggers coach</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http%3A//www.w3.org/2000/svg%22%20viewBox=%220%200%2032%2032%22%3E%3Crect%20width=%2232%22%20height=%2232%22%20rx=%227%22%20fill=%22%231b100a%22/%3E%3Cpath%20d=%22M16%202.5%2020%2018h-8zM8%2018h16v3.5H8zM14%2021.5h4V27h-4z%22%20fill=%22%23ff915b%22/%3E%3Ccircle%20cx=%2216%22%20cy=%2227.5%22%20r=%222.5%22%20fill=%22%23ff915b%22/%3E%3Cpath%20d=%22M16%202.5V18h-4z%22%20fill=%22%23ffc09c%22/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAvklEQVR4nN2Wuw2AMAxEqSkYgI6elk0YgKEoYTR6tgiicCSMTjZKRA4sXYE/uacQUKqwjOFU9XJE3+IA+9SHUwhkHtqQImQsvuUBpDEmlLEe8ErmNIjUY744ANpqtKBXet56NTwA0HhbL7r1qboFwgdggaTKNKYD6Jr6oqeGev77ABaQ1f8dAAlrYS+A1N3GNADW5+g9pI+3ngYAgXgPZ7IxLUD2Xy89AAJBF5jsxnQA+hnl/weAgF4zpAP4TRzcvLZFYEPQJQAAAABJRU5ErkJggg==">
 <style>
-:root{color-scheme:dark;--bg:#0e0e10;--ink:#fff8ed;--muted:#b4ada8;--faint:#8e8783;--line:#ffffff17;--hot:#ff915b;--good:#87e9bb;--early:#ffc86b;--bad:#ff7d6e;--mono:Consolas,"SFMono-Regular",monospace}
+:root{color-scheme:dark;--ink:#f4e4cd;--muted:#d2b9a2;--faint:#bb9c84;--line:#432c20;--hot:#f58e54;--good:#ffe2ac;--bad:#ff8052;--mono:Consolas,monospace;--serif:Georgia,serif}
 *{box-sizing:border-box}
-body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 50% -10%,#2b1d16 0%,transparent 62%),var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
-main{width:min(92vw,780px);margin:clamp(20px,5vh,56px) auto 56px}
+body{margin:0;background:radial-gradient(ellipse min(600px,90vw) 260px at top,#291209,transparent) no-repeat #0e0b09;color:var(--ink);font:15px/1.5 "Segoe UI",sans-serif}
+main{width:min(92%,820px);margin:0 auto 48px}
 p,h1,h2{margin:0}
-.eyebrow{font:700 12px/1 var(--mono);letter-spacing:2px;text-transform:uppercase;color:var(--hot)}
-h1{font-size:clamp(36px,8vw,56px);font-weight:700;letter-spacing:-.05em;line-height:1.05;margin:12px 0 12px}
-.lede{font-size:19px;color:#eee6df;max-width:36em;text-wrap:pretty}
-.meta{margin-top:10px;font-size:14px;color:var(--muted)}
-.then{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:10px;font-size:15px;color:var(--muted);max-width:44em}
-.then li{padding-left:14px;border-left:2px solid var(--line);text-wrap:pretty}
-.then b{display:block;font-weight:600;color:var(--ink)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:28px}
-section{min-width:0;padding:18px 20px 20px;border:1px solid var(--line);border-radius:18px;background:#ffffff06}
-section.wide{grid-column:1/-1}
+.hero{text-align:center;padding-top:32px;font-family:var(--serif)}
+.emblem{height:48px;width:min(100%,490px);margin:auto}
+.meta{font-size:13px;color:#d69d71;text-transform:uppercase;letter-spacing:.2em;margin:12px 0}
+h1{font:normal clamp(34px,6vw,52px)/1.08 var(--serif);letter-spacing:-.04em;text-wrap:balance}
+.lede{font-size:18px;color:#dfc7b1;max-width:40em;margin:14px auto 26px;text-wrap:balance}
+.stats{display:flex;justify-content:space-between;align-items:center;border-block:1px solid var(--line);padding:13px 6px;color:var(--faint);text-transform:uppercase;font-size:14px;letter-spacing:.12em}
+.stats b{font:normal 22px var(--serif);color:var(--ink);letter-spacing:0;margin-left:4px}
+.stats i{width:5px;height:5px;background:#995237;transform:rotate(45deg)}
+#aimBox{display:grid;grid-template-columns:53% 1fr;gap:4%;align-items:center;padding:30px 0}
+#aim{background:#0a0807;border:1px solid #35261d}
+#aim text{font:14px var(--mono)}
+#phase{font:14px var(--mono);color:#d6a17d;letter-spacing:.05em;text-transform:uppercase}
+#aimTitle{font-size:30px;margin:9px 0}
+#aimCap{color:#d5c4b5}
+#aimNumbers{display:flex;justify-content:space-between;max-width:300px;margin-top:16px;font-size:14px;color:var(--muted)}
+#aimNumbers b{display:block;font:27px var(--mono);color:var(--good)}
+#aimNumbers span:first-child b{color:var(--bad)}
+#aimNumbers span:last-child b{color:#bcb9b1}
 header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}
-h2{font-size:17px;font-weight:650}
-header span{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+h2,summary{font:normal 24px/1.2 var(--serif);letter-spacing:-.025em}
+header span,.cap{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.cap{margin-top:12px;text-wrap:pretty}
+summary{cursor:pointer;color:var(--ink)}
+summary::marker{font-size:15px;color:var(--hot)}
+details,.history,#speedBox,#scrapeBox{border-top:1px solid var(--line);padding-top:20px;margin-top:26px}
+details[open] summary{margin-bottom:20px}
+.then{list-style:none;padding:0;display:grid;gap:12px;color:var(--muted)}
+.then b{display:block;font:normal 18px var(--serif);color:var(--good)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin:20px 0}
+section{min-width:0}
+.wide{grid-column:1/-1}
+#map{max-width:480px;margin:auto}
 svg{display:block;width:100%;height:auto;overflow:visible}
-text{font:13px "Segoe UI",system-ui,sans-serif;fill:var(--muted)}
-.cap{margin-top:12px;font-size:14px;color:var(--muted);text-wrap:pretty}
-.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center;font-size:13px;color:var(--muted)}
-.three b{display:block;font-size:22px;line-height:1.2;font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
-.three .bad b{color:var(--bad)}
-#speedBox{margin-top:28px}
-#grid+#speedBox{margin-top:14px}
-.bar{height:10px;border-radius:5px;background:#ffffff12;overflow:hidden}
-.bar i{display:block;height:100%;border-radius:5px;background:var(--hot)}
+text{font:13px "Segoe UI",sans-serif;fill:var(--muted)}
+.splits{font:16px var(--mono)}
+.split{display:grid;grid-template-columns:30% 14% 11% 15% 14% 16%;align-items:center;width:100%;padding:10px;text-align:right;background:none;color:#ddcbb9;border:none;border-bottom:1px solid #35261e;font:inherit}
+.split span:first-child{text-align:left;font:17px var(--serif);color:var(--ink)}
+.split small{display:block;font:13px var(--mono);color:var(--faint);margin-top:3px}
+.split span:last-child{color:var(--muted)}
+.split.labels,.split.labels span:first-child{font:13px var(--mono);text-transform:uppercase;color:var(--faint)}
+.split.labels{background:#19120e;border-block:1px solid var(--line)}
+.split .bad{color:var(--bad)}
+button.split{cursor:pointer}
+button.split:hover{background:#231711}
+button.split[aria-pressed=true]{box-shadow:inset 3px 0 #ef7841;background:#2c1910;color:var(--ink)}
+button.split[aria-pressed=true] span:first-child{color:#ffac75}
+.bar{height:10px;background:#ffffff12;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--hot)}
 .answer{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 22px;margin-bottom:14px}
-.answer b{font-size:44px;line-height:1;font-weight:700;letter-spacing:-.04em}
+.answer b{font-size:34px;line-height:1;font-weight:700;letter-spacing:-.04em}
 .answer p{flex:1 1 280px;font-size:15px;color:#eee6df;text-wrap:pretty}
 .dpi{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:14px;font-size:14px;color:var(--muted)}
-.dpi input{width:84px;padding:5px 8px;border:1px solid #ffffff2e;border-radius:8px;background:#ffffff0a;color:var(--ink);font:inherit}
+.dpi input{width:84px;padding:5px 8px;border:1px solid #ffffff2e;background:#ffffff0a;color:var(--ink);font:inherit}
 .dpi b{color:var(--ink);font-weight:600}
 .scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
@@ -49,7 +74,6 @@ tr button{display:block;width:100%;padding:8px 8px 8px 0;border:0;background:non
 tbody tr:hover{background:#ffffff0a}
 tbody tr.on{background:#ff915b1f}
 button:focus-visible{outline:2px solid var(--hot);outline-offset:-2px}
-#aim svg{max-height:210px}
 .parts th,.parts td{text-align:right;padding:8px 0 8px 14px;vertical-align:top}
 .parts th{padding-top:0;white-space:normal;line-height:1.25;vertical-align:bottom}
 .parts th:first-child,.parts td:first-child{text-align:left;padding-left:0}
@@ -62,26 +86,76 @@ button:focus-visible{outline:2px solid var(--hot);outline-offset:-2px}
 .levels .bad b{color:var(--bad)}
 .key{display:inline-block;width:14px;height:8px;border-radius:2px;margin-right:6px;vertical-align:1px}
 [hidden]{display:none!important}
-@media(max-width:640px){.grid{grid-template-columns:1fr}}
+
+@media(max-width:680px){
+  .grid,#aimBox{grid-template-columns:1fr;gap:16px}
+  .hero{padding-top:18px}.meta{font-size:11px;letter-spacing:.13em}.lede{font-size:16px}
+  .stats{font-size:11px;letter-spacing:.03em;padding:12px 0}.stats b{font-size:16px;margin:0}
+  #aimBox{padding:20px 0}#aimTitle{font-size:23px}#aimNumbers{margin-top:10px}
+  h2,summary{font-size:20px}header span{font-size:12px;text-align:right}
+  .split{font-size:clamp(11px,3.1vw,15px);padding:9px 4px 9px 7px;grid-template-columns:28% 12% 10% 16% 15% 19%}
+  .split span:first-child{font-size:clamp(13px,3.3vw,16px)}
+  .split small,.split.labels,.split.labels span:first-child{font-size:clamp(10px,2.55vw,13px)}
+}
+@media(max-width:400px){.stats b{display:block}.split.labels{font-size:10px}.split{padding-right:0}}
 </style>
 </head>
 <body>
 <main>
-  <p class="eyebrow">Devil Daggers coach</p>
-  <h1 id="title">Play a run</h1>
-  <p class="lede" id="text">Keep the overlay running and play. This page updates by itself each time you die.</p>
-  <p class="meta" id="meta"></p>
-  <ul class="then" id="then"></ul>
+  <div class="hero">
+    <svg class="emblem" aria-hidden="true" viewBox="0 0 450 46" fill="#b65e37"><g id="wing"><path d="M4 23L178 22 188 23 178 24Z"/><path d="M184 23l9 -3 7 3 -7 3zM10 23l5 -2 4 2 -4 2z"/><path d="M155 19h24l9 -4h7l8 6 -10 -4h-5l-9 3z" fill="#713221"/></g><use href="#wing" transform="translate(450 0) scale(-1 1)"/><g transform="translate(203 1) scale(2)" shape-rendering="crispEdges"><path fill="#7c301b" d="M0 1h2v3h2v2h3v6H4V9H2V7H1ZM22 1h-2v3h-2v2h-3v6h3V9h2V7h1Z"/><path fill="#cf6036" d="M7 2h8v1h2v2h1v7h-1v2h-2v3h-1v2h-1v-3h-1v4h-2v-4H9v3H8v-2H7v-3H5v-2H4V5h1V3h2Z"/><path fill="#ffae71" d="M7 3h7v1H8v1H6v4H5V5h1V4h1ZM6 12h2v1H6zM14 12h2v1h-2zM10 6h2v2h-2z"/><path fill="#1c0c08" d="M5 8h2v1h2v1h1v2H7v-1H5zM17 8h-2v1h-2v1h-1v2h3v-1h2zM10 13h2v2h-2z"/></g></svg>
+    <p class="meta" id="meta">Devil Daggers coach</p>
+    <h1 id="title">Play a run</h1>
+    <p class="lede" id="text">Keep the overlay running and play. This page updates after each death.</p>
+    <div class="stats" id="stats" hidden>
+      <span>Gems <b id="gems"></b></span><i></i><span>Lost <b id="lost"></b></span><i></i>
+      <span>Hit rate <b id="rate"></b></span><i></i><span>Kills <b id="kills"></b></span>
+    </div>
+  </div>
   <section id="speedBox"><header><h2>Mouse sensitivity</h2><span id="speedCount"></span></header><div id="speed"></div><p class="cap" id="speedCap"></p></section>
-  <div class="grid" id="grid" hidden>
-    <section class="wide" id="partsBox"><header><h2>You against the record runs</h2><span>21 runs from the official top 100</span></header><div class="scroll"><table class="parts"><thead id="partsHead"></thead><tbody id="parts"></tbody></table></div><div class="levels" id="levels"></div><p class="cap">The small numbers are what record runs do in the same seconds. Green is ahead of them and red is well behind. Shotgun and homing daggers don't count toward rapid fire.</p></section>
-    <section id="gemBox"><header><h2>Gems</h2><span id="gemRead"></span></header><div id="gemLine"></div></section>
-    <section id="skullBox"><header><h2>Skulls alive</h2><span id="skullRead"></span></header><div id="skullLine"></div></section>
-    <section class="wide" id="homingBox"><header><h2>Homing in the bank</h2><span id="homingRead"></span></header><div id="homingLine"></div></section>
+  <div id="grid" hidden>
+    <section id="aimBox" aria-live="polite">
+      <div id="aim">
+        <svg viewBox="0 0 380 240" role="img" aria-label="Dagger positions relative to a skull moving right">
+          <defs><pattern id="field" patternUnits="userSpaceOnUse" width="16" height="16"><circle cx="1" cy="1" r=".7" fill="#533d30"/></pattern></defs>
+          <rect width="380" height="240" fill="url(#field)"/>
+          <g stroke="#89634b" fill="none">
+            <path d="M22 116H356m-6 -5 7 5 -7 5M190 29V201" opacity=".7"/>
+            <circle cx="190" cy="116" r="72" stroke-dasharray="2 5"/>
+            <circle cx="190" cy="116" r="29" fill="#392414" stroke="#f0b173" stroke-width="1.4"/>
+          </g>
+          <text x="16" y="23" id="aimCount"></text><text x="364" y="23" text-anchor="end">SKULL MOVEMENT →</text>
+          <text x="16" y="222">Behind</text><text x="190" y="222" text-anchor="middle">Right lead</text><text x="364" y="222" text-anchor="end">Ahead</text>
+          <g id="points"></g>
+        </svg>
+      </div>
+      <div>
+        <div id="phase"></div><h2 id="aimTitle">Moving skulls</h2>
+        <p id="aimCap"></p>
+        <div id="aimNumbers"><span><b id="behind"></b>Behind</span><span><b id="lead"></b>Right lead</span><span><b id="ahead"></b>Ahead</span></div>
+      </div>
+    </section>
+    <section id="splitsBox">
+      <header><h2>Run splits</h2><span id="splitHint"></span></header>
+      <div class="splits">
+        <div class="split labels"><span>Phase</span><span>Gems</span><span>Lost</span><span>Hit rate</span><span>Behind</span><span>Records</span></div>
+        <div id="splits"></div>
+      </div>
+      <p class="cap">Records show the share of shots that trailed moving skulls in 21 top runs. Hit rate covers rapid fire only.</p>
+    </section>
     <section class="wide" id="scrapeBox"><header><h2>Gigapede scrapes</h2><span id="scrapeCount"></span></header><div id="scrapes"></div><p class="cap">The bar runs from the first segment to the last. Record runs do it in 4 to 5 seconds when it goes well.</p></section>
-    <section id="aimBox"><header><h2>Leading moving skulls</h2><span id="aimCount"></span></header><div id="aim"></div><div class="three" id="aimNumbers"></div><p class="cap" id="aimCap"></p></section>
-    <section id="mapBox"><header><h2>Your last 2 seconds</h2><span id="killer"></span></header><div id="map"></div><p class="cap" id="mapCap"></p></section>
-    <section class="wide"><header><h2>Your runs</h2><span>Click one to see it</span></header><div class="scroll"><table><thead><tr><th>When</th><th>Lasted</th><th>Gems</th><th>Gems lost</th><th>Rapid fire hit</th><th>Behind</th><th>First fix</th></tr></thead><tbody id="runs"></tbody></table></div></section>
+    <details id="details">
+      <summary>Run details</summary>
+      <ul class="then" id="then"></ul>
+      <div class="grid">
+        <section class="wide" id="partsBox"><header><h2>You against the record runs</h2><span>21 runs from the official top 100</span></header><div class="scroll"><table class="parts"><thead id="partsHead"></thead><tbody id="parts"></tbody></table></div><div class="levels" id="levels"></div><p class="cap">The small numbers are what record runs do in the same seconds. Cream is ahead and orange is well behind. Shotgun and homing daggers don't count toward rapid fire.</p></section>
+        <section id="gemBox"><header><h2>Gems</h2><span id="gemRead"></span></header><div id="gemLine"></div></section>
+        <section id="skullBox"><header><h2>Skulls alive</h2><span id="skullRead"></span></header><div id="skullLine"></div></section>
+        <section class="wide" id="homingBox"><header><h2>Homing in the bank</h2><span id="homingRead"></span></header><div id="homingLine"></div></section>
+        <section class="wide" id="mapBox"><header><h2>Your last 2 seconds</h2><span id="killer"></span></header><div id="map"></div><p class="cap" id="mapCap"></p></section>
+      </div>
+    </details>
+    <section class="history"><header><h2>Your runs</h2><span>Click one to see it</span></header><div class="scroll"><table><thead><tr><th>When</th><th>Lasted</th><th>Gems</th><th>Gems lost</th><th>Rapid fire hit</th><th>Behind</th><th>First fix</th></tr></thead><tbody id="runs"></tbody></table></div></section>
   </div>
 </main>
 <script>
@@ -111,11 +185,24 @@ function look(){
 function draw(){
   drawSpeed()
   const run=data.runs.find(r=>r.id===chosen)
-  if(!run)return
+  if(!run){
+    $('stats').hidden=$('grid').hidden=true
+    $('meta').textContent='Devil Daggers coach'
+    $('title').textContent='Play a run'
+    $('text').textContent='Keep the overlay running and play. This page updates after each death.'
+    return
+  }
   $('title').textContent=run.fix.title
   $('text').textContent=run.fix.text
-  const ended=run.death==='Falling off'?', you fell off':run.death==='Unknown'?'':run.death==='The Orb'?', ended by The Orb':', ended by a '+run.death
-  $('meta').textContent=`${run.record?'Your record':arenas[run.arena]}, ${long(run)} seconds${ended}`
+  const ended=run.death==='Falling off'?'Fell off':run.death==='Unknown'?'':'Slain by '+run.death
+  const mode=run.record?'Your record':run.arena==='normal'?'':arenas[run.arena]
+  $('meta').textContent=[mode,long(run)+' seconds',ended].filter(Boolean).join(' · ')
+  $('stats').hidden=false
+  $('gems').textContent=run.gems
+  $('lost').textContent=run.lost
+  $('rate').textContent=run.hitRate+'%'
+  $('kills').textContent=run.kills
+  $('details').hidden=!run.also.length&&!run.compared&&!run.end
   $('then').innerHTML=run.also.map(a=>`<li><b>${a.title}</b>${a.text}</li>`).join('')
   $('grid').hidden=false
   drawParts(run);drawScrapes(run)
@@ -127,13 +214,13 @@ function draw(){
     drawLine('skull',run,'skullLine',340,170)
     if(homing)drawLine('homing',run,'homingLine',740,190)
   }
-  drawAim(run);drawEnd(run);drawRuns()
+  drawSplits(run);drawEnd(run);drawRuns()
 }
 
 function drawParts(run){
   $('partsBox').hidden=!run.parts.length
   const unit=['','','%','%','',''],show=(v,i)=>(i===5?v.toFixed(1):Math.round(v))+unit[i]
-  // The coach decides what is behind, so red always has advice to go with it. More is better for gems, hits and breaks. Ahead only counts when the numbers on screen show it, so a tie stays white.
+  // The coach decides what is behind, so orange always has advice to go with it. More is better for gems, hits and breaks. Ahead only counts when the numbers on screen show it, so a tie stays white.
   const more=[true,false,true,false,true,false],n=(v,i)=>parseFloat(show(v,i)),ahead=(c,i)=>more[i]?n(c.yours,i)>n(c.high,i):n(c.yours,i)<n(c.low,i)
   $('partsHead').innerHTML='<tr><th></th>'+data.columns.map(c=>`<th>${c}</th>`).join('')+'</tr>'
   $('parts').innerHTML=run.parts.map(p=>`<tr><td><b>${p.name}</b><small>${p.from} to ${p.to} s</small></td>`+p.cells.map((c,i)=>{
@@ -154,12 +241,12 @@ function drawLine(name,run,key,W,H){
   const nice=top>40?Math.pow(10,Math.floor(Math.log10(top))):top>12?10:5,tick=top/nice>5?nice*2:top/nice<2?nice/2:nice
   let g=''
   for(let v=0;v<top;v+=tick)g+=`<line x1="${left}" x2="${W-4}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${left-8}" y="${y(v)+4}" text-anchor="end">${v}</text>`
-  if(shown.length>1)g+=`<path d="M${path(shown.map((b,i)=>[at(i),y(b[2])]))}L${path(shown.map((b,i)=>[at(i),y(b[0])]).reverse())}Z" fill="#87e9bb2e"/><path d="M${path(shown.map((b,i)=>[at(i),y(b[1])]))}" fill="none" stroke="var(--good)" stroke-width="1.2" opacity=".7"/>`
+  if(shown.length>1)g+=`<path d="M${path(shown.map((b,i)=>[at(i),y(b[2])]))}L${path(shown.map((b,i)=>[at(i),y(b[0])]).reverse())}Z" fill="#ffe2ac2e"/><path d="M${path(shown.map((b,i)=>[at(i),y(b[1])]))}" fill="none" stroke="var(--good)" stroke-width="1.2" opacity=".7"/>`
   g+=`<path d="M${path(mine.map((v,i)=>[x(i*run.step),y(v)]))}" fill="none" stroke="var(--hot)" stroke-width="2.2" stroke-linejoin="round"/>`
   g+=`<line id="${name}Mark" y1="0" y2="${H-foot}" stroke="#ffffff55" visibility="hidden"/><text x="${left}" y="${H-3}">0 s</text><text x="${W-4}" y="${H-3}" text-anchor="end">${end} s</text>`
   const box=$(name+'Line')
-  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Your run in orange over the range of the record runs in green">${g}</svg>`
-  const read=$(name+'Read'),idle='<i class="key" style="background:var(--hot)"></i>you <i class="key" style="background:#87e9bb80;margin-left:10px"></i>records'
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Your run in orange over the range of the record runs in cream">${g}</svg>`
+  const read=$(name+'Read'),idle='<i class="key" style="background:var(--hot)"></i>you <i class="key" style="background:#ffe2ac80;margin-left:10px"></i>records'
   read.innerHTML=idle
   box.onpointermove=e=>{
     const r=box.getBoundingClientRect(),t=clamp(((e.clientX-r.left)/r.width*W-left)/(W-left-4),0,1)*end,b=band[Math.min(band.length-1,Math.round(t/gap))]
@@ -182,24 +269,73 @@ function drawScrapes(run){
   }).join('')+'</svg>'
 }
 
-function drawAim(run){
-  const n=run.moving
-  $('aimCount').textContent=n?plural(n,'shot'):''
-  if(n<15){$('aim').innerHTML='';$('aimNumbers').innerHTML='';$('aimCap').textContent=run.oldFormat?'This run is from an older version of the game that didn\'t write down skulls often enough to judge your lead.':'Not enough shots at skulls crossing your view to judge this one.';return}
-  const W=340,H=200,c=[W/2,H/2],u=24
-  let g=`<line x1="20" x2="${W-26}" y1="${c[1]}" y2="${c[1]}" stroke="var(--line)"/><path d="M${W-34} ${c[1]-6}l9 6l-9 6" fill="none" stroke="var(--muted)" stroke-width="1.5"/>`
-  g+=`<circle cx="${c[0]}" cy="${c[1]}" r="${u}" fill="#87e9bb26" stroke="var(--good)" stroke-width="1.5"/>`
-  for(const [a,b] of run.aim){const off=Math.abs(a)>1;g+=`<circle cx="${(c[0]+clamp(a,-6.3,6.3)*u).toFixed(1)}" cy="${(c[1]-clamp(b,-3.8,3.8)*u).toFixed(1)}" r="2.4" fill="${a<-1?'var(--bad)':a>1?'var(--early)':'var(--good)'}" opacity="${off?.75:.9}"/>`}
-  g+=`<text x="2" y="${H-4}">behind</text><text x="${W-2}" y="${H-4}" text-anchor="end">too far ahead</text>`
-  $('aim').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Where your shots went around the spot you needed to hit">${g}</svg>`
-  $('aimNumbers').innerHTML=`<div class="${run.compared&&run.behind>run.behindHigh?'bad':''}"><b>${run.behind}%</b>behind</div><div><b>${Math.max(0,100-run.behind-run.ahead)}%</b>right lead</div><div><b>${run.ahead}%</b>too far ahead</div>`
-  $('aimCap').textContent='The circle is where the skull will be when your dagger gets there, and it is moving right.'+(run.compared?` Record runs of this length are behind ${run.behindLow} to ${run.behindHigh}% of the time.`:'')
+function drawSplits(run){
+  $('splitsBox').hidden=!run.parts.length
+  // Older coach-data files only contain the full-run point cloud.
+  const selectable=run.moving>=15&&run.parts.every(p=>p.aim)
+  $('splitHint').textContent=selectable?'Select a phase to see its shots':''
+  const rows=[run,...run.parts].map((part,i)=>{
+    const row=document.createElement(selectable?'button':'div')
+    row.className='split'
+    const cell=(value,bad=false)=>{
+      const el=document.createElement('span')
+      el.textContent=value
+      if(bad)el.className='bad'
+      row.append(el)
+      return el
+    }
+    const times=document.createElement('small')
+    times.textContent=i?`${part.from}–${part.to} s`:`0–${long(run)} s`
+    cell(i?part.name:'Full run').append(times)
+    const range=i?part.cells[3]:run.moving>=15?{low:run.behindLow,high:run.behindHigh}:null
+    if(i){
+      part.cells.slice(0,3).forEach((c,j)=>cell(c?Math.round(c.yours)+(j===2?'%':''):'—',c?.worse))
+      // Record comparisons require 40 shots, but 15 suffice to show the player's own lead.
+      const behind=part.moving>=15?part.behind:range?Math.round(range.yours):null
+      cell(behind==null?'—':behind+'%',range?.worse)
+    }else{
+      cell(run.gems);cell(run.lost);cell(run.hitRate+'%')
+      cell(range?run.behind+'%':'—',range&&run.behind>range.high)
+    }
+    cell(range?`${Math.round(range.low)}–${Math.round(range.high)}%`:'—')
+    if(selectable){
+      row.setAttribute('aria-pressed',i===0)
+      row.onclick=()=>{
+        rows.forEach(r=>r.setAttribute('aria-pressed',r===row))
+        drawAim(run,part)
+      }
+    }
+    return row
+  })
+  $('splits').replaceChildren(...rows)
+  drawAim(run,run)
+}
+
+function drawAim(run,part){
+  const full=part===run,n=part.moving
+  $('phase').textContent=full?`Full run · ${long(run)} s`:`${part.name} · ${part.from}–${part.to} s`
+  $('aimCount').textContent=plural(n,'shot').toUpperCase()
+  $('aimNumbers').hidden=n<15
+  $('points').replaceChildren()
+  if(n<15){
+    $('aimCap').textContent=run.oldFormat?'This replay recorded skull positions too infrequently to judge your lead.':'At least 15 shots at skulls crossing your view are needed to judge your lead.'
+    return
+  }
+  const sample=part.aim.length<n?` Showing ${part.aim.length} of ${n} shots.`:''
+  $('points').innerHTML=part.aim.map(([x,y])=>{
+    const color=x < -1?'var(--bad)':x>1?'#bcb9b1':'var(--good)'
+    return `<circle cx="${190+clamp(x,-5.9,5.9)*29}" cy="${116+clamp(y,-2.85,2.85)*29}" r="2.5" fill="${color}" opacity=".86"/>`
+  }).join('')
+  $('behind').textContent=part.behind+'%'
+  $('ahead').textContent=part.ahead+'%'
+  $('lead').textContent=Math.max(0,100-part.behind-part.ahead)+'%'
+  $('aimCap').textContent=(full?'The circle marks where the skull will be when your dagger arrives. Each dot is one shot.':
+    `${part.behind}% of shots trailed moving skulls in this phase, compared with ${run.behind}% over the full run.`)+sample
 }
 
 function drawEnd(run){
   const e=run.end
   $('mapBox').hidden=!e
-  $('aimBox').classList.toggle('wide',!e)
   if(!e)return
   $('killer').textContent=e.killer
   const me=e.me.at(-1),W=340,H=200
@@ -215,7 +351,7 @@ function drawEnd(run){
   if(its.length){const s=at(its[0]);g+=`<circle cx="${s[0]}" cy="${s[1]}" r="5" fill="var(--bad)"/>`}
   g+=`<circle cx="${W/2}" cy="${H/2}" r="6" fill="var(--good)"/>`
   $('map').innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="overflow:hidden" role="img" aria-label="You and the skull that got you, from above">${g}</svg>`
-  $('mapCap').textContent=(e.unseen>=.8?`The ${e.killer} was out of view for ${e.unseen.toFixed(1)} of the last 2 seconds.`:`The ${e.killer} was in view for ${(2-e.unseen).toFixed(1)} of the last 2 seconds.`)+' You are green, it is red, and the light part is what you could see.'
+  $('mapCap').textContent=(e.unseen>=.8?`The ${e.killer} was out of view for ${e.unseen.toFixed(1)} of the last 2 seconds.`:`The ${e.killer} was in view for ${(2-e.unseen).toFixed(1)} of the last 2 seconds.`)+' You are cream, it is orange, and the light part is what you could see.'
 }
 
 // The sensitivity test. It keeps the speeds to itself until the last round is done.
@@ -263,7 +399,7 @@ function drawSpeedChart(t){
   const top=Math.max(5,...dots.map(d=>d[1]))+3,low=Math.min(-8,...dots.map(d=>d[1]),...line.map(c=>c[1]))-3
   const x=s=>left+(W-left-10)*Math.log(s/lo)/Math.log(hi/lo),y=v=>8+(H-foot-8)*(top-v)/(top-low),n=v=>v.toFixed(1)
   const step=[5,10,20,25,50].find(v=>(top-low)/v<6)??100
-  let g=`<rect x="${n(x(t.low))}" y="8" width="${n(x(t.high)-x(t.low))}" height="${H-foot-8}" rx="4" fill="#87e9bb1f"/>`
+  let g=`<rect x="${n(x(t.low))}" y="8" width="${n(x(t.high)-x(t.low))}" height="${H-foot-8}" rx="4" fill="#ffe2ac1f"/>`
   for(let v=Math.ceil(low/step)*step;v<top;v+=step)g+=`<line x1="${left}" x2="${W-10}" y1="${n(y(v))}" y2="${n(y(v))}" stroke="${v?'var(--line)':'#ffffff40'}"/><text x="${left-8}" y="${n(y(v)+4)}" text-anchor="end">${v>0?'+':''}${v}%</text>`
   for(const s of [.04,.05,.07,.1,.14,.2,.3,.4,.6,.8])if(s>lo&&s<hi)g+=`<text x="${n(x(s))}" y="${H-6}" text-anchor="middle">${s}</text>`
   g+=`<path d="M${line.map(c=>n(x(c[0]))+' '+n(y(c[1]))).join('L')}" fill="none" stroke="var(--good)" stroke-width="2"/>`

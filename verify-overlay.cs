@@ -1,0 +1,90 @@
+#:project overlay/src/DevilDaggersTrainer.csproj
+#:property TargetFramework=net10.0-windows
+#:property UseWPF=true
+#:property RootNamespace=VerifyOverlay
+#:property EnableDefaultPageItems=false
+#:property PublishAot=false
+#:property ImplicitUsings=disable
+#:property TieredCompilationQuickJitForLoops=false
+
+// dotnet run --file verify-overlay.cs [-- overlay/runs]
+// Exercises the real tracker and WPF renderer without launching the game or writing trainer data.
+using System;
+using System.IO;
+using System.Linq;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using DevilDaggersTrainer;
+using Panel = DevilDaggersTrainer.Panel;
+using View = DevilDaggersTrainer.View;
+
+static class VerifyOverlay
+{
+    static View Release(int ticks)
+    {
+        Tracker tracker = new() { Shrinks = true, Level = 3 };
+        float timer = Gun.Idle;
+        double now = 0;
+        void Step(int shoot)
+        {
+            timer = Gun.Step(timer, shoot);
+            tracker.Tick(now += Gun.TickMs, 1, timer, shoot);
+        }
+        Step(Gun.Release);
+        Step(0);
+        Step(0);
+        for (int i = 0; i < ticks; i++) Step(Gun.Hold);
+        Step(Gun.Release);
+        return tracker.Current;
+    }
+
+    static int GoldPixels(View view)
+    {
+        DrawingVisual visual = new();
+        using (DrawingContext dc = visual.RenderOpen()) new Panel { View = view }.Draw(dc, 1);
+        RenderTargetBitmap bitmap = new((int)Panel.PanelWidth, (int)Panel.PanelHeight, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(visual);
+        int[] row = new int[bitmap.PixelWidth];
+        bitmap.CopyPixels(new System.Windows.Int32Rect(0, (int)Panel.BarMiddle - 6, row.Length, 1), row, row.Length * 4, 0);
+        return row.Count(p => (p & 0xffffff) == 0xffce3e);
+    }
+
+    [STAThread]
+    static void Main(string[] args)
+    {
+        View clean = Release(22), outside = Release(24);
+        if (clean.Result != Result.Shotgun || outside.Result != Result.Shotgun || clean.Detail == outside.Detail
+            || Release(15).Result != Result.TooEarly || Release(29).Result != Result.TooLate)
+            throw new Exception("Release feedback did not distinguish a narrow target miss from a failed shot.");
+        if (GoldPixels(clean) == 0 || GoldPixels(clean with { Hidden = true }) != 0 || GoldPixels(new HomingTracker().Current) == 0)
+            throw new Exception("Unexpected target visibility.");
+        Console.WriteLine("Shotgun, homing and blind HUD checks passed.");
+
+        if (args.Length == 0) return;
+        int phases = 0;
+        foreach (string file in Directory.EnumerateFiles(args[0], "*.ddreplay"))
+        {
+            Replay replay = new(File.ReadAllBytes(file));
+            if (replay.Player == null && Arenas.NameOf(replay.Arena) != "normal") continue;
+            Report run = Coach.Study(replay, "normal");
+            System.Collections.Generic.List<double[]> points = [];
+            Timeline timeline = Timeline.Of(replay, points);
+            foreach (Part part in run.Parts)
+            {
+                int count = timeline.Between(Count.Moving, part.From, part.To);
+                if (part.Moving != count || part.Aim.Count != Math.Min(260, count))
+                    throw new Exception($"Incorrect sample size in {part.Name}.");
+                if (count > 0 && part.Behind != Math.Round(100.0 * timeline.Between(Count.Behind, part.From, part.To) / count))
+                    throw new Exception($"Incorrect share of trailing shots in {part.Name}.");
+                for (int i = 0; i < part.Aim.Count; i++)
+                {
+                    int index = timeline[Count.Moving, part.From] + i * count / part.Aim.Count;
+                    if (!points[index].SequenceEqual(part.Aim[i])) throw new Exception($"Wrong shot in {part.Name}.");
+                }
+                phases++;
+            }
+        }
+        if (phases == 0) throw new Exception("No comparable normal runs found.");
+        Console.WriteLine($"Checked {phases} replay phases.");
+    }
+}

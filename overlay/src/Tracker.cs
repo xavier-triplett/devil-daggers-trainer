@@ -51,7 +51,7 @@ public sealed record View(
     HistoryDot[] History, BarMark[] Marks,
     double BandFrom, double BandTo,       // where to let go
     double GunFrom, double GunTo,         // where the gun really fires a shotgun
-    int Level, bool Hidden,               // level 0 when the green does not shrink
+    int Level, bool Hidden,               // level 0 when the target does not shrink
     double? FillFrom, double? FillAt, Result FillResult)
 {
     public double BarMs { get; init; } = Tracker.BarMs;
@@ -68,7 +68,7 @@ public sealed class Tracker
     private const int ResetTicks = 180;       // 3 s after a chain ends
     private static readonly (int Lo, int Hi) FollowUp = AfterShot();
 
-    // The shrinking green, in ticks from the start of the gun's own. It keeps clear of the very
+    // The shrinking target, in ticks from the start of the gun's own. It keeps clear of the very
     // first tick, since a hair early fires nothing. The last level asks for the same as the one before, without the bar.
     private static readonly (int From, int To)[] Levels = [(0, 8), (0, 6), (1, 5), (1, 5)];
     private const int CleanToShrink = 6, LooseToGrow = 3, LastFew = 6;
@@ -117,7 +117,7 @@ public sealed class Tracker
     // Redraws after a setting changes.
     public void Refresh() => Publish();
 
-    // The part of the gun's green to aim for.
+    // The part of the gun's window to aim for.
     private (int Lo, int Hi) Target((int Lo, int Hi) gun)
     {
         if (!Shrinks || Blind) return gun;
@@ -125,7 +125,7 @@ public sealed class Tracker
         return (Math.Min(gun.Hi, gun.Lo + from), Math.Min(gun.Hi, gun.Lo + to));
     }
 
-    // Returns what to tell the player if the green just changed size.
+    // Returns what to tell the player if the target just changed size.
     private string? Resize(bool clean)
     {
         _clean = clean ? _clean + 1 : 0;
@@ -136,8 +136,8 @@ public sealed class Tracker
         Level += step;
         _clean = 0;
         _lately.Clear();
-        if (step > 0) return Level == TopLevel ? "Clean. Now without the bar" : "Clean. The green just got smaller";
-        return Level == TopLevel - 1 ? "The bar is back" : "The green just grew back a little";
+        if (step > 0) return Level == TopLevel ? "Clean. Now without the bar" : "Clean. The target just got smaller";
+        return Level == TopLevel - 1 ? "The bar is back" : "The target just grew back a little";
     }
 
     private static int LooseIn(Queue<bool> shots)
@@ -153,7 +153,7 @@ public sealed class Tracker
         _band = FollowUp;
         _frozen = null;
         _marks.Clear();
-        Say(Result.None, "Click, then hold", Blind ? "Let go by feel" : "Let go in the green");
+        Say(Result.None, "Click, then hold", Blind ? "Let go by feel" : "Release in the gold zone");
         Publish();
     }
 
@@ -265,18 +265,20 @@ public sealed class Tracker
         switch (result)
         {
             case Result.Shotgun when opener:
-                Say(result, "Opening shot", Blind ? "Now hold and let go by feel" : "Now hold until the green");
+                Say(result, "Opening shot", Blind ? "Now hold and let go by feel" : "Release in the gold zone");
                 break;
             case Result.Shotgun:
-                Say(result, "Shotgun", resized ?? (clean ? Seconds(_held - lo) + (Blind ? " s after it was ready" : " s into the green")
-                    : _held < from ? Seconds(from - _held) + " s early for the small green"
-                    : Seconds(_held - to) + " s late for the small green"));
+                string feedback = Blind ? Milliseconds(_held - lo) + " after it was ready" : "";
+                if (!clean)
+                    feedback = _held < from ? Milliseconds(from - _held) + " early for the target"
+                        : Milliseconds(_held - to) + " late for the target";
+                Say(result, "Shotgun", resized ?? feedback);
                 break;
             case Result.TooEarly:
-                Say(result, "Too early", opener ? "The cooldown was still going" : "Let go " + Seconds(lo - _held) + " s too soon");
+                Say(result, "Too early", opener ? "The cooldown was still going" : Milliseconds(lo - _held) + " early");
                 break;
             default:
-                Say(result, "Too late", "Let go " + Seconds(_held - hi) + " s too late");
+                Say(result, "Too late", Milliseconds(_held - hi) + " late");
                 break;
         }
         Log?.Invoke($"{result,-9} {(opener ? "opening" : "chain"),-7} up {_up,3} held {_held,3} window {lo}-{hi} timer {before:0.0000} to {after:0.0000} began {_origin:0.00}{(result == expected ? "" : "  MODEL SAID " + expected)}");
@@ -302,13 +304,13 @@ public sealed class Tracker
 
     private void Say(Result result, string word, string detail) => (_result, _word, _detail) = (result, word, detail);
 
-    private static string Seconds(int ticks) => (ticks * Gun.TickMs / 1000).ToString("0.00", CultureInfo.InvariantCulture);
+    private static string Milliseconds(int ticks) => Math.Round(ticks * Gun.TickMs).ToString(CultureInfo.InvariantCulture) + " ms";
 
     private void Publish()
     {
         bool over = _holding && _held > _window.Hi;
         (int lo, int hi) = Target(_band);
-        // Says so right when the green has passed. How late it was comes when the button is let go.
+        // Says so right when the target has passed. How late it was comes when the button is let go.
         (string word, string detail) = over ? ("Too late", _onBar ? "Let go now" : "The first click is a quick click") : (_word, _detail);
         Current = new View(over ? Result.TooLate : _result, word, detail, _streak, _best, [.. _history], [.. _marks],
             lo * Gun.TickMs / BarMs, Math.Min(1, (hi + 1) * Gun.TickMs / BarMs),
