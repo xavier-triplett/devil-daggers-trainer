@@ -81,7 +81,13 @@ public static class Aim
     {
         Double[] kills = Compare(rounds, r => r.Kills, r => r.Time, CST_USUAL_KILLS, weight: 20);
         Double[] hits = Compare(rounds, r => r.Hits, r => r.Fired, CST_USUAL_HITS, weight: 400);
-        return [.. kills.Zip(hits, (k, h) => (k + h) / 2)];
+        // Reward keeping the arena clear as well as killing efficiently at a given crowd size.
+        // Use the saved time histogram so older rounds are scored on the same basis.
+        Double[] pressure = [.. rounds.Select(r => r.Time.Select((seconds, band) => seconds * band).Sum()
+            / Math.Max(1, r.Time.Sum()))];
+        Double mean = pressure.Average();
+        // One fewer crowd band throughout a round is worth about 5% on the log scale.
+        return [.. rounds.Select((_, i) => (kills[i] + hits[i]) / 2 + .05 * (mean - pressure[i]))];
     }
 
     /// <summary>

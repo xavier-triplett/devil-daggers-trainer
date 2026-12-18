@@ -14,4 +14,8 @@ If Windows still shows the old dagger, quit the trainer from the system tray. Ri
 
 Not at your gaming PC? Open **practice.html** in any browser to practice shotgun timing.
 
+Choose **Quick Aim** for a one-minute drill inside the trainer using your saved Devil Daggers sensitivity. It compares 85%, 100% and 115% with raw mouse input. Press Esc to pause or return to the trainer. Save changes in game before launching. You can also open **aim.html** in desktop Chrome or Edge and enter the setting manually. The drill never edits game settings.
+
+**Skull arena** runs a longer in-game comparison. New tests use nine rounds, with four more on request. Keep the six squids alive and clear skulls quickly. Scores reward rapid kills, accuracy and keeping the skull crowd small.
+
 A fan project, not made by the Devil Daggers developers.

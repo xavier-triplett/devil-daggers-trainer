@@ -309,10 +309,35 @@
               <TextBlock Style="{StaticResource Note}" Text="Level 4 hand. A new Gigapede every 15 seconds."/>
             </DockPanel>
           </RadioButton>
+          <Button x:Name="QuickAim" AutomationProperties.Name="Quick Aim" Cursor="Hand"
+                  Foreground="{StaticResource Ink}" FocusVisualStyle="{StaticResource Focus}">
+            <Button.Template>
+              <ControlTemplate TargetType="Button">
+                <Border x:Name="Row" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1"
+                        MinHeight="47" Background="Transparent" Padding="15,7,36,7">
+                  <ContentPresenter VerticalAlignment="Center"/>
+                </Border>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Row" Property="Background" Value="#211510"/>
+                  </Trigger>
+                  <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="Row" Property="Opacity" Value=".8"/>
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Button.Template>
+            <DockPanel>
+              <Path Style="{StaticResource Glyph}" Fill="{StaticResource Ink}"
+                    Data="M4,3 H10 V5 H5 V10 H3 V3 Z M14,3 H21 V10 H19 V5 H14 Z M3,14 H5 V19 H10 V21 H3 Z M19,14 H21 V21 H14 V19 H19 Z M10,10 H14 V14 H10 Z"/>
+              <TextBlock Style="{StaticResource Name}" Text="Quick Aim"/>
+              <TextBlock Style="{StaticResource Note}" Text="60 seconds with your saved sensitivity."/>
+            </DockPanel>
+          </Button>
           <RadioButton Style="{StaticResource Mode}" Tag="sensitivity" AutomationProperties.Name="Find sensitivity">
             <DockPanel>
               <Path Style="{StaticResource Glyph}" Data="M11,1 H13 V4 H17 V6 H13 V8 H11 V6 H7 V4 H11 Z M4,7 H6 V11 H8 V13 H6 V17 H4 V13 H1 V11 H4 Z M20,7 H18 V11 H16 V13 H18 V17 H20 V13 H23 V11 H20 Z M11,23 H13 V20 H17 V18 H13 V16 H11 V18 H7 V20 H11 Z M10,10 H14 V14 H10 Z"/>
-              <TextBlock Style="{StaticResource Name}" Text="Find sensitivity"/>
+              <TextBlock Style="{StaticResource Name}" Text="Skull arena"/>
               <TextBlock Style="{StaticResource Note}" x:Name="TestNote"/>
             </DockPanel>
           </RadioButton>

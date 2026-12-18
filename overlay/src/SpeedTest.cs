@@ -26,7 +26,7 @@ public sealed record RoundReading(Round Round, Double Squids, Int32 Shots);
 public sealed class SpeedTest
 {
     public const String CST_ARENA = "sensitivity";
-    public const Int32 CST_FULL_TEST = 20, CST_MORE = 10;
+    public const Int32 CST_FULL_TEST = 9, CST_MORE = 4;
     private const Int32 CST_LEAD_IN = 10, CST_ROUND = 40, CST_SETTLE = 10;
     private const Int32 CST_FEWEST_TO_FIT = 5, CST_FEWEST_SHOTS = 300;
     private const Double CST_FEWEST_SQUIDS = 4.5;         // out of six, and one that dies is only gone for a second or two
@@ -74,6 +74,15 @@ public sealed class SpeedTest
         _random = random ?? new Random();
         Log = log;
         _state = Load();
+    }
+
+    public Single? SavedBaseline()
+    {
+        lock (_lock)
+        {
+            Single? saved = LookSpeed.Saved;
+            return saved == null || _state.Lent.Contains(saved.Value) ? _state.Own : saved;
+        }
     }
 
     private Boolean Started => _state.Start > 0;
@@ -134,11 +143,7 @@ public sealed class SpeedTest
         {
             if (over || !Started)
             {
-                Single? own = LookSpeed.Saved;
-                if (own == null || _state.Lent.Contains(own.Value))
-                {
-                    own = _state.Own;
-                }
+                Single? own = SavedBaseline();
                 if (own == null)
                 {
                     Log?.Invoke("could not start the sensitivity test because your look speed can't be read");

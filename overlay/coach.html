@@ -364,7 +364,7 @@ function drawSpeed(){
   $('speedCount').textContent=t?`${t.done} of ${t.goal} rounds done`:''
   if(!t){
     $('speed').innerHTML=''
-    $('speedCap').textContent='Not sure what speed suits your mouse? Click the overlay\'s icon by the clock and pick Find my sensitivity. It changes your look speed every 40 seconds while you play, never tells you what it is, and works out which speed you kill best with. It takes about 15 minutes of play, in as many runs as you like.'
+    $('speedCap').textContent='Not sure what speed suits your mouse? Click the overlay\'s icon by the clock and pick Skull arena. It changes your look speed every 40 seconds while you play, never tells you what it is, and works out which speed you kill best with. New tests take nine rounds of play, in as many runs as you like.'
     return
   }
   if(!t.best){
@@ -377,7 +377,7 @@ function drawSpeed(){
     :t.clear?`The best is most likely somewhere from ${f(t.low)} to ${f(t.high)}. More rounds would narrow it down.`
     :`The best could still be anywhere from ${f(t.low)} to ${f(t.high)}. The rounds came out too close to call. Do more of them, or take the speed that feels best in that range and stick with it.`
   $('speed').innerHTML=`<div class="answer"><b>${t.clear?f(t.best):'No clear winner'}</b><p>${sure} You started at ${f(t.start)}.</p></div><div id="speedChart"></div><label class="dpi">Mouse DPI <input id="dpi" type="number" min="100" max="32000" step="50" placeholder="800"><span id="turn"></span></label>`
-  $('speedCap').textContent='Each dot is one round you played. Zero is how well you kill at your best speed, going by how fast skulls died and how many daggers hit for the number of skulls around you. The shaded part is where the best speed most likely is.'
+  $('speedCap').textContent='Each dot is one round you played. Zero is how well you kill at your best speed, going by how fast skulls died and how many daggers hit for the number of skulls around you, plus a bonus for keeping fewer skulls alive. The shaded part is where the best speed most likely is.'
   drawSpeedChart(t)
   const dpi=$('dpi'),turn=()=>{
     const d=+dpi.value,cm=s=>(2*Math.PI/(s*.006)/d*2.54).toFixed(0)

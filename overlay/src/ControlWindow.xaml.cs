@@ -72,6 +72,16 @@ public partial class ControlWindow : Window
         UseBest.Click += (_, _) => Tell(_controls.UseBestSpeed());
         StartOver.Click += (_, _) => Restart();
         Start.Click += (_, _) => StartGame();
+        QuickAim.Click += (_, _) =>
+        {
+            Single? speed = _controls.Test.SavedBaseline();
+            if (speed is not (> .001f and < 10))
+            {
+                Tell(new Outcome(false, "Could not read your sensitivity. Save your settings in Devil Daggers first."));
+                return;
+            }
+            new AimWindow(speed.Value) { Owner = this }.ShowDialog();
+        };
         Coach.Click += (_, _) => Tell(_controls.OpenCoach());
         Quit.Click += (_, _) => Quitting?.Invoke();
         _timer.Tick += (_, _) => Update();
@@ -392,7 +402,7 @@ public partial class ControlWindow : Window
         }
         else
         {
-            TestNote.Text = "Test different look speeds over 15 minutes.";
+            TestNote.Text = "Compare look speeds in game over 9 rounds.";
         }
 
         TestPart.Visibility = installed || finished ? Visibility.Visible : Visibility.Collapsed;
