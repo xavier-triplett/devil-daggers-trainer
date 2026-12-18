@@ -262,8 +262,12 @@ public partial class ControlWindow : Window
         ShotgunHarder.IsEnabled = !_controls.Blind;
         HomingHarder.IsEnabled = !_controls.Blind;
         Fill.IsChecked = _controls.Fill;
-        // Neither bar shows in these two, so their switches would only be in the way.
-        Visibility bars = arena is Arenas.Late or Arenas.Death ? Visibility.Collapsed : Visibility.Visible;
+        // The bars only show in these two, so anywhere else their switches would only be in the way.
+        Visibility bars = Visibility.Collapsed;
+        if (arena == "shotgun" || arena == "homing")
+        {
+            bars = Visibility.Visible;
+        }
         ShotgunHarder.Visibility = bars;
         HomingHarder.Visibility = bars;
         Blind.Visibility = bars;
