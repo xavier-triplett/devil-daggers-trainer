@@ -2,8 +2,6 @@
 
 A practice tool for [Devil Daggers](https://store.steampowered.com/app/422970/Devil_Daggers/) on Windows. It runs next to the Steam version of the game and adds practice arenas, an in-game timing bar and a coach that reads your runs.
 
-![The overlay during shotgun practice](preview.png)
-
 ## Setup
 
 1. Install the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) for Windows (x64).
