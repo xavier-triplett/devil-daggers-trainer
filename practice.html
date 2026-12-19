@@ -72,8 +72,9 @@ p{margin:0}
 #history .slow{border:2px solid var(--bad)}
 #reset{border:1px solid var(--line);border-radius:9px;background:#ffffff08;padding:5px 12px;color:var(--muted)}
 #reset:hover,.toggle:hover{color:var(--ink)}
-/* Blind mode shows only the stats, and any click on the page counts. */
-body.blind{cursor:crosshair;user-select:none;-webkit-user-select:none}
+/* Blind mode shows only the stats, and any click on the page counts. On a
+   phone the whole page must hold still like the pad, or a held finger scrolls. */
+body.blind{cursor:crosshair;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 body.blind .controls{cursor:default}
 body.blind #pad,body.blind #log{display:none}
 body.blind .stats{margin-top:6px}
@@ -127,7 +128,7 @@ body.blind .stats{margin-top:6px}
 <main>
  <div class="eyebrow">Devil Daggers</div>
  <h1>Shotgun tech</h1>
- <p class="lede">It’s a backwards click. Keep the button held down and let go for a split second on each beat. Every let-go fires a shotgun.</p>
+ <p class="lede">It’s a backwards click. Keep holding and let go for a split second on each beat. Every let-go fires a shotgun.</p>
  <p class="why">Holding the button speeds up the shotgun’s cooldown, so this fires almost twice as fast as normal clicking.</p>
  <ol class="steps">
   <li><b>Click, then hold</b>Click and let go right away, then click again at once and hold.</li>
@@ -233,6 +234,14 @@ const band=w=>[w.lo*tickMs/barMs,Math.min(1,(w.hi+1)*tickMs/barMs)]
 const barPosition=(start,time)=>Math.max(0,Math.min(1,(time-start*tickMs)/barMs))
 // Interface
 const el=id=>document.getElementById(id),pad=el('pad')
+// Phones tap instead of click, so the wording follows the main pointer.
+const touch=matchMedia('(pointer:coarse)').matches
+const words=text=>touch?text.replace(/([Cc])lick(ed|ing)?/g,(_,c,end)=>(c==='C'?'T':'t')+'ap'+({ed:'ped',ing:'ping'}[end]??'')):text
+if(touch){
+ const walk=document.createTreeWalker(document.querySelector('main'),NodeFilter.SHOW_TEXT)
+ while(walk.nextNode())walk.currentNode.nodeValue=words(walk.currentNode.nodeValue)
+ el('blind').title=words(el('blind').title)
+}
 let rate=.25,previous=null,down=null,input=null,awaiting=false
 let streak=0,best=0,history=[],marks=[]
 let slowTimer,readyTimer,resetTimer,zoneTimers=[],fillAnimation,ctx,beatTimer,nextBeat,beatRun=0
@@ -258,8 +267,8 @@ function clearTimers(){
 }
 function say(tone,word,next){
  pad.dataset.tone=tone
- el('word').textContent=word
- el('next').textContent=next
+ el('word').textContent=words(word)
+ el('next').textContent=words(next)
 }
 function showZone(w){
  const [a,b]=band(w)
@@ -327,7 +336,7 @@ function logShot(kind,label,off,times,w,p){
   mark.style.left=p*100+'%'
   mini.append(zone,mark)
  }
- row.append(node('span','what',label),mini,node('span','off',off),node('span','times',times))
+ row.append(node('span','what',label),mini,node('span','off',off),node('span','times',words(times)))
  if(times.includes('borderline'))row.title='Borderline. This was within one game tick of a cutoff, so the game could go either way.'
  log.prepend(row)
  while(log.children.length>12)log.lastChild.remove()
