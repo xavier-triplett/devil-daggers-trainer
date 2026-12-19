@@ -38,7 +38,7 @@ The trainer only writes one file in the game's folder, `mods\survival`, which ho
 
 ## Troubleshooting
 
-**The shortcut still shows the old dagger icon.** Quit the trainer from the system tray. Right-click the desktop shortcut and choose **Properties**, then **Shortcut**, **Change Icon** and **Browse**. Select **trainer-skull.ico** from the trainer's folder. If the taskbar pin is still wrong, unpin it, open the shortcut and pin the running trainer again.
+**The shortcut still shows an old icon.** Quit the trainer from the system tray. Right-click the desktop shortcut and choose **Properties**, then **Shortcut**, **Change Icon** and **Browse**. Select **trainer-skull.ico** from the trainer's folder. If the taskbar pin is still wrong, unpin it, open the shortcut and pin the running trainer again.
 
 **Not at your gaming PC?** Open **practice.html** in any browser to practice shotgun timing.
 
@@ -50,6 +50,6 @@ With the .NET 10 SDK installed, run this from the repository folder.
 dotnet publish overlay/src -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o overlay/publish/DevilDaggersTrainer
 ```
 
-Then copy `overlay/coach.html`, `practice.html` and the `overlay/arenas` folder next to the exe in that folder.
+The published folder includes the pages, artwork, font, icon and arenas. Keep them together. No font installation or internet connection is needed for the coach.
 
 A fan project, not made by the Devil Daggers developers.

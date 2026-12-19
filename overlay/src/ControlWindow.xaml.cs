@@ -5,6 +5,7 @@ using System.ComponentModel;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
@@ -38,7 +39,15 @@ public partial class ControlWindow : Window
     {
         _controls = controls;
         InitializeComponent();
-        MaxHeight = SystemParameters.WorkArea.Height;
+        Rect work = SystemParameters.WorkArea;
+        MaxHeight = work.Height;
+        if (Width > work.Width)
+        {
+            // Leave room for the window frame when scaling down the two columns.
+            Double scale = (work.Width - 24) / Width;
+            Layout.LayoutTransform = new ScaleTransform(scale, scale);
+            Width = work.Width;
+        }
         foreach (RadioButton mode in Modes.Children.OfType<RadioButton>())
         {
             mode.Click += (_, _) => ShowUnlessFine(_controls.Pick((String)mode.Tag));
@@ -215,10 +224,21 @@ public partial class ControlWindow : Window
     public void Update()
     {
         String arena = _controls.Arena;
+        RadioButton? selected = null;
         foreach (RadioButton mode in Modes.Children.OfType<RadioButton>())
         {
             mode.IsChecked = (String)mode.Tag == arena;
+            if (mode.IsChecked == true) selected = mode;
         }
+        ModeTitle.Text = selected?.Content as String ?? "CUSTOM ARENA";
+        ModeNote.Text = arena switch
+        {
+            Arenas.Late => $"Start at {_controls.StartAt} seconds with {_controls.HomingGiven} homing.",
+            Arenas.Death => _controls.Death is { } death
+                ? $"Replay the last {LateStart.CST_LEAD_IN} seconds before death at {death.At:0} s."
+                : "Play the normal game for a minute first.",
+            _ => selected == null ? "An arena from another mod is installed." : AutomationProperties.GetHelpText(selected)
+        };
         ShotgunHarder.IsChecked = _controls.ShotgunHarder;
         HomingHarder.IsChecked = _controls.HomingHarder;
         Blind.IsChecked = _controls.Blind;
@@ -281,7 +301,6 @@ public partial class ControlWindow : Window
     /// <param name="force">Whether to replace what is being typed.</param>
     private void ShowLateStart(Boolean force)
     {
-        LateTile.Text = $"Start at {_controls.StartAt} seconds with {_controls.HomingGiven} homing.";
         Mark(Seconds, OwnSecond, _controls.StartAt, force);
         Mark(Homings, OwnHoming, _controls.StartHoming, force);
         RecordPace.Content = $"Record pace, {LateStart.RecordHoming(_controls.StartAt)}";
@@ -319,7 +338,6 @@ public partial class ControlWindow : Window
     private void ShowDeath(Boolean installed)
     {
         DeathPoint? death = _controls.Death;
-        DeathNote.Text = death == null ? "Play the normal game for a minute first." : $"Replay the last {LateStart.CST_LEAD_IN} seconds before death at {death.At:0} s.";
         DeathPart.Visibility = installed && death != null ? Visibility.Visible : Visibility.Collapsed;
         if (death == null)
         {

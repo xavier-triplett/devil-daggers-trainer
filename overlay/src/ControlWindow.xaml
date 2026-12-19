@@ -2,19 +2,45 @@
 <Window x:Class="DevilDaggersTrainer.ControlWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Devil Daggers Trainer" Width="710" SizeToContent="Height" ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
-        Background="#0E0B09" Foreground="#F4E4CD" FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True">
+        Title="Devil Daggers Trainer" Width="858" SizeToContent="Height" ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
+        Background="Black" Foreground="#D2D5DA" FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True"
+        SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Display">
   <Window.Resources>
-    <SolidColorBrush x:Key="Ink" Color="#F4E4CD"/>
-    <SolidColorBrush x:Key="Muted" Color="#CAAE98"/>
-    <SolidColorBrush x:Key="Hot" Color="#F58E54"/>
-    <SolidColorBrush x:Key="Good" Color="#FFE2AC"/>
-    <SolidColorBrush x:Key="Dark" Color="#180D08"/>
-    <SolidColorBrush x:Key="Field" Color="#19110D"/>
-    <SolidColorBrush x:Key="Line" Color="#432C20"/>
-    <SolidColorBrush x:Key="LineOver" Color="#A45C37"/>
-
-    <Geometry x:Key="Ornament">M0,5 L6,2 12,5 6,8 Z M6,5 L150,4 158,5 150,6 Z M146,2 H155 L162,0 H168 L174,4 166,2 H162 L156,3 Z M155,5 L163,3 170,5 163,7 Z</Geometry>
+    <FontFamily x:Key="Pixel">/Devil Daggers Trainer;component/embedded/#Pit Serif</FontFamily>
+    <SolidColorBrush x:Key="Ink" Color="#E0E2E4"/>
+    <SolidColorBrush x:Key="Muted" Color="#A7A5A4"/>
+    <SolidColorBrush x:Key="Hot" Color="#FD5039"/>
+    <SolidColorBrush x:Key="Good" Color="#FFD674"/>
+    <SolidColorBrush x:Key="Field" Color="#0D0D0E"/>
+    <SolidColorBrush x:Key="Line" Color="#353435"/>
+    <SolidColorBrush x:Key="LineOver" Color="#8C8580"/>
+    <LinearGradientBrush x:Key="Steel" StartPoint="0,0" EndPoint="0,1">
+      <GradientStop Offset=".1" Color="#F4F5F4"/>
+      <GradientStop Offset=".58" Color="#B0B4BE"/>
+      <GradientStop Offset=".6" Color="#999FAB"/>
+      <GradientStop Offset=".92" Color="#636770"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="Gold" StartPoint="0,0" EndPoint="0,1">
+      <GradientStop Offset=".15" Color="#FFF1B5"/>
+      <GradientStop Offset=".51" Color="#FFD560"/>
+      <GradientStop Offset=".56" Color="#F0AC43"/>
+      <GradientStop Offset=".95" Color="#AC5A1D"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="Selected">
+      <GradientStop Color="#040302" Offset="0"/>
+      <GradientStop Color="#26190D" Offset=".32"/>
+      <GradientStop Color="#160E08" Offset=".86"/>
+      <GradientStop Color="#000000" Offset="1"/>
+    </LinearGradientBrush>
+    <BitmapImage x:Key="Sprites" UriSource="/Devil Daggers Trainer;component/embedded/sprites.png"/>
+    <CroppedBitmap x:Key="normal" Source="{StaticResource Sprites}" SourceRect="16,0,16,16"/>
+    <CroppedBitmap x:Key="shotgun" Source="{StaticResource Sprites}" SourceRect="32,0,16,16"/>
+    <CroppedBitmap x:Key="homing" Source="{StaticResource Sprites}" SourceRect="48,0,16,16"/>
+    <CroppedBitmap x:Key="gigapedes" Source="{StaticResource Sprites}" SourceRect="64,0,16,16"/>
+    <CroppedBitmap x:Key="spiders" Source="{StaticResource Sprites}" SourceRect="80,0,16,16"/>
+    <CroppedBitmap x:Key="late" Source="{StaticResource Sprites}" SourceRect="96,0,16,16"/>
+    <CroppedBitmap x:Key="death" Source="{StaticResource Sprites}" SourceRect="0,0,16,16"/>
+    <CroppedBitmap x:Key="eye" Source="{StaticResource Sprites}" SourceRect="112,0,16,16"/>
 
     <Style x:Key="Focus">
       <Setter Property="Control.Template">
@@ -26,20 +52,11 @@
       </Setter>
     </Style>
 
-    <Style x:Key="Glyph" TargetType="Path">
-      <Setter Property="Fill" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
-      <Setter Property="Opacity" Value=".84"/>
-      <Setter Property="Width" Value="24"/>
-      <Setter Property="Height" Value="24"/>
-      <Setter Property="Margin" Value="0,0,16,0"/>
-      <Setter Property="VerticalAlignment" Value="Center"/>
-      <Setter Property="RenderOptions.EdgeMode" Value="Aliased"/>
-    </Style>
-    <Style x:Key="Name" TargetType="TextBlock">
-      <Setter Property="FontFamily" Value="Georgia"/>
-      <Setter Property="FontSize" Value="18"/>
-      <Setter Property="Width" Value="186"/>
-      <Setter Property="VerticalAlignment" Value="Center"/>
+    <Style x:Key="PixelText" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="{StaticResource Pixel}"/>
+      <Setter Property="FontSize" Value="16"/>
+      <Setter Property="TextOptions.TextRenderingMode" Value="Aliased"/>
+      <Setter Property="Foreground" Value="{StaticResource Steel}"/>
     </Style>
     <Style x:Key="Note" TargetType="TextBlock">
       <Setter Property="Foreground" Value="{StaticResource Muted}"/>
@@ -51,30 +68,30 @@
       <Setter Property="GroupName" Value="Mode"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
-      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="Foreground" Value="{StaticResource Steel}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
-            <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
-              <Grid x:Name="Row" MinHeight="46" Background="Transparent">
-                <Border x:Name="Edge" Width="3" HorizontalAlignment="Left"/>
-                <ContentPresenter Margin="15,7,36,7" VerticalAlignment="Center"/>
-                <Path x:Name="Mark" Data="M0,5 L5,0 10,5 5,10 Z" Fill="{StaticResource Hot}" Margin="0,0,14,0"
-                      HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Hidden"/>
-              </Grid>
-            </Border>
+            <Grid x:Name="Row" Height="48" Background="Transparent">
+              <Path x:Name="Mark" HorizontalAlignment="Left" VerticalAlignment="Center" Visibility="Hidden"
+                    Data="M0,1 H4 L11,6 4,11 H0 L5,6 Z" Fill="{StaticResource Hot}" RenderOptions.EdgeMode="Aliased"/>
+              <Border Background="{TemplateBinding Background}" Width="32" Height="32" Margin="24,0,0,0"
+                      RenderOptions.BitmapScalingMode="NearestNeighbor" HorizontalAlignment="Left"/>
+              <TextBlock Style="{StaticResource PixelText}" Margin="72,0,0,0" Text="{TemplateBinding Content}"
+                         VerticalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>
+            </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Row" Property="Background" Value="#211510"/>
+                <Setter TargetName="Row" Property="Background" Value="#101010"/>
+                <Setter Property="Foreground" Value="White"/>
               </Trigger>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Row" Property="Background" Value="#2C1910"/>
-                <Setter TargetName="Edge" Property="Background" Value="{StaticResource Hot}"/>
+                <Setter TargetName="Row" Property="Background" Value="{StaticResource Selected}"/>
                 <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
-                <Setter Property="Foreground" Value="#FFAC75"/>
+                <Setter Property="Foreground" Value="{StaticResource Gold}"/>
               </Trigger>
               <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="Row" Property="Opacity" Value=".8"/>
+                <Setter TargetName="Row" Property="Opacity" Value=".75"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -91,7 +108,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
-            <Border x:Name="Edge" Background="{StaticResource Field}" BorderBrush="{StaticResource Line}" BorderThickness="1.5" Padding="11,6" MinWidth="46">
+            <Border x:Name="Edge" Background="{StaticResource Field}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,2" Padding="8,6" MinWidth="40">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -99,11 +116,9 @@
                 <Setter TargetName="Edge" Property="BorderBrush" Value="{StaticResource LineOver}"/>
               </Trigger>
               <Trigger Property="IsChecked" Value="True">
-                <!-- No edge, because one in the same color leaves a faint seam. The padding makes up for it. -->
-                <Setter TargetName="Edge" Property="Background" Value="{StaticResource Hot}"/>
-                <Setter TargetName="Edge" Property="BorderThickness" Value="0"/>
-                <Setter TargetName="Edge" Property="Padding" Value="12.5,7.5"/>
-                <Setter Property="Foreground" Value="{StaticResource Dark}"/>
+                <Setter TargetName="Edge" Property="Background" Value="#231709"/>
+                <Setter TargetName="Edge" Property="BorderBrush" Value="{StaticResource Good}"/>
+                <Setter Property="Foreground" Value="{StaticResource Good}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -113,13 +128,15 @@
 
     <Style x:Key="Plain" TargetType="Button">
       <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Margin" Value="0,0,8,0"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
-      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
-      <Setter Property="Background" Value="{StaticResource Field}"/>
+      <Setter Property="FontFamily" Value="{StaticResource Pixel}"/>
+      <Setter Property="FontSize" Value="16"/>
+      <Setter Property="TextOptions.TextRenderingMode" Value="Aliased"/>
+      <Setter Property="Foreground" Value="{StaticResource Steel}"/>
+      <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
-      <Setter Property="BorderThickness" Value="1.5"/>
-      <Setter Property="Padding" Value="15,8"/>
+      <Setter Property="BorderThickness" Value="0,1"/>
+      <Setter Property="Padding" Value="14,8"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
@@ -128,10 +145,15 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Edge" Property="BorderBrush" Value="{StaticResource LineOver}"/>
+                <Setter TargetName="Edge" Property="Background" Value="#231709"/>
+                <Setter TargetName="Edge" Property="BorderBrush" Value="{StaticResource Good}"/>
+                <Setter Property="Foreground" Value="{StaticResource Good}"/>
               </Trigger>
               <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="Edge" Property="Opacity" Value=".8"/>
+                <Setter TargetName="Edge" Property="Opacity" Value=".7"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value=".4"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -139,19 +161,10 @@
       </Setter>
     </Style>
     <Style x:Key="Main" TargetType="Button" BasedOn="{StaticResource Plain}">
-      <Setter Property="Background" Value="{StaticResource Hot}"/>
-      <Setter Property="BorderThickness" Value="0"/>
-      <Setter Property="Padding" Value="19,10"/>
-      <Setter Property="Foreground" Value="{StaticResource Dark}"/>
-      <Setter Property="FontWeight" Value="SemiBold"/>
-      <Style.Triggers>
-        <Trigger Property="IsMouseOver" Value="True">
-          <Setter Property="Background" Value="#FFAF77"/>
-        </Trigger>
-        <Trigger Property="IsEnabled" Value="False">
-          <Setter Property="Opacity" Value=".4"/>
-        </Trigger>
-      </Style.Triggers>
+      <Setter Property="BorderBrush" Value="#87401C"/>
+      <Setter Property="Background" Value="#1B0B05"/>
+      <Setter Property="Foreground" Value="{StaticResource Gold}"/>
+      <Setter Property="Padding" Value="18,12"/>
     </Style>
 
     <Style x:Key="Switch" TargetType="CheckBox">
@@ -163,20 +176,19 @@
         <Setter.Value>
           <ControlTemplate TargetType="CheckBox">
             <DockPanel Background="Transparent">
-              <Border x:Name="Slot" DockPanel.Dock="Right" Width="19" Height="19" Margin="20,0,8,0"
-                      VerticalAlignment="Center" BorderThickness="1" BorderBrush="#986F52" Background="{StaticResource Field}">
-                <Path x:Name="Check" Data="M3,8 L7,12 14,4" Stroke="{StaticResource Dark}" StrokeThickness="2.5" Visibility="Hidden"/>
-              </Border>
+              <Grid DockPanel.Dock="Right" Width="24" Height="24" Margin="14,0,5,0" VerticalAlignment="Center">
+                <Path x:Name="Slot" Data="M2,12 L12,2 22,12 12,22 Z" Stroke="#817D7A" StrokeThickness="1.5" Fill="{StaticResource Field}"/>
+                <Path x:Name="Check" Data="M6,12 L12,5 18,12 12,19 Z" Fill="{StaticResource Gold}" Visibility="Hidden"/>
+              </Grid>
               <ContentPresenter VerticalAlignment="Center"/>
             </DockPanel>
             <ControlTemplate.Triggers>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Slot" Property="Background" Value="{StaticResource Hot}"/>
-                <Setter TargetName="Slot" Property="BorderBrush" Value="{StaticResource Hot}"/>
+                <Setter TargetName="Slot" Property="Stroke" Value="{StaticResource Good}"/>
                 <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
               </Trigger>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Slot" Property="BorderBrush" Value="{StaticResource Ink}"/>
+                <Setter TargetName="Slot" Property="Stroke" Value="{StaticResource Ink}"/>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Opacity" Value=".45"/>
@@ -187,14 +199,14 @@
       </Setter>
     </Style>
 
-    <!-- The edge is orange while the numbers in it are the ones in use. -->
+    <!-- The edge is red while the numbers in it are the ones in use. -->
     <Style x:Key="Box" TargetType="TextBox">
       <Setter Property="Foreground" Value="{StaticResource Ink}"/>
       <Setter Property="CaretBrush" Value="{StaticResource Ink}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="TextBox">
-            <Border x:Name="Edge" Background="#120D0A" BorderBrush="{StaticResource Hot}" BorderThickness="1.5" Padding="10,6">
+            <Border x:Name="Edge" Background="{StaticResource Field}" BorderBrush="{StaticResource Hot}" BorderThickness="1.5" Padding="10,6">
               <Grid>
                 <TextBlock x:Name="Hint" Text="{TemplateBinding Tag}" Foreground="{StaticResource Muted}" Margin="2,0,0,0" Visibility="Hidden"/>
                 <ScrollViewer x:Name="PART_ContentHost"/>
@@ -215,13 +227,7 @@
     </Style>
   </Window.Resources>
 
-  <Grid>
-    <Grid.Background>
-      <RadialGradientBrush Center="0.5,0" GradientOrigin="0.5,0" RadiusX=".68" RadiusY=".28">
-        <GradientStop Offset="0" Color="#2B140C"/>
-        <GradientStop Offset="1" Color="#0E0B09"/>
-      </RadialGradientBrush>
-    </Grid.Background>
+  <Grid x:Name="Layout">
     <Grid.RowDefinitions>
       <RowDefinition/>
       <RowDefinition Height="Auto"/>
@@ -269,164 +275,168 @@
           </Style.Triggers>
         </Style>
       </ScrollViewer.Resources>
-      <StackPanel Margin="28,20,28,16">
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-          <Path Fill="#B65E37" Data="{StaticResource Ornament}" VerticalAlignment="Center"/>
-          <Image Width="40" Height="40" Margin="10,0" RenderOptions.BitmapScalingMode="NearestNeighbor"
-                 Source="{Binding Icon, RelativeSource={RelativeSource AncestorType=Window}}"/>
-          <Path Fill="#B65E37" Data="{StaticResource Ornament}" VerticalAlignment="Center">
-            <Path.LayoutTransform><ScaleTransform ScaleX="-1"/></Path.LayoutTransform>
-          </Path>
+      <Grid Margin="24,18,24,22">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="320"/>
+          <ColumnDefinition Width="1"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <StackPanel Margin="0,0,22,0">
+          <TextBlock Style="{StaticResource PixelText}" Text="DEVIL DAGGERS" FontSize="32" HorizontalAlignment="Center" Margin="0,26,0,8"/>
+          <TextBlock Style="{StaticResource PixelText}" Text="T R A I N E R" Foreground="{StaticResource Hot}" HorizontalAlignment="Center"/>
+          <Border Height="1" Background="{StaticResource Line}" Margin="0,23,0,10"/>
+          <StackPanel x:Name="Modes">
+            <RadioButton Style="{StaticResource Mode}" Tag="normal" Content="NORMAL GAME" AutomationProperties.Name="Normal game"
+                         AutomationProperties.HelpText="Standard run with leaderboard submissions.">
+              <RadioButton.Background><ImageBrush ImageSource="{StaticResource normal}"/></RadioButton.Background>
+            </RadioButton>
+            <RadioButton Style="{StaticResource Mode}" Tag="shotgun" Content="SHOTGUN PRACTICE" AutomationProperties.Name="Shotgun practice"
+                         AutomationProperties.HelpText="Level 3, no enemies. Release in the gold zone.">
+              <RadioButton.Background><ImageBrush ImageSource="{StaticResource shotgun}"/></RadioButton.Background>
+            </RadioButton>
+            <RadioButton Style="{StaticResource Mode}" x:Name="HomingMode" Tag="homing" Content="HOMING RELEASE" AutomationProperties.Name="Homing release"
+                         AutomationProperties.HelpText="Level 4, no enemies. Match the requested count.">
+              <RadioButton.Background><ImageBrush ImageSource="{StaticResource homing}"/></RadioButton.Background>
+            </RadioButton>
+            <RadioButton Style="{StaticResource Mode}" Tag="gigapedes" Content="GIGAPEDE SCRAPES" AutomationProperties.Name="Gigapede scrapes"
+                         AutomationProperties.HelpText="Level 4 hand. A new Gigapede every 15 seconds.">
+              <RadioButton.Background><ImageBrush ImageSource="{StaticResource gigapedes}"/></RadioButton.Background>
+            </RadioButton>
+            <RadioButton Style="{StaticResource Mode}" Tag="spiders" Content="SPIDER SHOTGUN" AutomationProperties.Name="Spider shotgun"
+                         AutomationProperties.HelpText="Level 3 hand. Three Spider Is every 10 seconds.">
+              <RadioButton.Background><ImageBrush ImageSource="{StaticResource spiders}"/></RadioButton.Background>
+            </RadioButton>
+            <RadioButton Style="{StaticResource Mode}" x:Name="LateMode" Tag="late" Content="LATE START" AutomationProperties.Name="Late start">
+              <RadioButton.Background><ImageBrush ImageSource="{StaticResource late}"/></RadioButton.Background>
+            </RadioButton>
+            <RadioButton Style="{StaticResource Mode}" Tag="death" Content="REPLAY MY DEATH" AutomationProperties.Name="Replay my death">
+              <RadioButton.Background><ImageBrush ImageSource="{StaticResource death}"/></RadioButton.Background>
+            </RadioButton>
+          </StackPanel>
         </StackPanel>
-        <TextBlock Text="Devil Daggers Trainer" FontFamily="Georgia" FontSize="33" HorizontalAlignment="Center" Margin="0,6,0,19"/>
-        <Border Height="1" Background="{StaticResource Line}"/>
-        <StackPanel x:Name="Modes">
-          <RadioButton Style="{StaticResource Mode}" Tag="normal" AutomationProperties.Name="Normal game">
+        <Border Grid.Column="1" Background="{StaticResource Line}"/>
+        <StackPanel Grid.Column="2" Margin="26,0,4,0">
+          <Image Source="/Devil Daggers Trainer;component/embedded/skulls.png" Stretch="Uniform" RenderOptions.BitmapScalingMode="NearestNeighbor">
+            <Image.Style>
+              <Style TargetType="Image">
+                <Setter Property="Height" Value="194"/>
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding IsChecked, ElementName=HomingMode}" Value="True">
+                    <Setter Property="Height" Value="139"/>
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding IsChecked, ElementName=LateMode}" Value="True">
+                    <Setter Property="Height" Value="78"/>
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </Image.Style>
+          </Image>
+          <TextBlock Style="{StaticResource PixelText}" x:Name="ModeTitle" FontSize="32" TextAlignment="Center"
+                     Foreground="{StaticResource Gold}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+          <TextBlock x:Name="ModeNote" Style="{StaticResource Note}" Foreground="{StaticResource Ink}" TextAlignment="Center"/>
+          <Border Height="1" Background="{StaticResource Line}" Margin="0,18,0,3"/>
+          <StackPanel x:Name="HomingPart" Margin="0,14,0,0">
+            <TextBlock Text="Numbers to ask for" FontWeight="SemiBold" Margin="0,0,0,8"/>
             <DockPanel>
-              <Path Style="{StaticResource Glyph}" Data="M11,1 H13 V4 H14 V8 H15 V15 H9 V8 H10 V4 H11 Z M5,14 H8 V16 H16 V14 H19 V18 H13 V21 H14 V23 H10 V21 H11 V18 H5 Z"/>
-              <TextBlock Style="{StaticResource Name}" Text="Normal game"/>
-              <TextBlock Style="{StaticResource Note}" Text="Standard run with leaderboard submissions."/>
+              <StackPanel x:Name="Chips" Orientation="Horizontal" DockPanel.Dock="Left">
+                <RadioButton Style="{StaticResource Chip}" Tag="5 to 30" Content="5 to 30"/>
+                <RadioButton Style="{StaticResource Chip}" Tag="10" Content="10"/>
+                <RadioButton Style="{StaticResource Chip}" Tag="12" Content="12"/>
+                <RadioButton Style="{StaticResource Chip}" Tag="20" Content="20"/>
+                <RadioButton Style="{StaticResource Chip}" Tag="10 12 20" Content="10, 12 or 20"/>
+              </StackPanel>
+              <TextBox x:Name="Own" Style="{StaticResource Box}" Tag="e.g. 8 to 16" MaxLength="60" AutomationProperties.Name="Your own numbers, like 8 to 16"/>
             </DockPanel>
-          </RadioButton>
-          <RadioButton Style="{StaticResource Mode}" Tag="shotgun" AutomationProperties.Name="Shotgun practice">
-            <DockPanel>
-              <Path Style="{StaticResource Glyph}" Data="M10,2 H14 V6 H13 V10 H11 V6 H10 Z M3,5 H6 V7 H8 V11 H6 V9 H4 V7 H3 Z M21,5 H18 V7 H16 V11 H18 V9 H20 V7 H21 Z M9,13 H15 V15 H14 V20 H13 V22 H11 V20 H10 V15 H9 Z"/>
-              <TextBlock Style="{StaticResource Name}" Text="Shotgun practice"/>
-              <TextBlock Style="{StaticResource Note}" Text="Level 3, no enemies. Release in the gold zone."/>
-            </DockPanel>
-          </RadioButton>
-          <RadioButton Style="{StaticResource Mode}" Tag="homing" AutomationProperties.Name="Homing release">
-            <DockPanel>
-              <Path Style="{StaticResource Glyph}" Data="M11,2 H13 V4 H15 V6 H13 V17 H11 V6 H9 V4 H11 Z M2,10 H4 V8 H7 V10 H6 V12 H7 V15 H9 V17 H11 V20 H8 V18 H6 V16 H4 V12 H2 Z M22,10 H20 V8 H17 V10 H18 V12 H17 V15 H15 V17 H13 V20 H16 V18 H18 V16 H20 V12 H22 Z"/>
-              <TextBlock Style="{StaticResource Name}" Text="Homing release"/>
-              <TextBlock Style="{StaticResource Note}" Text="Level 4, no enemies. Match the requested count."/>
-            </DockPanel>
-          </RadioButton>
-          <RadioButton Style="{StaticResource Mode}" Tag="gigapedes" AutomationProperties.Name="Gigapede scrapes">
-            <DockPanel>
-              <Path Style="{StaticResource Glyph}" Data="M1,16 H4 V19 H1 Z M3,11 H7 V15 H3 Z M7,7 H11 V11 H7 Z M12,5 H17 V10 H12 Z M18,8 H22 V10 H23 V15 H21 V17 H19 V15 H17 V13 H16 V11 H18 Z M19,11 H21 V13 H19 Z"/>
-              <TextBlock Style="{StaticResource Name}" Text="Gigapede scrapes"/>
-              <TextBlock Style="{StaticResource Note}" Text="Level 4 hand. A new Gigapede every 15 seconds."/>
-            </DockPanel>
-          </RadioButton>
-          <RadioButton Style="{StaticResource Mode}" Tag="spiders" AutomationProperties.Name="Spider shotgun">
-            <DockPanel>
-              <Path Style="{StaticResource Glyph}" Data="M9,7 H15 V9 H17 V15 H15 V17 H9 V15 H7 V9 H9 Z M10,11 H11 V12 H10 Z M13,11 H14 V12 H13 Z M7,10 H4 V6 H2 V4 H6 V8 H7 Z M17,10 H20 V6 H22 V4 H18 V8 H17 Z M7,14 H4 V18 H2 V20 H6 V16 H7 Z M17,14 H20 V18 H22 V20 H18 V16 H17 Z"/>
-              <TextBlock Style="{StaticResource Name}" Text="Spider shotgun"/>
-              <TextBlock Style="{StaticResource Note}" Text="Level 3 hand. Three Spider Is every 10 seconds."/>
-            </DockPanel>
-          </RadioButton>
-          <RadioButton Style="{StaticResource Mode}" Tag="late" AutomationProperties.Name="Late start">
-            <DockPanel>
-              <Path Style="{StaticResource Glyph}" Data="M4,2 H20 V4 H18 V8 H16 V10 H14 V14 H16 V16 H18 V20 H20 V22 H4 V20 H6 V16 H8 V14 H10 V10 H8 V8 H6 V4 H4 Z M8,4 V7 H16 V4 Z M12,14 L8,18 V20 H16 V18 Z"/>
-              <TextBlock Style="{StaticResource Name}" Text="Late start"/>
-              <TextBlock Style="{StaticResource Note}" x:Name="LateTile"/>
-            </DockPanel>
-          </RadioButton>
-          <RadioButton Style="{StaticResource Mode}" Tag="death" AutomationProperties.Name="Replay my death">
-            <DockPanel>
-              <Path Style="{StaticResource Glyph}" Data="M7,3 H17 V5 H20 V15 H17 V17 H16 V21 H14 V18 H13 V21 H11 V18 H10 V21 H8 V17 H7 V15 H4 V5 H7 Z M6,9 H9 V10 H11 V13 H6 Z M18,9 H15 V10 H13 V13 H18 Z M11,14 H13 V16 H11 Z"/>
-              <TextBlock Style="{StaticResource Name}" Text="Replay my death"/>
-              <TextBlock Style="{StaticResource Note}" x:Name="DeathNote"/>
-            </DockPanel>
-          </RadioButton>
-        </StackPanel>
-        <StackPanel x:Name="HomingPart" Margin="0,14,0,0">
-          <TextBlock Text="Numbers to ask for" FontWeight="SemiBold" Margin="0,0,0,8"/>
-          <DockPanel>
-            <StackPanel x:Name="Chips" Orientation="Horizontal" DockPanel.Dock="Left">
-              <RadioButton Style="{StaticResource Chip}" Tag="5 to 30" Content="5 to 30"/>
-              <RadioButton Style="{StaticResource Chip}" Tag="10" Content="10"/>
-              <RadioButton Style="{StaticResource Chip}" Tag="12" Content="12"/>
-              <RadioButton Style="{StaticResource Chip}" Tag="20" Content="20"/>
-              <RadioButton Style="{StaticResource Chip}" Tag="10 12 20" Content="10, 12 or 20"/>
-            </StackPanel>
-            <TextBox x:Name="Own" Style="{StaticResource Box}" Tag="Your own, like 8 to 16" MaxLength="60" AutomationProperties.Name="Your own numbers, like 8 to 16"/>
-          </DockPanel>
-        </StackPanel>
+          </StackPanel>
 
-        <StackPanel x:Name="LatePart" Margin="0,14,0,0">
-          <TextBlock Text="Start at this second" FontWeight="SemiBold" Margin="0,0,0,8"/>
-          <DockPanel>
-            <StackPanel x:Name="Seconds" Orientation="Horizontal" DockPanel.Dock="Left">
-              <RadioButton Style="{StaticResource Chip}" GroupName="Seconds" Tag="225" Content="225"/>
-              <RadioButton Style="{StaticResource Chip}" GroupName="Seconds" Tag="255" Content="255"/>
-              <RadioButton Style="{StaticResource Chip}" GroupName="Seconds" Tag="345" Content="345"/>
-              <RadioButton Style="{StaticResource Chip}" GroupName="Seconds" Tag="400" Content="400"/>
-              <RadioButton Style="{StaticResource Chip}" GroupName="Seconds" Tag="450" Content="450"/>
+          <StackPanel x:Name="LatePart" Margin="0,14,0,0">
+            <TextBlock Text="Start at this second" FontWeight="SemiBold" Margin="0,0,0,8"/>
+            <DockPanel>
+              <StackPanel x:Name="Seconds" Orientation="Horizontal" DockPanel.Dock="Left">
+                <RadioButton Style="{StaticResource Chip}" GroupName="Seconds" Tag="225" Content="225"/>
+                <RadioButton Style="{StaticResource Chip}" GroupName="Seconds" Tag="255" Content="255"/>
+                <RadioButton Style="{StaticResource Chip}" GroupName="Seconds" Tag="345" Content="345"/>
+                <RadioButton Style="{StaticResource Chip}" GroupName="Seconds" Tag="400" Content="400"/>
+                <RadioButton Style="{StaticResource Chip}" GroupName="Seconds" Tag="450" Content="450"/>
+              </StackPanel>
+              <TextBox x:Name="OwnSecond" Style="{StaticResource Box}" Tag="Up to 1000" MaxLength="4" AutomationProperties.Name="Your own second to start at, up to 1000"/>
+            </DockPanel>
+            <TextBlock Text="Homing to start with" FontWeight="SemiBold" Margin="0,14,0,8"/>
+            <DockPanel>
+              <StackPanel x:Name="Homings" Orientation="Horizontal" DockPanel.Dock="Left">
+                <RadioButton Style="{StaticResource Chip}" GroupName="Homings" Tag="0" Content="0"/>
+                <RadioButton Style="{StaticResource Chip}" GroupName="Homings" Tag="50" Content="50"/>
+                <RadioButton Style="{StaticResource Chip}" GroupName="Homings" Tag="100" Content="100"/>
+                <RadioButton Style="{StaticResource Chip}" GroupName="Homings" Tag="200" Content="200"/>
+                <RadioButton x:Name="RecordPace" Style="{StaticResource Chip}" GroupName="Homings" Tag="-1"/>
+              </StackPanel>
+              <TextBox x:Name="OwnHoming" Style="{StaticResource Box}" Tag="Your own" MaxLength="4" AutomationProperties.Name="Your own homing to start with"/>
+            </DockPanel>
+            <CheckBox x:Name="Leviathan" Style="{StaticResource Switch}" Margin="0,14,0,0" AutomationProperties.Name="Leviathan still alive">
+              <TextBlock Text="Leviathan still alive" FontWeight="SemiBold"/>
+            </CheckBox>
+            <TextBlock x:Name="LateText" Style="{StaticResource Note}" Margin="0,10,0,0" Text="You start with a level 4 hand. Whatever came in during the 15 seconds before comes back too."/>
+          </StackPanel>
+
+          <StackPanel x:Name="DeathPart" Margin="0,14,0,0">
+            <StackPanel x:Name="Deaths" Orientation="Horizontal">
+              <RadioButton x:Name="LastRun" Style="{StaticResource Chip}" GroupName="Deaths"/>
+              <RadioButton x:Name="BestRun" Style="{StaticResource Chip}" GroupName="Deaths"/>
             </StackPanel>
-            <TextBox x:Name="OwnSecond" Style="{StaticResource Box}" Tag="Your own, up to 1000" MaxLength="4" AutomationProperties.Name="Your own second to start at, up to 1000"/>
-          </DockPanel>
-          <TextBlock Text="Homing to start with" FontWeight="SemiBold" Margin="0,14,0,8"/>
-          <DockPanel>
-            <StackPanel x:Name="Homings" Orientation="Horizontal" DockPanel.Dock="Left">
-              <RadioButton Style="{StaticResource Chip}" GroupName="Homings" Tag="0" Content="0"/>
-              <RadioButton Style="{StaticResource Chip}" GroupName="Homings" Tag="50" Content="50"/>
-              <RadioButton Style="{StaticResource Chip}" GroupName="Homings" Tag="100" Content="100"/>
-              <RadioButton Style="{StaticResource Chip}" GroupName="Homings" Tag="200" Content="200"/>
-              <RadioButton x:Name="RecordPace" Style="{StaticResource Chip}" GroupName="Homings" Tag="-1"/>
+            <TextBlock x:Name="DeathText" Style="{StaticResource Note}" Margin="0,10,0,0"/>
+          </StackPanel>
+
+          <CheckBox x:Name="AgainstBest" Style="{StaticResource Switch}" AutomationProperties.Name="Compare with my best run">
+            <StackPanel>
+              <TextBlock Text="Compare with my best run" FontWeight="SemiBold"/>
+              <TextBlock x:Name="AgainstBestNote" Style="{StaticResource Note}"/>
             </StackPanel>
-            <TextBox x:Name="OwnHoming" Style="{StaticResource Box}" Tag="Your own" MaxLength="4" AutomationProperties.Name="Your own homing to start with"/>
-          </DockPanel>
-          <CheckBox x:Name="Leviathan" Style="{StaticResource Switch}" Margin="0,14,0,0" AutomationProperties.Name="Leviathan still alive">
-            <TextBlock Text="Leviathan still alive" FontWeight="SemiBold"/>
           </CheckBox>
-          <TextBlock x:Name="LateText" Style="{StaticResource Note}" Margin="0,10,0,0" Text="You start with a level 4 hand. Whatever came in during the 15 seconds before comes back too."/>
+          <CheckBox x:Name="ShotgunHarder" Style="{StaticResource Switch}" AutomationProperties.Name="Make shotgun harder as I improve">
+            <StackPanel>
+              <TextBlock Text="Progressive shotgun timing" FontWeight="SemiBold"/>
+              <TextBlock Style="{StaticResource Note}" Text="Six clean shots narrow the target. After two reductions, the bar disappears."/>
+            </StackPanel>
+          </CheckBox>
+          <CheckBox x:Name="HomingHarder" Style="{StaticResource Switch}" AutomationProperties.Name="Make homing harder as I improve">
+            <StackPanel>
+              <TextBlock Text="Progressive homing practice" FontWeight="SemiBold"/>
+              <TextBlock Style="{StaticResource Note}" Text="The bar disappears after six good ones in a row."/>
+            </StackPanel>
+          </CheckBox>
+          <CheckBox x:Name="Blind" Style="{StaticResource Switch}" AutomationProperties.Name="Blind mode">
+            <StackPanel>
+              <TextBlock Text="Blind mode" FontWeight="SemiBold"/>
+              <TextBlock Style="{StaticResource Note}" Text="Hide both gauges and show only the result."/>
+            </StackPanel>
+          </CheckBox>
+          <CheckBox x:Name="Fill" Style="{StaticResource Switch}" AutomationProperties.Name="Fill the screen">
+            <StackPanel>
+              <TextBlock Text="Fill the screen" FontWeight="SemiBold"/>
+              <TextBlock Style="{StaticResource Note}" Text="Stretch the game window to fit the display."/>
+            </StackPanel>
+          </CheckBox>
         </StackPanel>
-
-        <StackPanel x:Name="DeathPart" Margin="0,14,0,0">
-          <StackPanel x:Name="Deaths" Orientation="Horizontal">
-            <RadioButton x:Name="LastRun" Style="{StaticResource Chip}" GroupName="Deaths"/>
-            <RadioButton x:Name="BestRun" Style="{StaticResource Chip}" GroupName="Deaths"/>
-          </StackPanel>
-          <TextBlock x:Name="DeathText" Style="{StaticResource Note}" Margin="0,10,0,0"/>
-        </StackPanel>
-
-        <CheckBox x:Name="AgainstBest" Style="{StaticResource Switch}" AutomationProperties.Name="Compare with my best run">
-          <StackPanel>
-            <TextBlock Text="Compare with my best run" FontWeight="SemiBold"/>
-            <TextBlock x:Name="AgainstBestNote" Style="{StaticResource Note}"/>
-          </StackPanel>
-        </CheckBox>
-        <CheckBox x:Name="ShotgunHarder" Style="{StaticResource Switch}" AutomationProperties.Name="Make shotgun harder as I improve">
-          <StackPanel>
-            <TextBlock Text="Progressive shotgun timing" FontWeight="SemiBold"/>
-            <TextBlock Style="{StaticResource Note}" Text="Six clean shots narrow the target. After two reductions, the bar disappears."/>
-          </StackPanel>
-        </CheckBox>
-        <CheckBox x:Name="HomingHarder" Style="{StaticResource Switch}" AutomationProperties.Name="Make homing harder as I improve">
-          <StackPanel>
-            <TextBlock Text="Progressive homing practice" FontWeight="SemiBold"/>
-            <TextBlock Style="{StaticResource Note}" Text="The bar disappears after six good ones in a row."/>
-          </StackPanel>
-        </CheckBox>
-        <CheckBox x:Name="Blind" Style="{StaticResource Switch}" AutomationProperties.Name="Blind mode">
-          <StackPanel>
-            <TextBlock Text="Blind mode" FontWeight="SemiBold"/>
-            <TextBlock Style="{StaticResource Note}" Text="Hide both gauges and show only the result."/>
-          </StackPanel>
-        </CheckBox>
-        <CheckBox x:Name="Fill" Style="{StaticResource Switch}" AutomationProperties.Name="Fill the screen">
-          <StackPanel>
-            <TextBlock Text="Fill the screen" FontWeight="SemiBold"/>
-            <TextBlock Style="{StaticResource Note}" Text="Stretch the game window to fit the display."/>
-          </StackPanel>
-        </CheckBox>
-
-      </StackPanel>
+      </Grid>
     </ScrollViewer>
-    <StackPanel Grid.Row="1" Margin="28,0,28,16">
+    <StackPanel Grid.Row="1" Margin="24,0,24,12">
       <Border Height="1" Background="{StaticResource Line}"/>
-      <DockPanel Margin="0,16,0,0">
-        <Button x:Name="Start" Style="{StaticResource Main}" Content="Start Devil Daggers" DockPanel.Dock="Right" Margin="10,0,0,0" VerticalAlignment="Center"/>
-        <Button x:Name="Coach" Style="{StaticResource Plain}" Content="Open coach" DockPanel.Dock="Right" Margin="0" VerticalAlignment="Center"/>
-        <Path x:Name="Dot" Data="M0,5 L5,0 10,5 5,10 Z" Margin="0,0,10,0" VerticalAlignment="Center" Fill="{StaticResource Muted}"/>
-        <TextBlock x:Name="Status" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,10,0" AutomationProperties.LiveSetting="Polite"/>
+      <DockPanel Margin="0,12,0,0">
+        <Button x:Name="Start" Style="{StaticResource Main}" DockPanel.Dock="Right" Margin="14,0,0,0" VerticalAlignment="Center"
+                Content="START DEVIL DAGGERS" AutomationProperties.Name="Start Devil Daggers"/>
+        <Button x:Name="Coach" Style="{StaticResource Plain}" DockPanel.Dock="Right" AutomationProperties.Name="Open coach">
+          <StackPanel Orientation="Horizontal">
+            <Image Source="{StaticResource eye}" Width="24" Height="24" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+            <TextBlock Text="OPEN COACH" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Button>
+        <Path x:Name="Dot" Data="M0,7 L5,0 10,7 5,14 Z" Margin="0,0,10,0" VerticalAlignment="Center" Fill="{StaticResource Muted}"/>
+        <TextBlock x:Name="Status" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0" AutomationProperties.LiveSetting="Polite"/>
       </DockPanel>
-      <DockPanel Margin="0,10,0,0">
-        <Button x:Name="Quit" Style="{StaticResource Plain}" Content="Quit overlay" DockPanel.Dock="Right" Margin="0" Padding="8,5"
-                Background="Transparent" BorderThickness="0" Foreground="{StaticResource Muted}"/>
-        <TextBlock Style="{StaticResource Note}" Text="Closing this window keeps the overlay running in the tray." FontSize="13"/>
+      <DockPanel Margin="0,9,0,0">
+        <Button x:Name="Quit" Style="{StaticResource Plain}" Content="QUIT OVERLAY" AutomationProperties.Name="Quit overlay" DockPanel.Dock="Right"
+                Padding="10,6" BorderThickness="0" Foreground="{StaticResource Muted}"/>
+        <TextBlock Style="{StaticResource Note}" Text="Closing this window leaves the overlay running in the tray." FontSize="13"/>
       </DockPanel>
     </StackPanel>
   </Grid>

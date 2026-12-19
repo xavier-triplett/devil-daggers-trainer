@@ -12,6 +12,8 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using DevilDaggersTrainer;
@@ -49,9 +51,48 @@ static class VerifyOverlay
         return row.Count(p => (p & 0xffffff) == 0xffce3e);
     }
 
+    static void CheckLauncher()
+    {
+        DirectoryInfo game = Directory.CreateTempSubdirectory("trainer-ui-");
+        DirectoryInfo mods = game.CreateSubdirectory("mods");
+        string slot = Path.Combine(mods.FullName, "survival");
+        try
+        {
+            Settings settings = new() { GameFolder = game.FullName, Blind = true };
+            ControlWindow window = new(new Controls(settings, new Runs(), new Tracker(), new HomingTracker()));
+            var title = (TextBlock)window.FindName("ModeTitle");
+            var modes = ((StackPanel)window.FindName("Modes")).Children.OfType<RadioButton>();
+            if (!new Typeface(title.FontFamily, title.FontStyle, title.FontWeight, title.FontStretch)
+                .TryGetGlyphTypeface(out var face) || !face.FamilyNames.Values.Contains("Pit Serif"))
+                throw new Exception("The launcher fell back to a system font.");
+            foreach (string name in new[] { "normal" }.Concat(Arenas.All.Select(a => a.File)))
+            {
+                if (name != "normal") File.Copy(Path.Combine(AppContext.BaseDirectory, "arenas", name), slot, true);
+                window.Update();
+                var selected = modes.Single(m => m.IsChecked == true);
+                if ((string)selected.Tag != name || title.Text != (string)selected.Content)
+                    throw new Exception($"Wrong mode or heading for {name}.");
+                var blind = (CheckBox)window.FindName("Blind");
+                if ((blind.Visibility == Visibility.Visible) != (name is "shotgun" or "homing" or "spiders"))
+                    throw new Exception($"Unexpected blind mode control for {name}.");
+            }
+            foreach (string asset in new[] { "pit.ttf", "sprites.png", "skulls.png" })
+                if (!File.Exists(Path.Combine(AppContext.BaseDirectory, "art", asset)))
+                    throw new Exception($"Missing coach asset {asset}.");
+        }
+        finally
+        {
+            File.Delete(slot);
+            mods.Delete();
+            game.Delete();
+        }
+    }
+
     [STAThread]
     static void Main(string[] args)
     {
+        // Register the WPF application resource pack before either window resolves its font.
+        _ = new Application();
         View clean = Release(22), outside = Release(24);
         if (clean.Result != Result.Shotgun || outside.Result != Result.Shotgun || clean.Detail == outside.Detail
             || Release(15).Result != Result.TooEarly || Release(29).Result != Result.TooLate)
@@ -59,6 +100,8 @@ static class VerifyOverlay
         if (GoldPixels(clean) == 0 || GoldPixels(clean with { Hidden = true }) != 0 || GoldPixels(new HomingTracker().Current) == 0)
             throw new Exception("Unexpected target visibility.");
         Console.WriteLine("Shotgun, homing and blind HUD checks passed.");
+        CheckLauncher();
+        Console.WriteLine("Launcher modes, font and coach assets passed.");
 
         if (args.Length == 0) return;
         int phases = 0;

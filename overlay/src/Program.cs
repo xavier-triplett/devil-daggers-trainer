@@ -112,6 +112,12 @@ public static class Program
             foreach (Forms.ToolStripMenuItem item in numbers.DropDownItems.OfType<Forms.ToolStripMenuItem>()) item.Checked = (string)item.Tag! == Controls.Numbers;
         };
         Forms.ContextMenuStrip menu = new();
+        if (!Forms.SystemInformation.HighContrast)
+        {
+            menu.Renderer = arena.DropDown.Renderer = numbers.DropDown.Renderer = new TrayRenderer();
+            typed.BackColor = Drawing.Color.Black;
+            typed.ForeColor = Drawing.Color.Gainsboro;
+        }
         menu.Opening += (_, _) =>
         {
             shotgunHarder.Checked = Controls.ShotgunHarder;

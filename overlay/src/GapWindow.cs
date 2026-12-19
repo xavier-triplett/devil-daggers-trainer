@@ -27,9 +27,6 @@ public sealed class GapWindow : Forms.NativeWindow, IDisposable
     // Ours, in the same units.
     private const Double CST_WIDTH = 150, CST_HEIGHT = 46, CST_TOP = 20, CST_SPACE = 6, CST_GEMS_SIZE = 16, CST_HOMING_SIZE = 12;
 
-    private static readonly Brush CST_AHEAD = Solid("#87e9bb"), CST_BEHIND = Solid("#ff7d6e"), CST_EVEN = Solid("#c9c1bb"), CST_MUTED = Solid("#a39a94"), CST_SHADOW = Solid("#c0000000");
-    private static readonly Typeface CST_TEXT = new("Segoe UI"), CST_BOLD = new(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
-
     private LayeredPicture? _picture;
     private Gap? _painted;
     private Boolean _shown;
@@ -119,27 +116,27 @@ public sealed class GapWindow : Forms.NativeWindow, IDisposable
     private static void Draw(DrawingContext dc, Gap gap, Double unit)
     {
         String gemsText = Signed(gap.Gems);
-        FormattedText gems = Words(gemsText, CST_GEMS_SIZE, CST_BOLD, Tone(gap.Gems), unit);
+        FormattedText gems = Words(gemsText, CST_GEMS_SIZE, Tone(gap.Gems), unit);
         // Digits stand about seven tenths of the font size tall, so this puts their middle on the game's.
         Double gemsTop = CST_DIGITS_MIDDLE - CST_TOP - (gems.Baseline - CST_GEMS_SIZE * .35);
-        Shadowed(dc, gems, Words(gemsText, CST_GEMS_SIZE, CST_BOLD, CST_SHADOW, unit), new Point(0, gemsTop));
+        Shadowed(dc, gems, Words(gemsText, CST_GEMS_SIZE, Hud.Shadow, unit), new Point(0, gemsTop));
         // The gems lost so far share the line, on the same baseline as the gap.
         String lostText = gap.Lost.ToString(CultureInfo.InvariantCulture) + " lost";
-        Brush lostTone = gap.Lost > 0 ? CST_BEHIND : CST_MUTED;
-        FormattedText lost = Words(lostText, CST_HOMING_SIZE, CST_TEXT, lostTone, unit);
+        Brush lostTone = gap.Lost > 0 ? Hud.Red : Hud.Muted;
+        FormattedText lost = Words(lostText, CST_HOMING_SIZE, lostTone, unit);
         Point lostAt = new(gems.WidthIncludingTrailingWhitespace + 8, gemsTop + gems.Baseline - lost.Baseline);
-        Shadowed(dc, lost, Words(lostText, CST_HOMING_SIZE, CST_TEXT, CST_SHADOW, unit), lostAt);
+        Shadowed(dc, lost, Words(lostText, CST_HOMING_SIZE, Hud.Shadow, unit), lostAt);
         if (!gap.HasHoming)
         {
             return;
         }
         String homingText = Signed(gap.Homing);
-        FormattedText homing = Words(homingText, CST_HOMING_SIZE, CST_BOLD, Tone(gap.Homing), unit);
-        FormattedText word = Words("homing", CST_HOMING_SIZE, CST_TEXT, CST_MUTED, unit);
+        FormattedText homing = Words(homingText, CST_HOMING_SIZE, Tone(gap.Homing), unit);
+        FormattedText word = Words("homing", CST_HOMING_SIZE, Hud.Muted, unit);
         Double homingTop = gemsTop + gems.Height - 2;
-        Shadowed(dc, homing, Words(homingText, CST_HOMING_SIZE, CST_BOLD, CST_SHADOW, unit), new Point(0, homingTop));
+        Shadowed(dc, homing, Words(homingText, CST_HOMING_SIZE, Hud.Shadow, unit), new Point(0, homingTop));
         Point wordAt = new(homing.WidthIncludingTrailingWhitespace + 4, homingTop + homing.Baseline - word.Baseline);
-        Shadowed(dc, word, Words("homing", CST_HOMING_SIZE, CST_TEXT, CST_SHADOW, unit), wordAt);
+        Shadowed(dc, word, Words("homing", CST_HOMING_SIZE, Hud.Shadow, unit), wordAt);
     }
 
     /// <summary>
@@ -151,6 +148,7 @@ public sealed class GapWindow : Forms.NativeWindow, IDisposable
     /// <param name="at">Its top left corner.</param>
     private static void Shadowed(DrawingContext dc, FormattedText text, FormattedText shadow, Point at)
     {
+        dc.DrawText(shadow, new Point(at.X - .75, at.Y));
         dc.DrawText(shadow, new Point(at.X + 1, at.Y + 1));
         dc.DrawText(text, at);
     }
@@ -172,21 +170,14 @@ public sealed class GapWindow : Forms.NativeWindow, IDisposable
     {
         if (value > 0)
         {
-            return CST_AHEAD;
+            return Hud.Gold;
         }
-        return value < 0 ? CST_BEHIND : CST_EVEN;
+        return value < 0 ? Hud.Red : Hud.Silver;
     }
 
-    private static FormattedText Words(String text, Double size, Typeface face, Brush brush, Double unit)
+    private static FormattedText Words(String text, Double size, Brush brush, Double unit)
     {
-        return new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, face, size, brush, unit);
-    }
-
-    private static Brush Solid(String color)
-    {
-        SolidColorBrush brush = new((Color)ColorConverter.ConvertFromString(color));
-        brush.Freeze();
-        return brush;
+        return new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Hud.Pixel, size, brush, unit);
     }
 
     [DllImport("user32")] private static extern Boolean ShowWindow(nint window, Int32 how);

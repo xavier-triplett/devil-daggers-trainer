@@ -18,6 +18,14 @@
   <ItemGroup>
     <EmbeddedResource Include="records.bin" LogicalName="records" />
     <EmbeddedResource Include="dagger.ico" LogicalName="dagger" />
+    <!-- WPF uses embedded artwork. The offline coach reads the same files beside its HTML. -->
+    <Resource Include="../art/*.png;../art/*.ttf" Link="embedded/%(Filename)%(Extension)" />
+    <Content Include="../coach.html;../../practice.html" Link="%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <Content Include="../art/*.png;../art/*.ttf" Link="art/%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <Content Include="../arenas/shotgun;../arenas/homing;../arenas/gigapedes;../arenas/spiders"
+             Link="arenas/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <!-- Let Windows shortcuts use the skull directly when Explorer caches an older executable icon. -->
     <None Update="dagger.ico" TargetPath="trainer-skull.ico" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
