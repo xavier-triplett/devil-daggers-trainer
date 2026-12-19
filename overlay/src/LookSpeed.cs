@@ -1,8 +1,8 @@
-// Reads and sets the look speed of the running game, and of the settings file it starts from.
-// Besides this the overlay only ever changes the spawns of its own sensitivity arena.
+// Finds the game's settings in its memory, the look speed followed by the keys, by matching them
+// with the settings file it starts from. Only ever reads.
 //
-// The same block in the game's memory also holds a switch for each part of its display, one byte
-// each, in the order of their keys after Tab's.
+// The same block also holds a switch for each part of the game's display, one byte each, in the
+// order of their keys after Tab's.
 //
 //   speed ... keys ... Tab  3  1  4  2
 //                       |  |  |  |  └ gem counter
@@ -19,7 +19,7 @@ using System.Runtime.InteropServices;
 namespace DevilDaggersTrainer;
 
 /// <summary>
-/// The look speed setting of the game.
+/// The settings block of the running game.
 /// </summary>
 public sealed unsafe class LookSpeed : IDisposable
 {
@@ -42,7 +42,7 @@ public sealed unsafe class LookSpeed : IDisposable
     public static Action<String>? Log { get; set; }
 
     /// <summary>
-    /// Follows the look speed of one running game.
+    /// Follows the settings of one running game.
     /// </summary>
     /// <param name="process">The id of the game's process.</param>
     /// <param name="memory">Lists the memory the game keeps its objects in.</param>
@@ -65,44 +65,6 @@ public sealed unsafe class LookSpeed : IDisposable
     }
 
     /// <summary>
-    /// The speed the game will start with next time, or null when the file can't be read.
-    /// </summary>
-    public static Single? Saved
-    {
-        get
-        {
-            Byte[]? file = Config();
-            return file == null ? null : BitConverter.ToSingle(file, CST_SPEED_IN_FILE);
-        }
-    }
-
-    /// <summary>
-    /// Changes the speed in the game's settings file and nothing else in it.
-    /// </summary>
-    /// <param name="speed">The speed to write.</param>
-    /// <returns>Whether it worked.</returns>
-    public static Boolean Save(Single speed)
-    {
-        Byte[]? file = Config();
-        if (file == null)
-        {
-            return false;
-        }
-        BitConverter.GetBytes(speed).CopyTo(file, CST_SPEED_IN_FILE);
-        try
-        {
-            File.WriteAllBytes(ConfigFile, file);
-            Log?.Invoke("wrote the look speed to the game's settings file");
-            return true;
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            Log?.Invoke("could not write the game's settings file. " + e.Message);
-            return false;
-        }
-    }
-
-    /// <summary>
     /// Reads the game's settings file.
     /// </summary>
     /// <returns>The whole file, or null when it isn't there or isn't what it should be.</returns>
@@ -118,32 +80,6 @@ public sealed unsafe class LookSpeed : IDisposable
         {
             Log?.Invoke("could not read the game's settings file. " + e.Message);
             return null;
-        }
-    }
-
-    /// <summary>
-    /// The speed the game is using right now. Null when it can't be found, and then nothing is ever written.
-    /// </summary>
-    public Single? Now
-    {
-        get
-        {
-            Boolean found = Find();
-            return found ? SpeedAt(_at) : null;
-        }
-        set
-        {
-            if (value == null || !Sane(value.Value))
-            {
-                return;
-            }
-            // Finding it checks that the place still holds the settings, so a stale address is never written to.
-            Boolean found = Find();
-            if (found)
-            {
-                Single speed = value.Value;
-                WriteProcessMemory(_handle, _at, &speed, size: 4, out _);
-            }
         }
     }
 
@@ -183,14 +119,14 @@ public sealed unsafe class LookSpeed : IDisposable
     }
 
     /// <summary>
-    /// Looks up where the game keeps the speed, or checks that it is still where it was.
+    /// Looks up where the game keeps its settings, or checks that they are still where they were.
     /// </summary>
     /// <returns>Whether the place is known.</returns>
     private Boolean Find()
     {
         if (_handle == 0)
         {
-            _handle = OpenProcess(access: 0x0008 | 0x0010 | 0x0020 | 0x0400, inherit: false, _process);   // the usual reading, plus writing
+            _handle = OpenProcess(access: 0x0010 | 0x0400, inherit: false, _process);   // read memory, query
         }
         if (_handle == 0)
         {
@@ -322,5 +258,4 @@ public sealed unsafe class LookSpeed : IDisposable
     [DllImport("kernel32")] private static extern nint OpenProcess(UInt32 access, Boolean inherit, Int32 id);
     [DllImport("kernel32")] private static extern Boolean CloseHandle(nint handle);
     [DllImport("kernel32")] private static extern Boolean ReadProcessMemory(nint handle, nint at, void* into, nint size, out nint got);
-    [DllImport("kernel32")] private static extern Boolean WriteProcessMemory(nint handle, nint at, void* from, nint size, out nint wrote);
 }

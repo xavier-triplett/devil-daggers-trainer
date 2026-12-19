@@ -21,8 +21,7 @@ public static class Program
     private static StreamWriter? _log;
     private static readonly Runs Runs = new();
     private static readonly Settings Settings = Settings.Load();
-    private static readonly SpeedTest Test = new(log: Write);
-    private static readonly Controls Controls = new(Settings, Test, Runs, Tracker, Homing) { Game = () => _game, Log = Write };
+    private static readonly Controls Controls = new(Settings, Runs, Tracker, Homing) { Game = () => _game, Log = Write };
     private static volatile Game? _game;
     private static volatile Card? _card;
     private static double _cardUntil;
@@ -56,15 +55,8 @@ public static class Program
         Homing.Refresh();
         if (HomingNumbers.Parse(Settings.HomingNumbers) is { } saved) Homing.Use(saved);
         Runs.Log = Write;
-        Runs.Test = Test;
         void Show(Card card) { Volatile.Write(ref _cardUntil, Game.Now + 15000); _card = card; }
         Runs.Studied = report => Show(new Card(report.Fix.Title, report.Fix.Text));
-        Runs.Tested = card =>
-        {
-            Show(card);
-            if (Test.Finished) Arenas.Use(Settings, Test.ArenaBefore);
-        };
-        AppDomain.CurrentDomain.ProcessExit += (_, _) => _game?.GiveBack();
         Thread reader = new(Watch) { IsBackground = true, Priority = ThreadPriority.Highest };
 
         Application app = new() { ShutdownMode = ShutdownMode.OnExplicitShutdown };
@@ -79,8 +71,7 @@ public static class Program
         homingHarder.Click += (_, _) => Controls.HomingHarder = !Controls.HomingHarder;
         blind.Click += (_, _) => Controls.Blind = !Controls.Blind;
         Forms.ToolStripMenuItem arena = new("Arena");
-        // The sensitivity arena is only useful with its test, and that has its own item.
-        foreach ((string file, string name) in Arenas.All.Where(a => a.File != SpeedTest.CST_ARENA).Concat([(Arenas.Late, "Late start"), (Arenas.Death, "Replay my death"), ("normal", "Normal game")]))
+        foreach ((string file, string name) in Arenas.All.Concat([(Arenas.Late, "Late start"), (Arenas.Death, "Replay my death"), ("normal", "Normal game")]))
         {
             Forms.ToolStripMenuItem item = new(name) { Tag = file };
             item.Click += (_, _) =>
@@ -120,10 +111,6 @@ public static class Program
             typed.Text = Controls.Numbers;
             foreach (Forms.ToolStripMenuItem item in numbers.DropDownItems.OfType<Forms.ToolStripMenuItem>()) item.Checked = (string)item.Tag! == Controls.Numbers;
         };
-        Forms.ToolStripMenuItem find = new("Find my sensitivity"), restart = new("Start the sensitivity test over"), use = new("Use my best sensitivity");
-        find.Click += (_, _) => Say(Controls.FindSpeed(over: false).Text);
-        restart.Click += (_, _) => Say(Controls.FindSpeed(over: true).Text);
-        use.Click += (_, _) => Say(Controls.UseBestSpeed().Text);
         Forms.ContextMenuStrip menu = new();
         menu.Opening += (_, _) =>
         {
@@ -133,11 +120,6 @@ public static class Program
             shotgunHarder.Enabled = homingHarder.Enabled = !Controls.Blind;
             fill.Checked = Controls.Fill;
             againstBest.Checked = Controls.AgainstBest;
-            bool finished = Test.Finished;
-            find.Text = finished ? $"Do {SpeedTest.CST_MORE} more sensitivity rounds" : Test.Done > 0 ? $"Find my sensitivity, {Test.Done} of {Test.Goal} rounds done" : "Find my sensitivity";
-            restart.Visible = Test.Done > 0;
-            use.Visible = finished && Test.Best() is { Clear: true };
-            if (use.Visible) use.Text = $"Set my look speed to {Test.Best()!.Best:0.000}";
         };
         Forms.ToolStripMenuItem start = new("Start Devil Daggers");
         start.Click += (_, _) => Say(Controls.StartGame().Text);
@@ -146,12 +128,6 @@ public static class Program
         menu.Items.Add("Open the window", null, (_, _) => controls.Open());
         menu.Items.Add(start);
         menu.Items.Add("Open the coach", null, (_, _) => Controls.OpenCoach());
-        if (Features.CST_SKULL_ARENA)
-        {
-            menu.Items.Add(find);
-            menu.Items.Add(use);
-            menu.Items.Add(restart);
-        }
         menu.Items.Add(arena);
         menu.Items.Add(againstBest);
         menu.Items.Add(numbers);
@@ -181,7 +157,6 @@ public static class Program
             bool inRun = game is { InRun: true }, inFront = game != null && Win32.IsForeground(game.Process.Id);
             if (inRun) _card = null;
             bool notice = Game.Now < noticeUntil && !inRun;
-            string? hint = inFront ? game!.Hint : null;
             bool card = !notice && !inRun && inFront && _card != null && Game.Now < Volatile.Read(ref _cardUntil);
             if (Game.Now > nextLook)
             {
@@ -192,14 +167,13 @@ public static class Program
             waitingSince = playing && !game!.Ready ? waitingSince == 0 ? Game.Now : waitingSince : 0;
             if (!notice) window.Card = card ? _card : null;
             if (card) window.Notice = null;
-            if (hint != null) (window.Card, window.Notice, noticeUntil) = (null, hint, 0);
             if (playing)
             {
                 noticeUntil = 0;
                 window.Notice = game!.Ready ? null : Game.Now - waitingSince > 3000 ? "The overlay can't find the shot timer." : "One moment.";
             }
             Win32.Rect area = default;
-            bool over = playing || card || hint != null;
+            bool over = playing || card;
             if (over && !Win32.GetWindowRect(Win32.GetForegroundWindow(), out area)) over = false;
             if (over || notice)
             {
@@ -214,7 +188,6 @@ public static class Program
         Runs.Start();
         app.Run();
         again.Unregister(null);
-        _game?.GiveBack();
         Controls.Save();
         borderless.Undo();
         tray.Visible = false;
@@ -228,10 +201,10 @@ public static class Program
         while (true)
         {
             Process[] all = Process.GetProcessesByName("dd");
-            if (all.Length == 0) { Test.Mend(); Thread.Sleep(2000); continue; }
+            if (all.Length == 0) { Thread.Sleep(2000); continue; }
             try
             {
-                using Game game = new(all[0], Tracker) { Log = Write, Finished = Runs.Add, Test = Test, Homing = Homing };
+                using Game game = new(all[0], Tracker) { Log = Write, Finished = Runs.Add, Homing = Homing };
                 Write("found the game");
                 if (Path.GetDirectoryName(game.Process.MainModule?.FileName) is { } folder) Settings.GameFolder = folder;
                 _game = game;

@@ -60,7 +60,7 @@ public sealed record MadeArena(string Hash, string Name, double Goal);
 // while the game is open. Without that file the game plays its normal arena.
 public static class Arenas
 {
-    public static readonly (string File, string Name)[] All = [("shotgun", "Shotgun practice, no enemies"), ("homing", "Homing release gauge, level 4"), ("gigapedes", "Gigapede scrapes, level 4"), ("spiders", "Spider shotgun, level 3"), (SpeedTest.CST_ARENA, "Sensitivity test")];
+    public static readonly (string File, string Name)[] All = [("shotgun", "Shotgun practice, no enemies"), ("homing", "Homing release gauge, level 4"), ("gigapedes", "Gigapede scrapes, level 4"), ("spiders", "Spider shotgun, level 3")];
     public const string Late = "late", Death = "death";
     private const string Normal = "569fea";
     private const int MadeToKeep = 50;
@@ -144,8 +144,6 @@ public sealed class Runs
 
     public Action<string>? Log;
     public Action<Report>? Studied;     // only for runs that just ended
-    public Action<Card>? Tested;        // after a run of the sensitivity test
-    public SpeedTest? Test;
     public DeathPoint? LastDeath => Volatile.Read(ref _last);
     public DeathPoint? BestDeath => Volatile.Read(ref _best);
     private DeathPoint? _last, _best;
@@ -163,9 +161,6 @@ public sealed class Runs
     // The game saves normal runs by itself, so look there too.
     public void LookForSaved() { if (_work.Count == 0) _work.Add(null); }
 
-    // Writes the page again without a new run.
-    public void Refresh() => _work.Add([]);
-
     private void Work()
     {
         try { Directory.CreateDirectory(Folder); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log?.Invoke("could not make the runs folder"); }
@@ -176,7 +171,7 @@ public sealed class Runs
         Write();
         foreach (byte[]? replay in _work.GetConsumingEnumerable())
         {
-            if (replay != null) { if (replay.Length == 0 || Study(replay, true, true)) Write(); continue; }
+            if (replay != null) { if (Study(replay, true, true)) Write(); continue; }
             foreach (string file in Files(GameSaves).Where(f => !_readFiles.Contains(f)).ToArray())
             {
                 // A file still being written can't be read yet. It gets another try next time.
@@ -233,13 +228,6 @@ public sealed class Runs
             Replay run = new(file);
             if (_reports.ContainsKey(run.Key) || run.Ticks.Count < 60) return false;
             string arena = run.Player != null ? "normal" : Arenas.NameOf(run.Arena);
-            // The look speed changes all the time in the sensitivity test, so the coach has nothing to say about it.
-            if (arena == SpeedTest.CST_ARENA)
-            {
-                if (!justEnded || Test?.Take(run) is not { } card) return false;
-                Tested?.Invoke(card);
-                return true;
-            }
             // A record doesn't say when it was played, so it goes by when it was first read.
             Report report = Coach.Study(run, arena, run.Player != null ? read ?? DateTime.Now : null, Arenas.MadeFor(run.Arena)?.Goal ?? 0);
             _reports[run.Key] = report;
@@ -270,7 +258,7 @@ public sealed class Runs
     private void Write()
     {
         Report[] all = [.. _reports.Values.OrderByDescending(r => r.Ended).Take(Remember)];
-        string text = "coach(" + JsonSerializer.Serialize(new { written = DateTime.Now, columns = Coach.Columns, records = Bands(all), runs = all, speed = Features.CST_SKULL_ARENA ? Test?.ForPage() : null, skullArena = Features.CST_SKULL_ARENA }, Web) + ")";
+        string text = "coach(" + JsonSerializer.Serialize(new { written = DateTime.Now, columns = Coach.Columns, records = Bands(all), runs = all }, Web) + ")";
         try { File.WriteAllText(Page + ".new", text); File.Move(Page + ".new", Page, true); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log?.Invoke("could not write the coach page. " + e.Message); }
     }

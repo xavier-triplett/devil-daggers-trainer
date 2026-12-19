@@ -52,61 +52,6 @@ static class VerifyOverlay
     [STAThread]
     static void Main(string[] args)
     {
-        Round CrowdRound(int band)
-        {
-            double[] time = new double[Round.CST_CROWDS];
-            time[band] = 30;
-            return new Round(.186, time, new double[9], new double[9], new double[9]);
-        }
-        double[] scores = Aim.Scores([CrowdRound(1), CrowdRound(5)]);
-        if (!(scores[0] > scores[1]) || Math.Abs(scores.Sum()) > .000001)
-            throw new Exception("Keeping fewer skulls alive should improve the centered score.");
-        string config = LookSpeed.ConfigFile;
-        string fixture = Path.GetTempFileName();
-        try
-        {
-            byte[] bytes = new byte[64];
-            ":hx:cf:"u8.CopyTo(bytes);
-            BitConverter.GetBytes(.237f).CopyTo(bytes, 11);
-            File.WriteAllBytes(fixture, bytes);
-            LookSpeed.ConfigFile = fixture;
-            float? saved = new SpeedTest().SavedBaseline();
-            if (saved != .237f || !File.ReadAllBytes(fixture).SequenceEqual(bytes))
-                throw new Exception("Quick Aim failed to load the saved setting unchanged.");
-        }
-        finally
-        {
-            LookSpeed.ConfigFile = config;
-            File.Delete(fixture);
-        }
-        foreach (double winner in new[] { 0, .85, 1, 1.15 })
-        {
-            AimDrill drill = new(.186);
-            drill.Move(100, -50);
-            if (Math.Abs(drill.Aim.X - .1116 * drill.Factor) > .000001) throw new Exception("Incorrect mouse gain.");
-            drill.RestartRound();
-            if (drill.Aim != default) throw new Exception("Aim did not reset.");
-            for (int round = 0; round < 6; round++)
-            {
-                for (int wave = 0; wave < 5; wave++)
-                {
-                    double time = wave * 2 + (drill.Factor == winner ? .2 : .9);
-                    drill.Update(time);
-                    if (drill.Targets.Count != 3) throw new Exception("Incorrect wave.");
-                    for (int i = 0; i < 3; i++)
-                    {
-                        var delta = (drill.Targets[0] - drill.Aim) / (.006 * drill.Baseline * drill.Factor);
-                        drill.Move((int)Math.Round(delta.X), (int)Math.Round(delta.Y));
-                        drill.Fire(time);
-                    }
-                }
-                drill.Update(10);
-            }
-            var rows = drill.Results();
-            if (!drill.Finished || rows.Any(r => r.Hits != 30) || AimDrill.Clear(rows) != (winner != 0)
-                || winner != 0 && rows[0].Factor != winner)
-                throw new Exception("Incorrect native drill recommendation.");
-        }
         View clean = Release(22), outside = Release(24);
         if (clean.Result != Result.Shotgun || outside.Result != Result.Shotgun || clean.Detail == outside.Detail
             || Release(15).Result != Result.TooEarly || Release(29).Result != Result.TooLate)

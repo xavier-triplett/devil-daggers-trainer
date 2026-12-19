@@ -1,5 +1,5 @@
 // The window you use outside the game. It shows what is really installed and playing, read again
-// twice a second, so it stays right when the menu or the sensitivity test changes something.
+// twice a second, so it stays right when the menu changes something.
 using System;
 using System.ComponentModel;
 using System.Linq;
@@ -18,12 +18,12 @@ namespace DevilDaggersTrainer;
 /// </summary>
 public partial class ControlWindow : Window
 {
-    private const Int32 CST_REFRESH_MS = 500, CST_MESSAGE_MS = 6000, CST_SURE_MS = 4000, CST_STARTING_MS = 20000;
+    private const Int32 CST_REFRESH_MS = 500, CST_MESSAGE_MS = 6000, CST_STARTING_MS = 20000;
 
     private readonly Controls _controls;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(CST_REFRESH_MS) };
     private String? _message;
-    private Int64 _messageUntil, _sureUntil, _startingUntil;
+    private Int64 _messageUntil, _startingUntil;
 
     public Action? Quitting;
 
@@ -39,17 +39,9 @@ public partial class ControlWindow : Window
         _controls = controls;
         InitializeComponent();
         MaxHeight = SystemParameters.WorkArea.Height;
-        if (!Features.CST_QUICK_AIM)
-        {
-            QuickAim.Visibility = Visibility.Collapsed;
-        }
-        if (!Features.CST_SKULL_ARENA)
-        {
-            SkullArena.Visibility = Visibility.Collapsed;
-        }
         foreach (RadioButton mode in Modes.Children.OfType<RadioButton>())
         {
-            mode.Click += (_, _) => Pick((String)mode.Tag);
+            mode.Click += (_, _) => ShowUnlessFine(_controls.Pick((String)mode.Tag));
         }
         foreach (RadioButton chip in Chips.Children.OfType<RadioButton>())
         {
@@ -77,19 +69,7 @@ public partial class ControlWindow : Window
             Update();
         };
         Fill.Click += (_, _) => _controls.Fill = Fill.IsChecked == true;
-        UseBest.Click += (_, _) => Tell(_controls.UseBestSpeed());
-        StartOver.Click += (_, _) => Restart();
         Start.Click += (_, _) => StartGame();
-        QuickAim.Click += (_, _) =>
-        {
-            Single? speed = _controls.Test.SavedBaseline();
-            if (speed is not (> .001f and < 10))
-            {
-                Tell(new Outcome(false, "Could not read your sensitivity. Save your settings in Devil Daggers first."));
-                return;
-            }
-            new AimWindow(speed.Value) { Owner = this }.ShowDialog();
-        };
         Coach.Click += (_, _) => Tell(_controls.OpenCoach());
         Quit.Click += (_, _) => Quitting?.Invoke();
         _timer.Tick += (_, _) => Update();
@@ -130,24 +110,6 @@ public partial class ControlWindow : Window
         // The overlay is still needed after this window is out of the way.
         e.Cancel = true;
         Hide();
-    }
-
-    /// <summary>
-    /// Switches to what was clicked.
-    /// </summary>
-    /// <param name="arena">The arena behind the button.</param>
-    private void Pick(String arena)
-    {
-        Outcome outcome;
-        if (arena == SpeedTest.CST_ARENA)
-        {
-            outcome = _controls.FindSpeed(over: false);
-        }
-        else
-        {
-            outcome = _controls.Pick(arena);
-        }
-        ShowUnlessFine(outcome);
     }
 
     /// <summary>
@@ -206,23 +168,6 @@ public partial class ControlWindow : Window
             ShowUnlessFine(change(wanted));
         }
         ShowLateStart(force: true);
-    }
-
-    /// <summary>
-    /// Throws the sensitivity rounds away, but only on the second click.
-    /// </summary>
-    private void Restart()
-    {
-        Int64 now = Environment.TickCount64;
-        if (now > _sureUntil)
-        {
-            _sureUntil = now + CST_SURE_MS;
-            StartOver.Content = "Click again to lose your rounds";
-            return;
-        }
-        _sureUntil = 0;
-        Outcome outcome = _controls.FindSpeed(over: true);
-        ShowUnlessFine(outcome);
     }
 
     /// <summary>
@@ -291,7 +236,6 @@ public partial class ControlWindow : Window
         LatePart.Visibility = arena == Arenas.Late ? Visibility.Visible : Visibility.Collapsed;
         ShowLateStart(force: false);
         ShowDeath(installed: arena == Arenas.Death);
-        ShowTest(installed: arena == SpeedTest.CST_ARENA);
         ShowStatus(arena);
     }
 
@@ -389,54 +333,6 @@ public partial class ControlWindow : Window
         BestRun.IsChecked = _controls.BestDeath;
         String gems = death.Gear.Hand > 2 ? "homing" : "gems";
         DeathText.Text = $"Starts at {death.From} with a level {death.Gear.Hand} hand and {death.Gear.Gems} {gems}. The bigger enemies that were still up come back at full health. Skulls don't come back, and things can show up in other places.";
-    }
-
-    /// <summary>
-    /// Shows how far the sensitivity test is and what it found.
-    /// </summary>
-    /// <param name="installed">Whether its arena is the one installed.</param>
-    private void ShowTest(Boolean installed)
-    {
-        SpeedTest test = _controls.Test;
-        Int32 done = test.Done;
-        Boolean finished = test.Finished;
-        if (finished)
-        {
-            TestNote.Text = $"Finished. Click to add {SpeedTest.CST_MORE} more rounds.";
-        }
-        else if (done > 0)
-        {
-            TestNote.Text = $"{done} of {test.Goal} rounds done. Click to carry on.";
-        }
-        else
-        {
-            TestNote.Text = "Compare look speeds in game over 9 rounds.";
-        }
-
-        TestPart.Visibility = installed || finished ? Visibility.Visible : Visibility.Collapsed;
-        TestButtons.Visibility = done > 0 ? Visibility.Visible : Visibility.Collapsed;
-        if (Environment.TickCount64 > _sureUntil)
-        {
-            StartOver.Content = "Start over";
-        }
-        Estimate? best = finished ? test.Best() : null;
-        UseBest.Visibility = best != null && best.Clear ? Visibility.Visible : Visibility.Collapsed;
-        if (best == null)
-        {
-            TestTitle.Text = $"{done} of {test.Goal} rounds done";
-            TestText.Text = "Leave the six Squids alone and kill every skull. If a Squid dies, a new one comes in. Dying is fine, but restarting in the middle of a run loses its rounds.";
-            return;
-        }
-        String range = $"{best.Low:0.000} to {best.High:0.000}";
-        if (!best.Clear)
-        {
-            TestTitle.Text = "No speed clearly won";
-            TestText.Text = $"The best could still be anywhere from {range}. More rounds may settle it.";
-            return;
-        }
-        TestTitle.Text = $"Your best speed is about {best.Best:0.000}";
-        TestText.Text = $"It's most likely somewhere from {range}. The coach has the full curve.";
-        UseBest.Content = $"Set my look speed to {best.Best:0.000}";
     }
 
     /// <summary>

@@ -8,15 +8,15 @@ namespace DevilDaggersTrainer;
 
 // Where things are in Devil Daggers v3.2. Found by reading dd.exe.
 // The global is the stats block the game shares with outside tools.
-public sealed record Layout(nint Global, nint PlayerType, nint ArenaType = 0)
+public sealed record Layout(nint Global, nint PlayerType)
 {
-    public static Layout For(nint moduleBase) => new(moduleBase + 0x256dc0, moduleBase + 0x1fdb18, moduleBase + 0x1f8580);
+    public static Layout For(nint moduleBase) => new(moduleBase + 0x256dc0, moduleBase + 0x1fdb18);
 }
 
 // A stretch of the game's memory.
 public sealed record MemoryRange(nint From, nint To);
 
-// Watches the running game. It only reads, except that the sensitivity test may set the look speed and bring Squids back.
+// Watches the running game. It only ever reads.
 public sealed unsafe class Game : IDisposable
 {
     private const int StatsSize = 0x360, PlayerSize = 0x420;
@@ -33,13 +33,11 @@ public sealed unsafe class Game : IDisposable
     private float _time = -1, _pending = -1;
     private double _pendingAt, _nextScan, _movedAt, _endedAt, _nextLook, _watchedFor;
     private readonly byte[] _arena = new byte[16];
-    private bool _readRecord, _forShotgun, _forTest, _forNormal;
+    private bool _readRecord, _forShotgun, _forNormal;
     private Haul? _haul;
     private Double _nextCounterLook;
     private volatile bool _forHoming;
     private readonly LookSpeed _look;
-    private readonly Respawn _squids;
-    private double _nextSquids;
 
     public Process Process { get; }
     public Tracker Tracker { get; }
@@ -50,7 +48,6 @@ public sealed unsafe class Game : IDisposable
     public volatile bool InSandbox;    // in a run, alive, in an arena for shotgun or homing practice
     public volatile bool InRun;        // in a run, alive, in any arena
     public volatile bool Ready;        // the shot timer has been found
-    public volatile string? Hint;      // something the sensitivity test wants to show right now
     public volatile string Arena = "custom";   // the arena of the latest run
     public volatile string? ArenaHash;
 
@@ -63,7 +60,6 @@ public sealed unsafe class Game : IDisposable
     /// Whether the game draws its gem counter. True when that can't be told.
     /// </summary>
     public volatile Boolean GemCounterShown = true;
-    public SpeedTest? Test { get; init; }
 
     public static double Now => Stopwatch.GetTimestamp() * 1000.0 / Stopwatch.Frequency;
 
@@ -76,21 +72,13 @@ public sealed unsafe class Game : IDisposable
         _handle = OpenProcess(0x0010 | 0x0400, false, process.Id); // read memory, query
         if (_handle == 0) throw new InvalidOperationException("Could not open the game");
         _look = new LookSpeed(process.Id, Memory);
-        _squids = new Respawn(process.Id, _layout.ArenaType, () => Objects(_layout.ArenaType)) { Log = text => Log?.Invoke(text) };
     }
 
     public void Dispose()
     {
-        Test?.Rest(_look);
         _look.Dispose();
-        _squids.Dispose();
         CloseHandle(_handle);
     }
-
-    // The overlay is closing. If a sensitivity round is under way, this gives you your own look speed back.
-    public void GiveBack() => Test?.Stop(_look);
-
-    public bool UseSpeed(float speed) => Test?.Use(_look, speed) ?? false;
 
     // One look at the game. Returns how long to wait before the next one, in ms.
     public double Poll()
@@ -99,7 +87,6 @@ public sealed unsafe class Game : IDisposable
         if (!Read(_layout.Global, &stats, sizeof(nint)) || stats == 0 || !Read(stats, _stats) || !_stats.AsSpan(0, Marker.Length).SequenceEqual(Marker))
         {
             InSandbox = InRun = Ready = false;
-            Hint = null;
             return 250;
         }
         int status = BitConverter.ToInt32(_stats, 0xf4);
@@ -112,20 +99,12 @@ public sealed unsafe class Game : IDisposable
             string hash = Convert.ToHexStringLower(_arena), arena = Arenas.NameOfHash(hash);
             ArenaHash = hash;
             _forShotgun = arena is "shotgun" or "spiders" or "custom";
-            _forTest = arena == SpeedTest.CST_ARENA;
             _forHoming = arena == "homing";
             _forNormal = arena == "normal";
             Arena = arena;
         }
         InSandbox = InRun && (_forShotgun || _forHoming);
         Follow(InRun && _forNormal);
-        if (InRun && _forTest)
-        {
-            Hint = Test?.Play(_look, BitConverter.ToSingle(_stats, 0x350));
-            // The game counts kills for each kind of enemy. This is the one for Squid II.
-            if (Test != null && Now >= _nextSquids) { _squids.Keep(BitConverter.ToUInt16(_stats, 0x92)); _nextSquids = Now + 100; }
-        }
-        else { Hint = null; Test?.Rest(_look); }
         Watching(replay);
         if (InRun) _endedAt = 0;
         else if (wasRunning && !replay) _endedAt = _nextLook = Now;

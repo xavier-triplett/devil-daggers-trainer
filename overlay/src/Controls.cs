@@ -33,20 +33,17 @@ public sealed class Controls
     /// Connects the parts that can be changed.
     /// </summary>
     /// <param name="settings">The saved choices.</param>
-    /// <param name="test">The sensitivity test.</param>
     /// <param name="runs">The finished runs and the coach page.</param>
     /// <param name="tracker">The shotgun bar.</param>
     /// <param name="homing">The homing gauge.</param>
-    public Controls(Settings settings, SpeedTest test, Runs runs, Tracker tracker, HomingTracker homing)
+    public Controls(Settings settings, Runs runs, Tracker tracker, HomingTracker homing)
     {
         _settings = settings;
-        Test = test;
         _runs = runs;
         _tracker = tracker;
         _homing = homing;
     }
 
-    public SpeedTest Test { get; }
     public String Arena => Arenas.Current(_settings);
     public Boolean GameOpen => Game() != null;
     public String Numbers => _settings.HomingNumbers;
@@ -255,51 +252,6 @@ public sealed class Controls
     private Outcome MakeAgain(String arena)
     {
         return Arena == arena ? Pick(arena) : new Outcome(Worked: true, "");
-    }
-
-    /// <summary>
-    /// Starts the sensitivity test, carries on with it, or adds rounds when it is finished.
-    /// </summary>
-    /// <param name="over">Whether to throw away the rounds so far.</param>
-    /// <returns>How it went.</returns>
-    public Outcome FindSpeed(Boolean over)
-    {
-        // The test puts this one back when it is done, and an arena made here isn't kept anywhere.
-        String before = Arena is Arenas.Late or Arenas.Death ? "normal" : Arena;
-        Boolean begun = Test.Begin(before, over);
-        if (!begun)
-        {
-            return new Outcome(Worked: false, "Couldn't read your look speed. Start the game once and try again.");
-        }
-        Outcome picked = Pick(SpeedTest.CST_ARENA);
-        if (!picked.Worked)
-        {
-            return picked;
-        }
-        _runs.Refresh();
-        return new Outcome(Worked: true, "Sensitivity test ready. Restart your run, leave the six Squids alone and kill every skull.");
-    }
-
-    /// <summary>
-    /// Makes the best speed from the test your own.
-    /// </summary>
-    /// <returns>How it went.</returns>
-    public Outcome UseBestSpeed()
-    {
-        Estimate? best = Test.Best();
-        if (best == null)
-        {
-            Log?.Invoke("did not set the look speed because the test has no result yet");
-            return new Outcome(Worked: false, "The test needs more rounds first.");
-        }
-        Single speed = MathF.Round((Single)best.Best, 3);
-        Game? game = Game();
-        Boolean set = game == null ? Test.Use(game: null, speed) : game.UseSpeed(speed);
-        if (!set)
-        {
-            return new Outcome(Worked: false, "Couldn't set your look speed. End your run and try again.");
-        }
-        return new Outcome(Worked: true, $"Your look speed is now {speed:0.000}.");
     }
 
     /// <summary>

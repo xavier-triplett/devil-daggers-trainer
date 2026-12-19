@@ -35,7 +35,7 @@ header span,.cap{font-size:14px;color:var(--muted);font-variant-numeric:tabular-
 .cap{margin-top:12px;text-wrap:pretty}
 summary{cursor:pointer;color:var(--ink)}
 summary::marker{font-size:15px;color:var(--hot)}
-details,.history,#speedBox,#scrapeBox,#spiderBox{border-top:1px solid var(--line);padding-top:20px;margin-top:26px}
+details,.history,#scrapeBox,#spiderBox{border-top:1px solid var(--line);padding-top:20px;margin-top:26px}
 details[open] summary{margin-bottom:20px}
 .then{list-style:none;padding:0;display:grid;gap:12px;color:var(--muted)}
 .then b{display:block;font:normal 18px var(--serif);color:var(--good)}
@@ -57,14 +57,6 @@ button.split{cursor:pointer}
 button.split:hover{background:#231711}
 button.split[aria-pressed=true]{box-shadow:inset 3px 0 #ef7841;background:#2c1910;color:var(--ink)}
 button.split[aria-pressed=true] span:first-child{color:#ffac75}
-.bar{height:10px;background:#ffffff12;overflow:hidden}
-.bar i{display:block;height:100%;background:var(--hot)}
-.answer{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 22px;margin-bottom:14px}
-.answer b{font-size:34px;line-height:1;font-weight:700;letter-spacing:-.04em}
-.answer p{flex:1 1 280px;font-size:15px;color:#eee6df;text-wrap:pretty}
-.dpi{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:14px;font-size:14px;color:var(--muted)}
-.dpi input{width:84px;padding:5px 8px;border:1px solid #ffffff2e;background:#ffffff0a;color:var(--ink);font:inherit}
-.dpi b{color:var(--ink);font-weight:600}
 .scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 th{font-weight:400;text-align:left;color:var(--faint);padding:0 8px 6px 0;white-space:nowrap}
@@ -112,7 +104,6 @@ button:focus-visible{outline:2px solid var(--hot);outline-offset:-2px}
       <span>Hit rate <b id="rate"></b></span><i></i><span>Kills <b id="kills"></b></span>
     </div>
   </div>
-  <section id="speedBox"><header><h2>Mouse sensitivity</h2><span id="speedCount"></span></header><div id="speed"></div><p class="cap" id="speedCap"></p></section>
   <div id="grid" hidden>
     <section id="aimBox" aria-live="polite">
       <div id="aim">
@@ -184,7 +175,6 @@ function look(){
 }
 
 function draw(){
-  drawSpeed()
   const run=data.runs.find(r=>r.id===chosen)
   if(!run){
     $('stats').hidden=$('grid').hidden=true
@@ -371,71 +361,6 @@ function drawEnd(run){
   g+=`<circle cx="${W/2}" cy="${H/2}" r="6" fill="var(--good)"/>`
   $('map').innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="overflow:hidden" role="img" aria-label="You and the skull that got you, from above">${g}</svg>`
   $('mapCap').textContent=(e.unseen>=.8?`The ${e.killer} was out of view for ${e.unseen.toFixed(1)} of the last 2 seconds.`:`The ${e.killer} was in view for ${(2-e.unseen).toFixed(1)} of the last 2 seconds.`)+' You are cream, it is orange, and the light part is what you could see.'
-}
-
-// The sensitivity test. It keeps the speeds to itself until the last round is done.
-function drawSpeed(){
-  const t=data.speed,box=$('speedBox'),grid=$('grid')
-  box.hidden=!data.skullArena
-  if(!data.skullArena)return
-  if(t)grid.before(box);else grid.after(box)
-  const key=JSON.stringify(t)
-  if(box.dataset.shown===key)return
-  box.dataset.shown=key
-  $('speedCount').textContent=t?`${t.done} of ${t.goal} rounds done`:''
-  if(!t){
-    $('speed').innerHTML=''
-    $('speedCap').textContent='Not sure what speed suits your mouse? Click the overlay\'s icon by the clock and pick Skull arena. It changes your look speed every 40 seconds while you play, never tells you what it is, and works out which speed you kill best with. New tests take nine rounds of play, in as many runs as you like.'
-    return
-  }
-  if(!t.best){
-    $('speed').innerHTML=`<div class="bar"><i style="width:${100*t.done/t.goal}%"></i></div>`
-    $('speedCap').textContent='The speeds stay secret until the last round, so you can\'t favor one. Leave the six Squids alone and kill every skull. If one dies, a new one comes in. Dying is fine, just start another run.'
-    return
-  }
-  const f=v=>v.toFixed(3)
-  const sure=t.high<t.low*1.6?`Anything from ${f(t.low)} to ${f(t.high)} should be just as good.`
-    :t.clear?`The best is most likely somewhere from ${f(t.low)} to ${f(t.high)}. More rounds would narrow it down.`
-    :`The best could still be anywhere from ${f(t.low)} to ${f(t.high)}. The rounds came out too close to call. Do more of them, or take the speed that feels best in that range and stick with it.`
-  $('speed').innerHTML=`<div class="answer"><b>${t.clear?f(t.best):'No clear winner'}</b><p>${sure} You started at ${f(t.start)}.</p></div><div id="speedChart"></div><label class="dpi">Mouse DPI <input id="dpi" type="number" min="100" max="32000" step="50" placeholder="800"><span id="turn"></span></label>`
-  $('speedCap').textContent='Each dot is one round you played. Zero is how well you kill at your best speed, going by how fast skulls died and how many daggers hit for the number of skulls around you, plus a bonus for keeping fewer skulls alive. The shaded part is where the best speed most likely is.'
-  drawSpeedChart(t)
-  const dpi=$('dpi'),turn=()=>{
-    const d=+dpi.value,cm=s=>(2*Math.PI/(s*.006)/d*2.54).toFixed(0)
-    try{localStorage.setItem('dpi',dpi.value)}catch{}
-    $('turn').innerHTML=d>=100?(t.clear?`<b>${cm(t.best)} cm</b> of mouse for a full turn. You started at ${cm(t.start)} cm.`:`A full turn took <b>${cm(t.start)} cm</b> of mouse at the speed you started with.`):'Fill this in to see how far the mouse moves for a full turn.'
-  }
-  try{dpi.value=localStorage.getItem('dpi')??''}catch{}
-  dpi.oninput=turn;turn()
-}
-
-function drawSpeedChart(t){
-  const W=740,H=250,left=52,foot=26,f=v=>v.toFixed(3),most=Math.max(...t.curve.map(c=>c[1]))
-  // Scores only say how rounds compare with each other, so they are lined up with the curve here.
-  const at=s=>{const i=t.curve.findIndex(c=>c[0]>=s);if(i<=0)return t.curve.at(i)[1]-most;const a=t.curve[i-1],b=t.curve[i],k=Math.log(s/a[0])/Math.log(b[0]/a[0]);return a[1]+(b[1]-a[1])*k-most}
-  const shift=t.rounds.reduce((a,r)=>a+r[1]-at(r[0]),0)/t.rounds.length
-  const percent=v=>(Math.exp(v)-1)*100,dots=t.rounds.map(r=>[r[0],percent(r[1]-shift)])
-  const lo=Math.min(...dots.map(d=>d[0]),t.low)*.92,hi=Math.max(...dots.map(d=>d[0]),t.high)*1.08
-  const line=t.curve.filter(c=>c[0]>=lo&&c[0]<=hi).map(c=>[c[0],percent(c[1]-most)])
-  const top=Math.max(5,...dots.map(d=>d[1]))+3,low=Math.min(-8,...dots.map(d=>d[1]),...line.map(c=>c[1]))-3
-  const x=s=>left+(W-left-10)*Math.log(s/lo)/Math.log(hi/lo),y=v=>8+(H-foot-8)*(top-v)/(top-low),n=v=>v.toFixed(1)
-  const step=[5,10,20,25,50].find(v=>(top-low)/v<6)??100
-  let g=`<rect x="${n(x(t.low))}" y="8" width="${n(x(t.high)-x(t.low))}" height="${H-foot-8}" rx="4" fill="#ffe2ac1f"/>`
-  for(let v=Math.ceil(low/step)*step;v<top;v+=step)g+=`<line x1="${left}" x2="${W-10}" y1="${n(y(v))}" y2="${n(y(v))}" stroke="${v?'var(--line)':'#ffffff40'}"/><text x="${left-8}" y="${n(y(v)+4)}" text-anchor="end">${v>0?'+':''}${v}%</text>`
-  for(const s of [.04,.05,.07,.1,.14,.2,.3,.4,.6,.8])if(s>lo&&s<hi)g+=`<text x="${n(x(s))}" y="${H-6}" text-anchor="middle">${s}</text>`
-  g+=`<path d="M${line.map(c=>n(x(c[0]))+' '+n(y(c[1]))).join('L')}" fill="none" stroke="var(--good)" stroke-width="2"/>`
-  g+=`<line x1="${n(x(t.best))}" x2="${n(x(t.best))}" y1="8" y2="${H-foot}" stroke="var(--good)" stroke-width="1.5" stroke-dasharray="3 4"/>`
-  g+=dots.map((d,i)=>`<circle cx="${n(x(d[0]))}" cy="${n(y(d[1]))}" r="4.5" fill="var(--hot)" stroke="#131315" stroke-width="2" data-i="${i}"/>`).join('')
-  const box=$('speedChart'),idle='Point at a dot to read it'
-  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="How well you killed in each round against the look speed, with the best speed marked">${g}</svg><div class="dpi" style="margin-top:6px" id="speedRead">${idle}</div>`
-  box.onpointermove=e=>{
-    const r=box.firstChild.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*W,py=(e.clientY-r.top)/r.height*H
-    let near=0,best=1e9;dots.forEach((d,i)=>{const q=Math.hypot(x(d[0])-px,y(d[1])-py);if(q<best){best=q;near=i}})
-    box.querySelectorAll('circle').forEach((c,i)=>c.setAttribute('r',best<40&&i===near?7:4.5))
-    const d=dots[near],off=Math.abs(d[1]).toFixed(0)
-    $('speedRead').textContent=best<40?`Round ${near+1} at ${f(d[0])} went ${off==='0'?'as well as your best speed usually does':off+'% '+(d[1]>0?'better':'worse')+' than your best speed usually does'}`:idle
-  }
-  box.onpointerleave=()=>{box.querySelectorAll('circle').forEach(c=>c.setAttribute('r',4.5));$('speedRead').textContent=idle}
 }
 
 function drawRuns(){

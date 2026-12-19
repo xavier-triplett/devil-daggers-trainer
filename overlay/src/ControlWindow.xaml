@@ -316,38 +316,6 @@
               <TextBlock Style="{StaticResource Note}" Text="Level 3 hand. Three Spider Is every 10 seconds."/>
             </DockPanel>
           </RadioButton>
-          <Button x:Name="QuickAim" AutomationProperties.Name="Quick Aim" Cursor="Hand"
-                  Foreground="{StaticResource Ink}" FocusVisualStyle="{StaticResource Focus}">
-            <Button.Template>
-              <ControlTemplate TargetType="Button">
-                <Border x:Name="Row" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1"
-                        MinHeight="47" Background="Transparent" Padding="15,7,36,7">
-                  <ContentPresenter VerticalAlignment="Center"/>
-                </Border>
-                <ControlTemplate.Triggers>
-                  <Trigger Property="IsMouseOver" Value="True">
-                    <Setter TargetName="Row" Property="Background" Value="#211510"/>
-                  </Trigger>
-                  <Trigger Property="IsPressed" Value="True">
-                    <Setter TargetName="Row" Property="Opacity" Value=".8"/>
-                  </Trigger>
-                </ControlTemplate.Triggers>
-              </ControlTemplate>
-            </Button.Template>
-            <DockPanel>
-              <Path Style="{StaticResource Glyph}" Fill="{StaticResource Ink}"
-                    Data="M4,3 H10 V5 H5 V10 H3 V3 Z M14,3 H21 V10 H19 V5 H14 Z M3,14 H5 V19 H10 V21 H3 Z M19,14 H21 V21 H14 V19 H19 Z M10,10 H14 V14 H10 Z"/>
-              <TextBlock Style="{StaticResource Name}" Text="Quick Aim"/>
-              <TextBlock Style="{StaticResource Note}" Text="60 seconds with your saved sensitivity."/>
-            </DockPanel>
-          </Button>
-          <RadioButton x:Name="SkullArena" Style="{StaticResource Mode}" Tag="sensitivity" AutomationProperties.Name="Find sensitivity">
-            <DockPanel>
-              <Path Style="{StaticResource Glyph}" Data="M11,1 H13 V4 H17 V6 H13 V8 H11 V6 H7 V4 H11 Z M4,7 H6 V11 H8 V13 H6 V17 H4 V13 H1 V11 H4 Z M20,7 H18 V11 H16 V13 H18 V17 H20 V13 H23 V11 H20 Z M11,23 H13 V20 H17 V18 H13 V16 H11 V18 H7 V20 H11 Z M10,10 H14 V14 H10 Z"/>
-              <TextBlock Style="{StaticResource Name}" Text="Skull arena"/>
-              <TextBlock Style="{StaticResource Note}" x:Name="TestNote"/>
-            </DockPanel>
-          </RadioButton>
           <RadioButton Style="{StaticResource Mode}" Tag="late" AutomationProperties.Name="Late start">
             <DockPanel>
               <Path Style="{StaticResource Glyph}" Data="M4,2 H20 V4 H18 V8 H16 V10 H14 V14 H16 V16 H18 V20 H20 V22 H4 V20 H6 V16 H8 V14 H10 V10 H8 V8 H6 V4 H4 Z M8,4 V7 H16 V4 Z M12,14 L8,18 V20 H16 V18 Z"/>
@@ -412,15 +380,6 @@
             <RadioButton x:Name="BestRun" Style="{StaticResource Chip}" GroupName="Deaths"/>
           </StackPanel>
           <TextBlock x:Name="DeathText" Style="{StaticResource Note}" Margin="0,10,0,0"/>
-        </StackPanel>
-
-        <StackPanel x:Name="TestPart" Margin="0,14,0,0">
-          <TextBlock x:Name="TestTitle" FontWeight="SemiBold"/>
-          <TextBlock x:Name="TestText" Style="{StaticResource Note}"/>
-          <StackPanel x:Name="TestButtons" Orientation="Horizontal" Margin="0,10,0,0">
-            <Button x:Name="UseBest" Style="{StaticResource Main}"/>
-            <Button x:Name="StartOver" Style="{StaticResource Plain}"/>
-          </StackPanel>
         </StackPanel>
 
         <CheckBox x:Name="AgainstBest" Style="{StaticResource Switch}" AutomationProperties.Name="Compare with my best run">
