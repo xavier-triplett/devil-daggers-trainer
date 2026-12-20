@@ -37,7 +37,7 @@ for(const prior of [null,previous,{timer:sample(previous,326.3,424).timer,time:4
     assert.equal(sample(prior,down,Math.max(down,rapid)).kind,'Too late')
   }
 }
-// The bar: a release lands inside the green zone exactly when the game fires a
+// The bar: a release lands inside the gold zone exactly when the game fires a
 // shotgun, for openers, follow-ups and retries, at any tick phase.
 let barChecks=0
 for(const prior of [null,previous,{timer:sample(previous,326.3,424).timer,time:424},{timer:0,time:500}]) {
@@ -56,7 +56,7 @@ for(const prior of [null,previous,{timer:sample(previous,326.3,424).timer,time:4
     }
   }
 }
-// Green sits in two places: the opening click and normal follow-ups.
+// Gold sits in two places: the opening click and normal follow-ups.
 const close=(x,y)=>x.forEach((v,i)=>assert(Math.abs(v-y[i])<1e-9,x+' vs '+y))
 close(band(holdWindow(null,0).w),[0,10*tickMs/barMs])
 close(band(holdWindow(previous,50).w),[0.5,0.75])
