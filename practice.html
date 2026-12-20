@@ -633,7 +633,8 @@ const counts=e=>blind?!e.target.closest('button,.controls'):pad.contains(e.targe
 document.onpointerdown=e=>{
  if(sounds)wake()
  if(e.button!==0||input!==null||!counts(e))return
- try{(blind?document.body:pad).setPointerCapture(e.pointerId)}catch{}
+ // Never take pointer capture. The browser already follows a held button or finger
+ // to its release, and explicit capture can keep the desktop cursor held by the page.
  press(e.timeStamp,e.pointerId)
 }
 document.onpointerup=e=>release(e.timeStamp,e.pointerId)
