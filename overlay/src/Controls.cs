@@ -86,9 +86,26 @@ public sealed class Controls
         }
     }
 
+    /// <summary>
+    /// Whether a late start gives you what the record runs have, and not the hand without farming.
+    /// </summary>
+    public Boolean OnRecordPace => StartHoming < 0;
+
+    /// <summary>
+    /// Whether there is homing to choose, which the first two hands don't have.
+    /// </summary>
+    public Boolean HasHomingChoice
+    {
+        get
+        {
+            _game ??= Arenas.FromGame(_settings);
+            return _game == null || LateStart.GearWithoutFarming(_game, StartAt, homing: 0).Hand > 2;
+        }
+    }
+
     private Gear GearFor(Byte[] game)
     {
-        return LateStart.GearWithoutFarming(game, StartAt, StartHoming < 0 ? LateStart.RecordHoming(StartAt) : StartHoming);
+        return OnRecordPace ? LateStart.RecordGear(StartAt) : LateStart.GearWithoutFarming(game, StartAt, StartHoming);
     }
 
     /// <summary>

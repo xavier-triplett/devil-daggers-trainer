@@ -365,8 +365,11 @@
               <TextBox x:Name="OwnSecond" Style="{StaticResource Box}" Tag="Up to 1000" MaxLength="4" AutomationProperties.Name="Your own second to start at, up to 1000"/>
             </DockPanel>
             <StackPanel x:Name="HomingChoice">
-              <TextBlock Text="Homing to start with" FontWeight="SemiBold" Margin="0,14,0,8"/>
+              <TextBlock x:Name="HomingTitle" FontWeight="SemiBold" Margin="0,14,0,8"/>
               <DockPanel>
+                <StackPanel DockPanel.Dock="Left">
+                  <RadioButton x:Name="NoFarming" Style="{StaticResource Chip}" Tag="100" Content="No farming"/>
+                </StackPanel>
                 <StackPanel x:Name="Homings" Orientation="Horizontal" DockPanel.Dock="Left">
                   <RadioButton Style="{StaticResource Chip}" GroupName="Homings" Tag="0" Content="0"/>
                   <RadioButton Style="{StaticResource Chip}" GroupName="Homings" Tag="50" Content="50"/>
@@ -380,7 +383,7 @@
             <CheckBox x:Name="Leviathan" Style="{StaticResource Switch}" Margin="0,14,0,0" AutomationProperties.Name="Leviathan still alive">
               <TextBlock Text="Leviathan still alive" FontWeight="SemiBold"/>
             </CheckBox>
-            <TextBlock x:Name="LateText" Style="{StaticResource Note}" Margin="0,10,0,0" Text="You get the hand you would have by then without farming or missing a gem. Whatever came in during the 15 seconds before comes back too."/>
+            <TextBlock x:Name="LateText" Style="{StaticResource Note}" Margin="0,10,0,0" Text="You get the hand you would have by then without farming or missing a gem. Record pace gives you the hand and homing of the record runs instead. Whatever came in during the 15 seconds before comes back too."/>
           </StackPanel>
 
           <StackPanel x:Name="DeathPart" Margin="0,14,0,0">

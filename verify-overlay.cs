@@ -90,6 +90,28 @@ static class VerifyOverlay
                 settings.GigapedeHand = 7 - hand;
                 if (Arenas.IsLatest(settings, hash)) throw new Exception("A changed Gigapede hand didn't ask for a restart.");
             }
+            // Record pace decides the hand too, and picking a number goes back to the hand without farming.
+            byte[]? own = Arenas.FromGame(new Settings());
+            if (own != null)
+            {
+                Directory.CreateDirectory(Path.Combine(game.FullName, "dd"));
+                File.WriteAllBytes(Path.Combine(game.FullName, "dd", "survival"), own);
+                Controls controls = new(settings, new Runs(), new Tracker(), new HomingTracker());
+                foreach (int second in new[] { 0, 5, 60, 100, 130, 159, 200, 259, 400, 1000 })
+                {
+                    settings.StartAt = second;
+                    settings.StartHoming = -1;
+                    Gear? record = controls.LateGear;
+                    settings.StartHoming = 50;
+                    Gear? plain = controls.LateGear;
+                    if (record == null || plain == null || record != LateStart.RecordGear(second) || plain != LateStart.GearWithoutFarming(own, second, 50)
+                        || record.Hand < plain.Hand || (record.Hand == 3 && record.Gems > 149))
+                        throw new Exception($"Wrong late start at {second}, {record} and {plain}.");
+                    Console.WriteLine($"Late start at {second}, record {record}, no farming {plain}");
+                }
+                File.Delete(Path.Combine(game.FullName, "dd", "survival"));
+                Directory.Delete(Path.Combine(game.FullName, "dd"));
+            }
             foreach (string asset in new[] { "pit.ttf", "sprites.png", "skulls.png" })
                 if (!File.Exists(Path.Combine(AppContext.BaseDirectory, "art", asset)))
                     throw new Exception($"Missing coach asset {asset}.");

@@ -215,20 +215,43 @@ public static class LateStart
     }
 
     /// <summary>
-    /// How much homing the record runs have at a second. The latest seconds too few of them reach use the last known number.
+    /// What the record runs hold at a second. The latest seconds too few of them reach use the last known one.
     /// </summary>
     /// <param name="second">The second of the run.</param>
-    /// <returns>The middle of the record runs.</returns>
-    public static Int32 RecordHoming(Int32 second)
+    /// <returns>The hand in the middle of the record runs, with the middle of what the runs with that hand hold.</returns>
+    public static Gear RecordGear(Int32 second)
     {
         for (Int32 at = second; at > 0; at--)
         {
-            if (Records.Range(at, run => run[Count.Homing, at]) is var (_, middle, _))
+            if (Records.Range(at, run => HandAt(run, at)) is not var (_, middle, _))
             {
-                return (Int32)middle;
+                continue;
             }
+            Int32 hand = (Int32)middle;
+            Int32[] held = [.. Records.All.Where(run => run.Seconds >= at && HandAt(run, at) == hand).Select(run => HeldAt(run, at, hand)).Order()];
+            return new Gear(hand, held[held.Length / 2]);
         }
-        return 0;
+        return new Gear(Hand: 1, Gems: 0);
+    }
+
+    private static Int32 HandAt(Timeline run, Int32 second)
+    {
+        // Level 4 stays once you have it, however much homing you spend after.
+        if (run.Reached(Count.Homing, CST_LEVEL_4 - CST_LEVEL_3) <= second)
+        {
+            return 4;
+        }
+        return run[Count.Gems, second] switch { < CST_LEVEL_2 => 1, < CST_LEVEL_3 => 2, _ => 3 };
+    }
+
+    private static Int32 HeldAt(Timeline run, Int32 second, Int32 hand)
+    {
+        return hand switch
+        {
+            1 => run[Count.Gems, second],
+            2 => run[Count.Gems, second] - CST_LEVEL_2,
+            _ => run[Count.Homing, second],
+        };
     }
 
     /// <summary>

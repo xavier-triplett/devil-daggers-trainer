@@ -66,6 +66,13 @@ public partial class ControlWindow : Window
         };
         Connect(Seconds, OwnSecond, StartAtSecond);
         Connect(Homings, OwnHoming, StartWithHoming);
+        NoFarming.Click += (_, _) =>
+        {
+            if (_controls.OnRecordPace)
+            {
+                StartWithHoming((String)NoFarming.Tag);
+            }
+        };
         Leviathan.Click += (_, _) => ShowUnlessFine(_controls.ChangeLateStart(_controls.StartAt, _controls.StartHoming, Leviathan.IsChecked == true));
         Level3.Click += (_, _) => ShowUnlessFine(_controls.ChangeGigapedeHand(3));
         Level4.Click += (_, _) => ShowUnlessFine(_controls.ChangeGigapedeHand(4));
@@ -311,9 +318,19 @@ public partial class ControlWindow : Window
     {
         Mark(Seconds, OwnSecond, _controls.StartAt, force);
         Mark(Homings, OwnHoming, _controls.StartHoming, force);
-        RecordPace.Content = $"Record pace, {LateStart.RecordHoming(_controls.StartAt)}";
-        // The first two hands have no homing to choose.
-        HomingChoice.Visibility = _controls.LateGear is { Hand: <= 2 } ? Visibility.Collapsed : Visibility.Visible;
+        Gear record = LateStart.RecordGear(_controls.StartAt);
+        // The first two hands have no homing to choose, so there it is only the record runs or not.
+        Boolean homing = _controls.HasHomingChoice;
+        // Next to the homing numbers there is only room for its own number.
+        RecordPace.Content = homing ? $"Record pace, {record.Gems}" : $"Record pace, level {record.Hand} with {record.Gems}";
+        HomingTitle.Text = homing ? "Homing to start with" : "Hand to start with";
+        NoFarming.IsChecked = !_controls.OnRecordPace;
+        NoFarming.Visibility = homing ? Visibility.Collapsed : Visibility.Visible;
+        OwnHoming.Visibility = homing ? Visibility.Visible : Visibility.Collapsed;
+        foreach (RadioButton chip in Homings.Children.OfType<RadioButton>().Where(chip => chip != RecordPace))
+        {
+            chip.Visibility = OwnHoming.Visibility;
+        }
         Leviathan.IsChecked = _controls.LeviathanUp;
         // Before that it comes in by itself.
         Leviathan.Visibility = _controls.StartAt >= LateStart.CST_LEVIATHAN_AT ? Visibility.Visible : Visibility.Collapsed;
