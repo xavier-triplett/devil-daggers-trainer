@@ -76,6 +76,20 @@ static class VerifyOverlay
                 if ((blind.Visibility == Visibility.Visible) != (name is "shotgun" or "homing"))
                     throw new Exception($"Unexpected blind mode control for {name}.");
             }
+            foreach (int hand in new[] { 3, 4 })
+            {
+                settings.GigapedeHand = hand;
+                if (!Arenas.Use(settings, Arenas.Gigapedes)) throw new Exception("Couldn't install the Gigapedes.");
+                window.Update();
+                byte[] installed = File.ReadAllBytes(slot);
+                string hash = Convert.ToHexStringLower(System.Security.Cryptography.MD5.HashData(installed));
+                Gear expected = new(hand, hand == 3 ? 100 : 1000);
+                if (LateStart.GearOf(installed) != expected || title.Text != "GIGAPEDE SCRAPES" || !Arenas.IsLatest(settings, hash)
+                    || ((RadioButton)window.FindName($"Level{hand}")).IsChecked != true)
+                    throw new Exception($"Wrong Gigapede scrapes for level {hand}.");
+                settings.GigapedeHand = 7 - hand;
+                if (Arenas.IsLatest(settings, hash)) throw new Exception("A changed Gigapede hand didn't ask for a restart.");
+            }
             foreach (string asset in new[] { "pit.ttf", "sprites.png", "skulls.png" })
                 if (!File.Exists(Path.Combine(AppContext.BaseDirectory, "art", asset)))
                     throw new Exception($"Missing coach asset {asset}.");

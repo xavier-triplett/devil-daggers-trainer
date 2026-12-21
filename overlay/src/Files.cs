@@ -23,6 +23,7 @@ public sealed class Settings
     public int StartAt { get; set; } = 400;            // the late start
     public int StartHoming { get; set; } = 100;        // below 0 for as much as the record runs have
     public bool LeviathanUp { get; set; } = true;
+    public Int32 GigapedeHand { get; set; } = 4;       // level 3 or 4 for the Gigapede scrapes
     public bool BestDeath { get; set; }                // replays your best run's death, not your last run's
     public Boolean AgainstBest { get; set; } = true;   // gems and homing against your best run, by the game's gem counter
     public List<MadeArena> Made { get; set; } = [];    // the latest arenas made here, so they are known again next time
@@ -60,14 +61,22 @@ public sealed record MadeArena(string Hash, string Name, double Goal);
 // while the game is open. Without that file the game plays its normal arena.
 public static class Arenas
 {
-    public static readonly (string File, string Name)[] All = [("shotgun", "Shotgun practice, no enemies"), ("homing", "Homing release gauge, level 4"), ("gigapedes", "Gigapede scrapes, level 4")];
-    public const string Late = "late", Death = "death";
+    public static readonly (string File, string Name)[] All = [("shotgun", "Shotgun practice, no enemies"), ("homing", "Homing release gauge, level 4"), ("gigapedes", "Gigapede scrapes")];
+    public const string Late = "late", Death = "death", Gigapedes = "gigapedes";
     private const string Normal = "569fea";
     private const int MadeToKeep = 50;
     private static readonly ConcurrentDictionary<string, MadeArena> Made = [];
     private static readonly string Folder = Path.Combine(AppContext.BaseDirectory, "arenas");
     private static readonly Dictionary<string, string> Known = All.Where(a => File.Exists(Path.Combine(Folder, a.File)))
-        .ToDictionary(a => Hash(File.ReadAllBytes(Path.Combine(Folder, a.File))), a => a.File);
+        .SelectMany(a => a.File == Gigapedes ? new[] { (Arena: GigapedesWith(3), a.File), (Arena: GigapedesWith(4), a.File) } : [(Arena: File.ReadAllBytes(Path.Combine(Folder, a.File)), a.File)])
+        .ToDictionary(a => Hash(a.Arena), a => a.File);
+
+    // The file has the level 4 hand. Level 3 gets 100 homing, because at 150 the game makes it level 4.
+    private static byte[] GigapedesWith(Int32 hand)
+    {
+        byte[] arena = File.ReadAllBytes(Path.Combine(Folder, Gigapedes));
+        return hand == 3 ? LateStart.WithGear(arena, new Gear(hand, Gems: 100)) : arena;
+    }
 
     private static string Hash(byte[] arena) => Convert.ToHexStringLower(MD5.HashData(arena));
 
@@ -86,8 +95,14 @@ public static class Arenas
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
     }
 
-    // Whether the run in play started in exactly what is installed. A late start can change and keep its name.
-    public static bool IsLatest(Settings settings, string? hash) => hash == null || settings.Made.LastOrDefault(m => m.Name == NameOfHash(hash)) is not { } made || made.Hash == hash;
+    // Whether the run in play started in exactly what is installed. A late start or the Gigapedes can change and keep their name.
+    public static bool IsLatest(Settings settings, string? hash)
+    {
+        if (hash == null) return true;
+        string name = NameOfHash(hash);
+        if (name == Gigapedes) return hash == Hash(GigapedesWith(settings.GigapedeHand));
+        return settings.Made.LastOrDefault(m => m.Name == name) is not { } made || made.Hash == hash;
+    }
 
     private static string Slot(Settings settings) => Path.Combine(settings.GameFolder, "mods", "survival");
 
@@ -109,7 +124,12 @@ public static class Arenas
     }
 
     public static bool Use(Settings settings, string arena) =>
-        Install(settings, arena == "normal" ? null : slot => File.Copy(Path.Combine(Folder, arena), slot, true));
+        Install(settings, arena switch
+        {
+            "normal" => null,
+            Gigapedes => slot => File.WriteAllBytes(slot, GigapedesWith(settings.GigapedeHand)),
+            _ => slot => File.Copy(Path.Combine(Folder, arena), slot, true),
+        });
 
     // Nothing to put there means the game goes back to its own arena.
     private static bool Install(Settings settings, Action<string>? put)

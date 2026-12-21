@@ -23,8 +23,8 @@ Pick **Normal game** to go back to the regular game. Closing the window keeps th
 | :-- | :-- |
 | Shotgun practice | Shotgun release timing with a bar that shows when to let go |
 | Homing release | Letting out an exact number of homing daggers |
-| Gigapede scrapes | A new Gigapede every 15 seconds |
-| Late start | Starting the normal game at a later second with homing already in hand |
+| Gigapede scrapes | A new Gigapede every 15 seconds, with a level 3 or 4 hand |
+| Late start | Starting the normal game at a later second with the hand you'd have by then without farming |
 | Replay my death | The 30 seconds before your last or best death |
 
 In the normal game, **Compare with my best run** shows how many gems and homing you're ahead or behind next to the game's gem counter. It needs one normal run, or a look at your own replay on the leaderboard.

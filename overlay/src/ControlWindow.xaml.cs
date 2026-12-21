@@ -67,6 +67,8 @@ public partial class ControlWindow : Window
         Connect(Seconds, OwnSecond, StartAtSecond);
         Connect(Homings, OwnHoming, StartWithHoming);
         Leviathan.Click += (_, _) => ShowUnlessFine(_controls.ChangeLateStart(_controls.StartAt, _controls.StartHoming, Leviathan.IsChecked == true));
+        Level3.Click += (_, _) => ShowUnlessFine(_controls.ChangeGigapedeHand(3));
+        Level4.Click += (_, _) => ShowUnlessFine(_controls.ChangeGigapedeHand(4));
         LastRun.Click += (_, _) => ShowUnlessFine(_controls.ChangeDeath(best: false));
         BestRun.Click += (_, _) => ShowUnlessFine(_controls.ChangeDeath(best: true));
         AgainstBest.Click += (_, _) => _controls.AgainstBest = AgainstBest.IsChecked == true;
@@ -233,7 +235,10 @@ public partial class ControlWindow : Window
         ModeTitle.Text = selected?.Content as String ?? "CUSTOM ARENA";
         ModeNote.Text = arena switch
         {
-            Arenas.Late => $"Start at {_controls.StartAt} seconds with {_controls.HomingGiven} homing.",
+            Arenas.Late => _controls.LateGear is { } gear
+                ? $"Start at {_controls.StartAt} seconds with {Holding(gear)}."
+                : $"Start at {_controls.StartAt} seconds.",
+            Arenas.Gigapedes => $"Level {_controls.GigapedeHand} hand. A new Gigapede every 15 seconds.",
             Arenas.Death => _controls.Death is { } death
                 ? $"Replay the last {LateStart.CST_LEAD_IN} seconds before death at {death.At:0} s."
                 : "Play the normal game for a minute first.",
@@ -253,6 +258,9 @@ public partial class ControlWindow : Window
         ShowAgainstBest(installed: arena == "normal");
         HomingPart.Visibility = arena == "homing" ? Visibility.Visible : Visibility.Collapsed;
         ShowNumbers(force: false);
+        GigapedePart.Visibility = arena == Arenas.Gigapedes ? Visibility.Visible : Visibility.Collapsed;
+        Level3.IsChecked = _controls.GigapedeHand == 3;
+        Level4.IsChecked = _controls.GigapedeHand == 4;
         LatePart.Visibility = arena == Arenas.Late ? Visibility.Visible : Visibility.Collapsed;
         ShowLateStart(force: false);
         ShowDeath(installed: arena == Arenas.Death);
@@ -304,6 +312,8 @@ public partial class ControlWindow : Window
         Mark(Seconds, OwnSecond, _controls.StartAt, force);
         Mark(Homings, OwnHoming, _controls.StartHoming, force);
         RecordPace.Content = $"Record pace, {LateStart.RecordHoming(_controls.StartAt)}";
+        // The first two hands have no homing to choose.
+        HomingChoice.Visibility = _controls.LateGear is { Hand: <= 2 } ? Visibility.Collapsed : Visibility.Visible;
         Leviathan.IsChecked = _controls.LeviathanUp;
         // Before that it comes in by itself.
         Leviathan.Visibility = _controls.StartAt >= LateStart.CST_LEVIATHAN_AT ? Visibility.Visible : Visibility.Collapsed;
@@ -331,6 +341,11 @@ public partial class ControlWindow : Window
         }
     }
 
+    private static String Holding(Gear gear)
+    {
+        return $"a level {gear.Hand} hand and {gear.Gems} {(gear.Hand > 2 ? "homing" : "gems")}";
+    }
+
     /// <summary>
     /// Shows the deaths you can go back to.
     /// </summary>
@@ -349,8 +364,7 @@ public partial class ControlWindow : Window
         BestRun.Visibility = _controls.BestRunDeath == null ? Visibility.Collapsed : Visibility.Visible;
         BestRun.Content = $"Best run, {_controls.BestRunDeath?.At:0}";
         BestRun.IsChecked = _controls.BestDeath;
-        String gems = death.Gear.Hand > 2 ? "homing" : "gems";
-        DeathText.Text = $"Starts at {death.From} with a level {death.Gear.Hand} hand and {death.Gear.Gems} {gems}. The bigger enemies that were still up come back at full health. Skulls don't come back, and things can show up in other places.";
+        DeathText.Text = $"Starts at {death.From} with {Holding(death.Gear)}. The bigger enemies that were still up come back at full health. Skulls don't come back, and things can show up in other places.";
     }
 
     /// <summary>

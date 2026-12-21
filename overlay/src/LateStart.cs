@@ -40,6 +40,8 @@ public static class LateStart
     // Leaves a moment to look around before the ones that were already there come in.
     private const Double CST_BREATH = 1;
     private const Double CST_SLACK = .05;
+    // The gems it takes to get each hand, all counted from the start of the run.
+    private const Int32 CST_LEVEL_2 = 10, CST_LEVEL_3 = 70, CST_LEVEL_4 = 220;
 
     /// <summary>
     /// Lists when every enemy comes in, with the loop at the end written out.
@@ -163,7 +165,53 @@ public static class LateStart
     /// <returns>The enemies to put back.</returns>
     public static List<Arrival> StillUp(Byte[] game, Int32 from, Boolean leviathan)
     {
-        return [.. Schedule(game).Where(enemy => enemy.At <= from + CST_SLACK && (enemy.Enemy == CST_LEVIATHAN ? leviathan : enemy.At > from - CST_STILL_UP))];
+        return [.. Schedule(game).Where(enemy => enemy.At <= from + CST_SLACK && IsStillUp(enemy, from, leviathan))];
+    }
+
+    private static Boolean IsStillUp(Arrival enemy, Int32 from, Boolean leviathan)
+    {
+        return enemy.Enemy == CST_LEVIATHAN ? leviathan : enemy.At > from - CST_STILL_UP;
+    }
+
+    /// <summary>
+    /// Works out the hand you would have at a late start without farming and without missing a gem.
+    /// The enemies that are put back still hold theirs, so those don't count yet.
+    /// </summary>
+    /// <param name="game">The game's own arena.</param>
+    /// <param name="from">The second to begin at.</param>
+    /// <param name="homing">The homing to hold once the hand is far enough along to have any.</param>
+    /// <returns>Your gear.</returns>
+    public static Gear GearWithoutFarming(Byte[] game, Int32 from, Int32 homing)
+    {
+        // The Leviathan has no gems, so it doesn't matter here whether it is still alive.
+        Int32 gems = Schedule(game).Where(enemy => enemy.At <= from + CST_SLACK && !IsStillUp(enemy, from, leviathan: false)).Sum(enemy => GemsWithoutFarming(enemy.Enemy));
+        return gems switch
+        {
+            < CST_LEVEL_2 => new Gear(Hand: 1, gems),
+            < CST_LEVEL_3 => new Gear(Hand: 2, gems - CST_LEVEL_2),
+            // With more homing than this it would be a level 4 hand.
+            < CST_LEVEL_4 => new Gear(Hand: 3, Math.Min(homing, CST_LEVEL_4 - CST_LEVEL_3 - 1)),
+            _ => new Gear(Hand: 4, homing),
+        };
+    }
+
+    /// <summary>
+    /// The gems an enemy is good for when it dies right away. A Squid I or II still gets one skull with a gem out.
+    /// </summary>
+    /// <param name="enemy">Its number in the arena file.</param>
+    /// <returns>The gems.</returns>
+    private static Int32 GemsWithoutFarming(Int32 enemy)
+    {
+        return enemy switch
+        {
+            0 => 2,                 // Squid I
+            1 => 3,                 // Squid II
+            2 => 25,                // Centipede
+            3 or 8 => 1,            // Spider I and II
+            CST_GIGAPEDE => 50,
+            6 => 3,                 // Squid III
+            _ => 0,
+        };
     }
 
     /// <summary>
@@ -196,6 +244,21 @@ public static class LateStart
         }
         ReadOnlySpan<Byte> gear = arena[^CST_GEAR_SIZE..];
         return new Gear(gear[0], BitConverter.ToInt32(gear[1..]));
+    }
+
+    /// <summary>
+    /// Changes what an arena gives you at the start.
+    /// </summary>
+    /// <param name="arena">An arena file that says what it gives you.</param>
+    /// <param name="gear">What to give instead.</param>
+    /// <returns>The changed arena file.</returns>
+    public static Byte[] WithGear(Byte[] arena, Gear gear)
+    {
+        Byte[] changed = [.. arena];
+        Span<Byte> at = changed.AsSpan(changed.Length - CST_GEAR_SIZE);
+        at[0] = (Byte)gear.Hand;
+        BitConverter.TryWriteBytes(at[1..], gear.Gems);
+        return changed;
     }
 
     /// <summary>

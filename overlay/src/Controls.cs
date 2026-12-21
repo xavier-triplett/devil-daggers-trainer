@@ -24,6 +24,7 @@ public sealed class Controls
     private readonly Runs _runs;
     private readonly Tracker _tracker;
     private readonly HomingTracker _homing;
+    private Byte[]? _game;   // the game's own arena, once it has been read
 
     public Func<Game?> Game = () => null;
     public Action<String>? Log;
@@ -74,9 +75,21 @@ public sealed class Controls
     public Boolean LeviathanUp => _settings.LeviathanUp;
 
     /// <summary>
-    /// The homing a late start gives you, with the record pace looked up.
+    /// What a late start gives you, or null when the game's own arena can't be read.
     /// </summary>
-    public Int32 HomingGiven => StartHoming < 0 ? LateStart.RecordHoming(StartAt) : StartHoming;
+    public Gear? LateGear
+    {
+        get
+        {
+            _game ??= Arenas.FromGame(_settings);
+            return _game == null ? null : GearFor(_game);
+        }
+    }
+
+    private Gear GearFor(Byte[] game)
+    {
+        return LateStart.GearWithoutFarming(game, StartAt, StartHoming < 0 ? LateStart.RecordHoming(StartAt) : StartHoming);
+    }
 
     /// <summary>
     /// Whether to go back to your best run's death. Without one to choose from it is whichever there is.
@@ -204,7 +217,7 @@ public sealed class Controls
         Byte[] made;
         if (death == null)
         {
-            made = LateStart.Build(game, StartAt, new Gear(Hand: 4, HomingGiven), LateStart.StillUp(game, StartAt, LeviathanUp));
+            made = LateStart.Build(game, StartAt, GearFor(game), LateStart.StillUp(game, StartAt, LeviathanUp));
         }
         else
         {
@@ -235,6 +248,23 @@ public sealed class Controls
         _settings.LeviathanUp = leviathan;
         Save();
         return MakeAgain(Arenas.Late);
+    }
+
+    /// <summary>
+    /// The hand for the Gigapede scrapes, level 3 or 4.
+    /// </summary>
+    public Int32 GigapedeHand => _settings.GigapedeHand == 3 ? 3 : 4;
+
+    /// <summary>
+    /// Changes the hand for the Gigapede scrapes, and installs them again when they are the ones in use.
+    /// </summary>
+    /// <param name="hand">Level 3 or 4.</param>
+    /// <returns>How it went.</returns>
+    public Outcome ChangeGigapedeHand(Int32 hand)
+    {
+        _settings.GigapedeHand = hand;
+        Save();
+        return MakeAgain(Arenas.Gigapedes);
     }
 
     /// <summary>

@@ -297,8 +297,7 @@
                          AutomationProperties.HelpText="Level 4, no enemies. Match the requested count.">
               <RadioButton.Background><ImageBrush ImageSource="{StaticResource homing}"/></RadioButton.Background>
             </RadioButton>
-            <RadioButton Style="{StaticResource Mode}" Tag="gigapedes" Content="GIGAPEDE SCRAPES" AutomationProperties.Name="Gigapede scrapes"
-                         AutomationProperties.HelpText="Level 4 hand. A new Gigapede every 15 seconds.">
+            <RadioButton Style="{StaticResource Mode}" Tag="gigapedes" Content="GIGAPEDE SCRAPES" AutomationProperties.Name="Gigapede scrapes">
               <RadioButton.Background><ImageBrush ImageSource="{StaticResource gigapedes}"/></RadioButton.Background>
             </RadioButton>
             <RadioButton Style="{StaticResource Mode}" x:Name="LateMode" Tag="late" Content="LATE START" AutomationProperties.Name="Late start">
@@ -344,6 +343,15 @@
             </DockPanel>
           </StackPanel>
 
+          <StackPanel x:Name="GigapedePart" Margin="0,14,0,0">
+            <TextBlock Text="Hand to start with" FontWeight="SemiBold" Margin="0,0,0,8"/>
+            <StackPanel Orientation="Horizontal">
+              <RadioButton x:Name="Level3" Style="{StaticResource Chip}" GroupName="GigapedeHands" Content="Level 3"/>
+              <RadioButton x:Name="Level4" Style="{StaticResource Chip}" GroupName="GigapedeHands" Content="Level 4"/>
+            </StackPanel>
+            <TextBlock Style="{StaticResource Note}" Margin="0,10,0,0" Text="Level 3 starts with 100 homing and turns into level 4 at 150, like in a normal run. Level 4 starts with 1000."/>
+          </StackPanel>
+
           <StackPanel x:Name="LatePart" Margin="0,14,0,0">
             <TextBlock Text="Start at this second" FontWeight="SemiBold" Margin="0,0,0,8"/>
             <DockPanel>
@@ -356,21 +364,23 @@
               </StackPanel>
               <TextBox x:Name="OwnSecond" Style="{StaticResource Box}" Tag="Up to 1000" MaxLength="4" AutomationProperties.Name="Your own second to start at, up to 1000"/>
             </DockPanel>
-            <TextBlock Text="Homing to start with" FontWeight="SemiBold" Margin="0,14,0,8"/>
-            <DockPanel>
-              <StackPanel x:Name="Homings" Orientation="Horizontal" DockPanel.Dock="Left">
-                <RadioButton Style="{StaticResource Chip}" GroupName="Homings" Tag="0" Content="0"/>
-                <RadioButton Style="{StaticResource Chip}" GroupName="Homings" Tag="50" Content="50"/>
-                <RadioButton Style="{StaticResource Chip}" GroupName="Homings" Tag="100" Content="100"/>
-                <RadioButton Style="{StaticResource Chip}" GroupName="Homings" Tag="200" Content="200"/>
-                <RadioButton x:Name="RecordPace" Style="{StaticResource Chip}" GroupName="Homings" Tag="-1"/>
-              </StackPanel>
-              <TextBox x:Name="OwnHoming" Style="{StaticResource Box}" Tag="Your own" MaxLength="4" AutomationProperties.Name="Your own homing to start with"/>
-            </DockPanel>
+            <StackPanel x:Name="HomingChoice">
+              <TextBlock Text="Homing to start with" FontWeight="SemiBold" Margin="0,14,0,8"/>
+              <DockPanel>
+                <StackPanel x:Name="Homings" Orientation="Horizontal" DockPanel.Dock="Left">
+                  <RadioButton Style="{StaticResource Chip}" GroupName="Homings" Tag="0" Content="0"/>
+                  <RadioButton Style="{StaticResource Chip}" GroupName="Homings" Tag="50" Content="50"/>
+                  <RadioButton Style="{StaticResource Chip}" GroupName="Homings" Tag="100" Content="100"/>
+                  <RadioButton Style="{StaticResource Chip}" GroupName="Homings" Tag="200" Content="200"/>
+                  <RadioButton x:Name="RecordPace" Style="{StaticResource Chip}" GroupName="Homings" Tag="-1"/>
+                </StackPanel>
+                <TextBox x:Name="OwnHoming" Style="{StaticResource Box}" Tag="Your own" MaxLength="4" AutomationProperties.Name="Your own homing to start with"/>
+              </DockPanel>
+            </StackPanel>
             <CheckBox x:Name="Leviathan" Style="{StaticResource Switch}" Margin="0,14,0,0" AutomationProperties.Name="Leviathan still alive">
               <TextBlock Text="Leviathan still alive" FontWeight="SemiBold"/>
             </CheckBox>
-            <TextBlock x:Name="LateText" Style="{StaticResource Note}" Margin="0,10,0,0" Text="You start with a level 4 hand. Whatever came in during the 15 seconds before comes back too."/>
+            <TextBlock x:Name="LateText" Style="{StaticResource Note}" Margin="0,10,0,0" Text="You get the hand you would have by then without farming or missing a gem. Whatever came in during the 15 seconds before comes back too."/>
           </StackPanel>
 
           <StackPanel x:Name="DeathPart" Margin="0,14,0,0">
