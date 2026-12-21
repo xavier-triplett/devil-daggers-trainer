@@ -28,6 +28,7 @@ public sealed class Pace
 
     private readonly Int32[] _gems, _homing;
     private readonly Int32 _gemsBeforeHoming;
+    private readonly Gear[] _gear;
 
     /// <summary>
     /// The run it comes from.
@@ -39,12 +40,13 @@ public sealed class Pace
     /// </summary>
     public Int32 Ticks => _gems.Length - 1;
 
-    private Pace(String key, Int32[] gems, Int32[] homing, Int32 gemsBeforeHoming)
+    private Pace(String key, Int32[] gems, Int32[] homing, Int32 gemsBeforeHoming, Gear[] gear)
     {
         Key = key;
         _gems = gems;
         _homing = homing;
         _gemsBeforeHoming = gemsBeforeHoming;
+        _gear = gear;
     }
 
     /// <summary>
@@ -75,7 +77,17 @@ public sealed class Pace
             }
             homing[t] = Math.Max(0, gems[t] - gemsBeforeHoming - spent[t]);
         }
-        return new Pace(run.Key, gems, homing, gemsBeforeHoming);
+        return new Pace(run.Key, gems, homing, gemsBeforeHoming, LateStart.GearOver(run));
+    }
+
+    /// <summary>
+    /// What this run held at a second. After its end that is what it held last.
+    /// </summary>
+    /// <param name="second">The second of the run.</param>
+    /// <returns>Its hand, with the gems or homing.</returns>
+    public Gear GearAt(Int32 second)
+    {
+        return _gear[Math.Clamp(second, 0, _gear.Length - 1)];
     }
 
     /// <summary>

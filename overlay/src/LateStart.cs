@@ -215,46 +215,6 @@ public static class LateStart
     }
 
     /// <summary>
-    /// What the record runs hold at a second. The latest seconds too few of them reach use the last known one.
-    /// </summary>
-    /// <param name="second">The second of the run.</param>
-    /// <returns>The hand in the middle of the record runs, with the middle of what the runs with that hand hold.</returns>
-    public static Gear RecordGear(Int32 second)
-    {
-        for (Int32 at = second; at > 0; at--)
-        {
-            if (Records.Range(at, run => HandAt(run, at)) is not var (_, middle, _))
-            {
-                continue;
-            }
-            Int32 hand = (Int32)middle;
-            Int32[] held = [.. Records.All.Where(run => run.Seconds >= at && HandAt(run, at) == hand).Select(run => HeldAt(run, at, hand)).Order()];
-            return new Gear(hand, held[held.Length / 2]);
-        }
-        return new Gear(Hand: 1, Gems: 0);
-    }
-
-    private static Int32 HandAt(Timeline run, Int32 second)
-    {
-        // Level 4 stays once you have it, however much homing you spend after.
-        if (run.Reached(Count.Homing, CST_LEVEL_4 - CST_LEVEL_3) <= second)
-        {
-            return 4;
-        }
-        return run[Count.Gems, second] switch { < CST_LEVEL_2 => 1, < CST_LEVEL_3 => 2, _ => 3 };
-    }
-
-    private static Int32 HeldAt(Timeline run, Int32 second, Int32 hand)
-    {
-        return hand switch
-        {
-            1 => run[Count.Gems, second],
-            2 => run[Count.Gems, second] - CST_LEVEL_2,
-            _ => run[Count.Homing, second],
-        };
-    }
-
-    /// <summary>
     /// Reads what an arena gives you at the start.
     /// </summary>
     /// <param name="arena">An arena file.</param>
@@ -322,21 +282,32 @@ public static class LateStart
                 back.Add(new Arrival(code, from));
             }
         }
-        return new DeathPoint(run.Key, ended, died, from, GearAt(run, tick), back);
+        return new DeathPoint(run.Key, ended, died, from, GearAt(run, Timeline.Of(run), tick), back);
+    }
+
+    /// <summary>
+    /// Works out what you were holding at every second of a run.
+    /// </summary>
+    /// <param name="run">The run.</param>
+    /// <returns>Your gear, second by second.</returns>
+    public static Gear[] GearOver(Replay run)
+    {
+        Timeline line = Timeline.Of(run);
+        return [.. Enumerable.Range(0, line.Seconds + 1).Select(second => GearAt(run, line, second * CST_TICKS))];
     }
 
     /// <summary>
     /// Works out what you were holding at a moment of a run.
     /// </summary>
     /// <param name="run">The run.</param>
+    /// <param name="line">The same run second by second.</param>
     /// <param name="tick">The moment.</param>
     /// <returns>Your gear then.</returns>
-    private static Gear GearAt(Replay run, Int32 tick)
+    private static Gear GearAt(Replay run, Timeline line, Int32 tick)
     {
         Int32 daggers = run.Daggers.LastOrDefault(dagger => dagger.Tick <= tick && !dagger.Homing)?.Type ?? 0;
         // The game numbers the level 3 homing dagger in between, so level 4 is the fifth kind.
         Int32 hand = daggers switch { 1 or 2 or 3 => daggers, 5 => 4, _ => run.Gear.Hand };
-        Timeline line = Timeline.Of(run);
         Int32 second = tick / CST_TICKS, gems = line[Count.Gems, second];
         if (run.Gear.Hand <= 2)
         {

@@ -71,7 +71,12 @@ public sealed class Controls
     public Boolean UpToDate => Arenas.IsLatest(_settings, Game()?.ArenaHash);
 
     public Int32 StartAt => _settings.StartAt;
-    public Int32 StartHoming => _settings.StartHoming;
+
+    /// <summary>
+    /// The homing to start with, below 0 for the hand and homing of your best run. Without a best run it is the usual number.
+    /// </summary>
+    public Int32 StartHoming => _settings.StartHoming < 0 && BestPace == null ? new Settings().StartHoming : _settings.StartHoming;
+
     public Boolean LeviathanUp => _settings.LeviathanUp;
 
     /// <summary>
@@ -87,9 +92,9 @@ public sealed class Controls
     }
 
     /// <summary>
-    /// Whether a late start gives you what the record runs have, and not the hand without farming.
+    /// Whether a late start gives you what your best run had, and not the hand without farming.
     /// </summary>
-    public Boolean OnRecordPace => StartHoming < 0;
+    public Boolean OnBestPace => StartHoming < 0;
 
     /// <summary>
     /// Whether there is homing to choose, which the first two hands don't have.
@@ -105,7 +110,7 @@ public sealed class Controls
 
     private Gear GearFor(Byte[] game)
     {
-        return OnRecordPace ? LateStart.RecordGear(StartAt) : LateStart.GearWithoutFarming(game, StartAt, StartHoming);
+        return OnBestPace && BestPace is { } best ? best.GearAt(StartAt) : LateStart.GearWithoutFarming(game, StartAt, StartHoming);
     }
 
     /// <summary>
@@ -254,7 +259,7 @@ public sealed class Controls
     /// Changes the late start, and makes it again when it is the one installed.
     /// </summary>
     /// <param name="at">The second to start at.</param>
-    /// <param name="homing">The homing to start with, below 0 for the record pace.</param>
+    /// <param name="homing">The homing to start with, below 0 for the hand and homing of your best run.</param>
     /// <param name="leviathan">Whether the Leviathan is still alive.</param>
     /// <returns>How it went.</returns>
     public Outcome ChangeLateStart(Int32 at, Int32 homing, Boolean leviathan)

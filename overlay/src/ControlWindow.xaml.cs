@@ -68,7 +68,7 @@ public partial class ControlWindow : Window
         Connect(Homings, OwnHoming, StartWithHoming);
         NoFarming.Click += (_, _) =>
         {
-            if (_controls.OnRecordPace)
+            if (_controls.OnBestPace)
             {
                 StartWithHoming((String)NoFarming.Tag);
             }
@@ -318,16 +318,17 @@ public partial class ControlWindow : Window
     {
         Mark(Seconds, OwnSecond, _controls.StartAt, force);
         Mark(Homings, OwnHoming, _controls.StartHoming, force);
-        Gear record = LateStart.RecordGear(_controls.StartAt);
-        // The first two hands have no homing to choose, so there it is only the record runs or not.
+        Gear? best = _controls.BestPace?.GearAt(_controls.StartAt);
+        // The first two hands have no homing to choose, so there it is only your best run or not.
         Boolean homing = _controls.HasHomingChoice;
         // Next to the homing numbers there is only room for its own number.
-        RecordPace.Content = homing ? $"Record pace, {record.Gems}" : $"Record pace, level {record.Hand} with {record.Gems}";
+        LikeBest.Content = homing ? $"My best run, {best?.Gems}" : $"My best run, level {best?.Hand} with {best?.Gems}";
+        LikeBest.Visibility = best == null ? Visibility.Collapsed : Visibility.Visible;
         HomingTitle.Text = homing ? "Homing to start with" : "Hand to start with";
-        NoFarming.IsChecked = !_controls.OnRecordPace;
+        NoFarming.IsChecked = !_controls.OnBestPace;
         NoFarming.Visibility = homing ? Visibility.Collapsed : Visibility.Visible;
         OwnHoming.Visibility = homing ? Visibility.Visible : Visibility.Collapsed;
-        foreach (RadioButton chip in Homings.Children.OfType<RadioButton>().Where(chip => chip != RecordPace))
+        foreach (RadioButton chip in Homings.Children.OfType<RadioButton>().Where(chip => chip != LikeBest))
         {
             chip.Visibility = OwnHoming.Visibility;
         }

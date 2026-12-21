@@ -21,7 +21,7 @@ public sealed class Settings
     public int Level { get; set; } = 1;
     public string HomingNumbers { get; set; } = DevilDaggersTrainer.HomingNumbers.CST_USUAL;
     public int StartAt { get; set; } = 400;            // the late start
-    public int StartHoming { get; set; } = 100;        // below 0 for as much as the record runs have
+    public int StartHoming { get; set; } = 100;        // below 0 for the hand and homing of your best run
     public bool LeviathanUp { get; set; } = true;
     public Int32 GigapedeHand { get; set; } = 4;       // level 3 or 4 for the Gigapede scrapes
     public bool BestDeath { get; set; }                // replays your best run's death, not your last run's

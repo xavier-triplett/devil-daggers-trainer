@@ -90,7 +90,7 @@ static class VerifyOverlay
                 settings.GigapedeHand = 7 - hand;
                 if (Arenas.IsLatest(settings, hash)) throw new Exception("A changed Gigapede hand didn't ask for a restart.");
             }
-            // Record pace decides the hand too, and picking a number goes back to the hand without farming.
+            // Without a best run to go by, a late start gives the hand without farming.
             byte[]? own = Arenas.FromGame(new Settings());
             if (own != null)
             {
@@ -100,14 +100,12 @@ static class VerifyOverlay
                 foreach (int second in new[] { 0, 5, 60, 100, 130, 159, 200, 259, 400, 1000 })
                 {
                     settings.StartAt = second;
-                    settings.StartHoming = -1;
-                    Gear? record = controls.LateGear;
-                    settings.StartHoming = 50;
-                    Gear? plain = controls.LateGear;
-                    if (record == null || plain == null || record != LateStart.RecordGear(second) || plain != LateStart.GearWithoutFarming(own, second, 50)
-                        || record.Hand < plain.Hand || (record.Hand == 3 && record.Gems > 149))
-                        throw new Exception($"Wrong late start at {second}, {record} and {plain}.");
-                    Console.WriteLine($"Late start at {second}, record {record}, no farming {plain}");
+                    foreach (int homing in new[] { -1, 50 })
+                    {
+                        settings.StartHoming = homing;
+                        if (controls.OnBestPace || controls.LateGear != LateStart.GearWithoutFarming(own, second, homing < 0 ? 100 : homing))
+                            throw new Exception($"Wrong late start at {second}, {controls.LateGear}.");
+                    }
                 }
                 File.Delete(Path.Combine(game.FullName, "dd", "survival"));
                 Directory.Delete(Path.Combine(game.FullName, "dd"));
@@ -145,6 +143,16 @@ static class VerifyOverlay
         {
             Replay replay = new(File.ReadAllBytes(file));
             if (replay.Player == null && Arenas.NameOf(replay.Arena) != "normal") continue;
+            Pace pace = Pace.Of(replay);
+            Timeline line = Timeline.Of(replay);
+            for (int second = 0, hand = 1; second <= line.Seconds; second++)
+            {
+                Gear gear = pace.GearAt(second);
+                if (gear.Hand < hand || gear.Hand == 4 && gear.Gems != line[Count.Homing, second])
+                    throw new Exception($"Wrong gear at {second} in {Path.GetFileName(file)}, {gear}.");
+                hand = gear.Hand;
+            }
+            if (pace.GearAt(9999) != pace.GearAt(line.Seconds)) throw new Exception("A best run doesn't hold on to what it had at the end.");
             Report run = Coach.Study(replay, "normal");
             System.Collections.Generic.List<double[]> points = [];
             Timeline timeline = Timeline.Of(replay, points);
