@@ -67,7 +67,7 @@ header span,.cap{font:14px/1.45 "Segoe UI",sans-serif;color:var(--faint);font-va
 header span{text-align:right}
 .cap{margin-top:12px;text-wrap:pretty}
 section,details{min-width:0;scroll-margin:20px}
-details,.history,#scrapeBox,#spiderBox,#splitsBox{border-top:1px solid var(--line);padding-top:22px;margin-top:28px}
+details,.history,#scrapeBox,#splitsBox{border-top:1px solid var(--line);padding-top:22px;margin-top:28px}
 summary{gap:12px;list-style:none}
 summary::-webkit-details-marker{display:none}
 summary:before{content:"";width:12px;height:12px;background:var(--hot);clip-path:polygon(0 0,40% 0,100% 50%,40% 100%,0 100%,48% 50%)}
@@ -129,7 +129,7 @@ tr:is(.on,:hover,:focus-within) .sprite{filter:none;opacity:1}
   header span{font-size:13px}
   .split{font:clamp(12px,3.1vw,15px) var(--mono);padding:9px 4px 9px 7px;grid-template-columns:28% 12% 10% 16% 15% 19%}
   .split small,.split.labels{font:clamp(10px,2.55vw,13px) var(--mono);letter-spacing:0}
-  #scrapes svg,#spiders svg,#homingLine svg{min-width:620px}
+  #scrapes svg,#homingLine svg{min-width:620px}
 }
 @media(max-width:580px){
   .intro{min-height:0;width:100%;padding:26px 0}
@@ -212,7 +212,6 @@ tr:is(.on,:hover,:focus-within) .sprite{filter:none;opacity:1}
       </div>
       <p class="cap">Records show the share of shots that trailed moving skulls in 21 top runs. Hit rate covers rapid fire only.</p>
     </section>
-    <section class="wide" id="spiderBox"><header><h2>Spider sets</h2><span id="spiderCount"></span></header><div class="scroll" id="spiders"></div><p class="cap">The bar runs from when a set comes in to when its last spider dies. Gold marks sets at or below your average time. A shot counts for the set it hit, and a miss counts for the oldest set still up.</p></section>
     <section class="wide" id="scrapeBox"><header><h2>Gigapede scrapes</h2><span id="scrapeCount"></span></header><div class="scroll" id="scrapes"></div><p class="cap">The bar runs from the first segment to the last. Record runs do it in 4 to 5 seconds when it goes well.</p></section>
     <details id="details">
       <summary><span>Run details</span></summary>
@@ -231,7 +230,7 @@ tr:is(.on,:hover,:focus-within) .sprite{filter:none;opacity:1}
 <script>
 const $=id=>document.getElementById(id)
 $('toDetails').onclick=()=>{$('details').open=true}
-const arenas={normal:'Normal run',gigapedes:'Gigapede scrapes',shotgun:'Shotgun practice',spiders:'Spider shotgun',homing:'Homing release practice',late:'Late start',death:'Replay of a death',custom:'Custom arena'}
+const arenas={normal:'Normal run',gigapedes:'Gigapede scrapes',shotgun:'Shotgun practice',homing:'Homing release practice',late:'Late start',death:'Replay of a death',custom:'Custom arena'}
 let data=null,chosen=null,stamp=''
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 // The leaderboard's copy of a run doesn't hold its exact end, so only whole seconds are safe.
@@ -275,7 +274,7 @@ function draw(){
   $('toDetails').hidden=$('details').hidden=!run.also.length&&!run.compared&&!run.end
   $('then').innerHTML=run.also.map(a=>`<li><b>${a.title}</b>${a.text}</li>`).join('')
   $('grid').hidden=false
-  drawParts(run);drawScrapes(run);drawSpiders(run)
+  drawParts(run);drawScrapes(run)
   const homing=Math.max(...run.homingLine)>0
   for(const id of ['gemBox','skullBox'])$(id).hidden=!run.compared
   $('homingBox').hidden=!run.compared||!homing
@@ -336,24 +335,6 @@ function drawScrapes(run){
   $('scrapes').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="How long each Gigapede scrape took">`+all.map((s,i)=>{
     const y=i*row+3,long=s.took==null?0:s.took
     return `<text x="0" y="${y+13}">at ${Math.round(s.at)} s</text>`+(s.took==null?'':`<rect x="${left}" y="${y}" width="${Math.max(3,x(long)-left)}" height="16" fill="${long<=5?'var(--good)':'var(--hot)'}" opacity=".85"/>`)+`<text x="${x(long)+8}" y="${y+13}" style="fill:var(--ink)">${s.took==null?s.segments+' of 50 segments':long.toFixed(1)+' seconds'}</text>`
-  }).join('')+'</svg>'
-}
-
-function drawSpiders(run){
-  const all=run.sets||[]
-  $('spiderBox').hidden=!all.length
-  if(!all.length)return
-  const done=all.filter(s=>s.took!=null)
-  const mean=list=>list.reduce((a,b)=>a+b,0)/Math.max(1,list.length)
-  const took=mean(done.map(s=>s.took)),shots=mean(done.map(s=>s.shotguns))
-  $('spiderCount').textContent=done.length?`${done.length} of ${all.length} cleared · ${took.toFixed(2)} s and ${shots.toFixed(1)} shotguns a set`:`${done.length} of ${all.length} cleared`
-  const W=740,left=90,row=24,H=all.length*row,most=Math.max(5,...done.map(s=>s.took)),x=v=>left+(W-left-250)*clamp(v/most,0,1)
-  const shotText=s=>plural(s.shotguns,'shotgun')+(s.rapid?`, ${s.rapid} rapid`:'')
-  $('spiders').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="How long each set of Spider Is took to clear">`+all.map((s,i)=>{
-    const y=i*row+3,long=s.took??0
-    const bar=s.took==null?'':`<rect x="${left}" y="${y}" width="${Math.max(3,x(long)-left)}" height="15" fill="${long<=took?'var(--good)':'var(--hot)'}" opacity=".85"/>`
-    const words=s.took==null?`${s.killed} of ${s.spiders} killed, ${shotText(s)}`:`${long.toFixed(2)} s, ${shotText(s)}`
-    return `<text x="0" y="${y+12}">at ${Math.round(s.at)} s</text>${bar}<text x="${x(long)+8}" y="${y+12}" style="fill:var(--ink)">${words}</text>`
   }).join('')+'</svg>'
 }
 

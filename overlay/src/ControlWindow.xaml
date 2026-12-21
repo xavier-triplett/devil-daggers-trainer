@@ -37,7 +37,6 @@
     <CroppedBitmap x:Key="shotgun" Source="{StaticResource Sprites}" SourceRect="32,0,16,16"/>
     <CroppedBitmap x:Key="homing" Source="{StaticResource Sprites}" SourceRect="48,0,16,16"/>
     <CroppedBitmap x:Key="gigapedes" Source="{StaticResource Sprites}" SourceRect="64,0,16,16"/>
-    <CroppedBitmap x:Key="spiders" Source="{StaticResource Sprites}" SourceRect="80,0,16,16"/>
     <CroppedBitmap x:Key="late" Source="{StaticResource Sprites}" SourceRect="96,0,16,16"/>
     <CroppedBitmap x:Key="death" Source="{StaticResource Sprites}" SourceRect="0,0,16,16"/>
     <CroppedBitmap x:Key="eye" Source="{StaticResource Sprites}" SourceRect="112,0,16,16"/>
@@ -301,10 +300,6 @@
             <RadioButton Style="{StaticResource Mode}" Tag="gigapedes" Content="GIGAPEDE SCRAPES" AutomationProperties.Name="Gigapede scrapes"
                          AutomationProperties.HelpText="Level 4 hand. A new Gigapede every 15 seconds.">
               <RadioButton.Background><ImageBrush ImageSource="{StaticResource gigapedes}"/></RadioButton.Background>
-            </RadioButton>
-            <RadioButton Style="{StaticResource Mode}" Tag="spiders" Content="SPIDER SHOTGUN" AutomationProperties.Name="Spider shotgun"
-                         AutomationProperties.HelpText="Level 3 hand. Three Spider Is every 10 seconds.">
-              <RadioButton.Background><ImageBrush ImageSource="{StaticResource spiders}"/></RadioButton.Background>
             </RadioButton>
             <RadioButton Style="{StaticResource Mode}" x:Name="LateMode" Tag="late" Content="LATE START" AutomationProperties.Name="Late start">
               <RadioButton.Background><ImageBrush ImageSource="{StaticResource late}"/></RadioButton.Background>

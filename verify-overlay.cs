@@ -73,7 +73,7 @@ static class VerifyOverlay
                 if ((string)selected.Tag != name || title.Text != (string)selected.Content)
                     throw new Exception($"Wrong mode or heading for {name}.");
                 var blind = (CheckBox)window.FindName("Blind");
-                if ((blind.Visibility == Visibility.Visible) != (name is "shotgun" or "homing" or "spiders"))
+                if ((blind.Visibility == Visibility.Visible) != (name is "shotgun" or "homing"))
                     throw new Exception($"Unexpected blind mode control for {name}.");
             }
             foreach (string asset in new[] { "pit.ttf", "sprites.png", "skulls.png" })

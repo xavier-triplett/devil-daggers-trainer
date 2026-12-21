@@ -22,7 +22,6 @@ Pick **Normal game** to go back to the regular game. Closing the window keeps th
 | Mode | What it's for |
 | :-- | :-- |
 | Shotgun practice | Shotgun release timing with a bar that shows when to let go |
-| Spider shotgun | The same timing on three Spider Is every 10 seconds |
 | Homing release | Letting out an exact number of homing daggers |
 | Gigapede scrapes | A new Gigapede every 15 seconds |
 | Late start | Starting the normal game at a later second with homing already in hand |

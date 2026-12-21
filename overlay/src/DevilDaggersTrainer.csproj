@@ -24,7 +24,7 @@
              CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <Content Include="../art/*.png;../art/*.ttf" Link="art/%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
-    <Content Include="../arenas/shotgun;../arenas/homing;../arenas/gigapedes;../arenas/spiders"
+    <Content Include="../arenas/shotgun;../arenas/homing;../arenas/gigapedes"
              Link="arenas/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     <!-- Let Windows shortcuts use the skull directly when Explorer caches an older executable icon. -->
     <None Update="dagger.ico" TargetPath="trainer-skull.ico" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />

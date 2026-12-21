@@ -60,7 +60,7 @@ public sealed record MadeArena(string Hash, string Name, double Goal);
 // while the game is open. Without that file the game plays its normal arena.
 public static class Arenas
 {
-    public static readonly (string File, string Name)[] All = [("shotgun", "Shotgun practice, no enemies"), ("homing", "Homing release gauge, level 4"), ("gigapedes", "Gigapede scrapes, level 4"), ("spiders", "Spider shotgun, level 3")];
+    public static readonly (string File, string Name)[] All = [("shotgun", "Shotgun practice, no enemies"), ("homing", "Homing release gauge, level 4"), ("gigapedes", "Gigapede scrapes, level 4")];
     public const string Late = "late", Death = "death";
     private const string Normal = "569fea";
     private const int MadeToKeep = 50;
