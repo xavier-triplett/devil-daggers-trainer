@@ -109,23 +109,32 @@ public sealed class GapWindow : Forms.NativeWindow, IDisposable
 
     /// <summary>
     /// Draws the gems and the gems lost on the counter's line, and the homing under them once either run has its level 3 hand.
+    /// Without a run to compare with it draws just the gems lost.
     /// </summary>
     /// <param name="dc">Where to draw, in the counter's units.</param>
     /// <param name="gap">How far you are ahead.</param>
     /// <param name="unit">Screen pixels to a unit, for sharp text.</param>
     private static void Draw(DrawingContext dc, Gap gap, Double unit)
     {
-        String gemsText = Signed(gap.Gems);
-        FormattedText gems = Words(gemsText, CST_GEMS_SIZE, Tone(gap.Gems), unit);
+        String lostText = gap.Lost.ToString(CultureInfo.InvariantCulture) + " lost";
+        Brush lostTone = gap.Lost > 0 ? Hud.Red : Hud.Muted;
+        FormattedText lost = Words(lostText, CST_HOMING_SIZE, lostTone, unit);
+        FormattedText lostShadow = Words(lostText, CST_HOMING_SIZE, Hud.Shadow, unit);
+        if (gap.Gems == null)
+        {
+            // On its own it takes the place of the gap, level with the middle of the game's digits.
+            Double lostTop = CST_DIGITS_MIDDLE - CST_TOP - (lost.Baseline - CST_HOMING_SIZE * .35);
+            Shadowed(dc, lost, lostShadow, new Point(0, lostTop));
+            return;
+        }
+        String gemsText = Signed(gap.Gems.Value);
+        FormattedText gems = Words(gemsText, CST_GEMS_SIZE, Tone(gap.Gems.Value), unit);
         // Digits stand about seven tenths of the font size tall, so this puts their middle on the game's.
         Double gemsTop = CST_DIGITS_MIDDLE - CST_TOP - (gems.Baseline - CST_GEMS_SIZE * .35);
         Shadowed(dc, gems, Words(gemsText, CST_GEMS_SIZE, Hud.Shadow, unit), new Point(0, gemsTop));
         // The gems lost so far share the line, on the same baseline as the gap.
-        String lostText = gap.Lost.ToString(CultureInfo.InvariantCulture) + " lost";
-        Brush lostTone = gap.Lost > 0 ? Hud.Red : Hud.Muted;
-        FormattedText lost = Words(lostText, CST_HOMING_SIZE, lostTone, unit);
         Point lostAt = new(gems.WidthIncludingTrailingWhitespace + 8, gemsTop + gems.Baseline - lost.Baseline);
-        Shadowed(dc, lost, Words(lostText, CST_HOMING_SIZE, Hud.Shadow, unit), lostAt);
+        Shadowed(dc, lost, lostShadow, lostAt);
         if (!gap.HasHoming)
         {
             return;

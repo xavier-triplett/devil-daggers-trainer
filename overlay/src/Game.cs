@@ -33,7 +33,7 @@ public sealed unsafe class Game : IDisposable
     private float _time = -1, _pending = -1;
     private double _pendingAt, _nextScan, _movedAt, _endedAt, _nextLook, _watchedFor;
     private readonly byte[] _arena = new byte[16];
-    private bool _readRecord, _forShotgun, _forNormal;
+    private bool _readRecord, _forShotgun, _followed;
     private Haul? _haul;
     private Double _nextCounterLook;
     private volatile bool _forHoming;
@@ -52,7 +52,7 @@ public sealed unsafe class Game : IDisposable
     public volatile string? ArenaHash;
 
     /// <summary>
-    /// What you hold in a run of the normal game, or null outside one.
+    /// What you hold in a run of the normal game or from a late start, or null outside one.
     /// </summary>
     public Haul? Haul => Volatile.Read(ref _haul);
 
@@ -100,11 +100,11 @@ public sealed unsafe class Game : IDisposable
             ArenaHash = hash;
             _forShotgun = arena is "shotgun" or "custom";
             _forHoming = arena == "homing";
-            _forNormal = arena == "normal";
+            _followed = arena is "normal" or Arenas.Late;
             Arena = arena;
         }
         InSandbox = InRun && (_forShotgun || _forHoming);
-        Follow(InRun && _forNormal);
+        Follow(InRun && _followed);
         Watching(replay);
         if (InRun) _endedAt = 0;
         else if (wasRunning && !replay) _endedAt = _nextLook = Now;
@@ -150,12 +150,12 @@ public sealed unsafe class Game : IDisposable
     }
 
     /// <summary>
-    /// Keeps up with what you hold in a run of the normal game, and whether the game shows its gem counter.
+    /// Keeps up with what you hold in a run of the normal game or from a late start, and whether the game shows its gem counter.
     /// </summary>
-    /// <param name="normal">Whether a run of the normal game is in play.</param>
-    private void Follow(Boolean normal)
+    /// <param name="followed">Whether such a run is in play.</param>
+    private void Follow(Boolean followed)
     {
-        if (!normal)
+        if (!followed)
         {
             Volatile.Write(ref _haul, null);
             return;

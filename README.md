@@ -29,6 +29,8 @@ Pick **Normal game** to go back to the regular game. Closing the window keeps th
 
 In the normal game, **Compare with my best run** shows how many gems and homing you're ahead or behind next to the game's gem counter. It needs one normal run, or a look at your own replay on the leaderboard.
 
+In a late start, **Show gems lost** counts the gems that disappear from the start of the run until you die, in the same place. It doesn't need a run to compare with.
+
 Click **Open coach** after a run to see what went wrong and how you compare with top runs.
 
 ## What it changes

@@ -188,6 +188,19 @@ public sealed class Controls
     }
 
     /// <summary>
+    /// Whether late starts show how many gems you have lost, next to the game's gem counter.
+    /// </summary>
+    public Boolean LateLost
+    {
+        get => _settings.LateLost;
+        set
+        {
+            _settings.LateLost = value;
+            Save();
+        }
+    }
+
+    /// <summary>
     /// The run the normal game is held up against, or null until there is one.
     /// </summary>
     public Pace? BestPace => _runs.BestPace;

@@ -242,6 +242,7 @@ public static class Program
 
     /// <summary>
     /// Shows how far the run in play is ahead of your best, next to the game's gem counter, while the game shows that counter.
+    /// A late start shows just the gems lost, because it doesn't begin where your best run did.
     /// </summary>
     /// <param name="gapWindow">Where it is drawn.</param>
     /// <param name="game">The game, or null while it is closed.</param>
@@ -250,14 +251,23 @@ public static class Program
     private static void ShowGap(GapWindow gapWindow, Game? game, nint gameWindow, Boolean inFront)
     {
         Haul? haul = game?.Haul;
-        Pace? best = Runs.BestPace;
-        Boolean wanted = Controls.AgainstBest && inFront && game != null && game.GemCounterShown;
-        if (!wanted || haul == null || best == null || gameWindow == 0)
+        Boolean late = game?.Arena == Arenas.Late;
+        Boolean switchedOn = late ? Controls.LateLost : Controls.AgainstBest;
+        Boolean wanted = switchedOn && inFront && game != null && game.GemCounterShown;
+        if (!wanted || haul == null || gameWindow == 0)
         {
             gapWindow.Hide();
             return;
         }
-        Gap? gap = best.Against(haul);
+        Gap? gap;
+        if (late)
+        {
+            gap = new Gap(Gems: null, Homing: 0, HasHoming: false, haul.Lost);
+        }
+        else
+        {
+            gap = Runs.BestPace?.Against(haul);
+        }
         if (gap == null)
         {
             gapWindow.Hide();

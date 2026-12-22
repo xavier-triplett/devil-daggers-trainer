@@ -78,6 +78,7 @@ public partial class ControlWindow : Window
         Level4.Click += (_, _) => ShowUnlessFine(_controls.ChangeGigapedeHand(4));
         LastRun.Click += (_, _) => ShowUnlessFine(_controls.ChangeDeath(best: false));
         BestRun.Click += (_, _) => ShowUnlessFine(_controls.ChangeDeath(best: true));
+        LateLost.Click += (_, _) => _controls.LateLost = LateLost.IsChecked == true;
         AgainstBest.Click += (_, _) => _controls.AgainstBest = AgainstBest.IsChecked == true;
         ShotgunHarder.Click += (_, _) => _controls.ShotgunHarder = ShotgunHarder.IsChecked == true;
         HomingHarder.Click += (_, _) => _controls.HomingHarder = HomingHarder.IsChecked == true;
@@ -332,6 +333,7 @@ public partial class ControlWindow : Window
         {
             chip.Visibility = OwnHoming.Visibility;
         }
+        LateLost.IsChecked = _controls.LateLost;
         Leviathan.IsChecked = _controls.LeviathanUp;
         // Before that it comes in by itself.
         Leviathan.Visibility = _controls.StartAt >= LateStart.CST_LEVIATHAN_AT ? Visibility.Visible : Visibility.Collapsed;

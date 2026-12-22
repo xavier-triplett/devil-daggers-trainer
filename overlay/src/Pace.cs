@@ -16,8 +16,9 @@ public sealed record Haul(Single Time, Int32 Gems, Int32 Homing, Int32 Lost);
 /// <summary>
 /// How far a run in play is ahead of your best run at the same moment. Below 0 is behind.
 /// Lost is not a gap, it is how many gems the run in play has lost so far.
+/// Gems is null when there is nothing to compare with and only the gems lost are shown.
 /// </summary>
-public sealed record Gap(Int32 Gems, Int32 Homing, Boolean HasHoming, Int32 Lost);
+public sealed record Gap(Int32? Gems, Int32 Homing, Boolean HasHoming, Int32 Lost);
 
 /// <summary>
 /// The gems and homing of one run, tick by tick.

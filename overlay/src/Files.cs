@@ -26,6 +26,7 @@ public sealed class Settings
     public Int32 GigapedeHand { get; set; } = 4;       // level 3 or 4 for the Gigapede scrapes
     public bool BestDeath { get; set; }                // replays your best run's death, not your last run's
     public Boolean AgainstBest { get; set; } = true;   // gems and homing against your best run, by the game's gem counter
+    public Boolean LateLost { get; set; } = true;      // the gems lost in a late start, by the game's gem counter
     public List<MadeArena> Made { get; set; } = [];    // the latest arenas made here, so they are known again next time
     public string GameFolder { get; set; } = @"C:\Program Files (x86)\Steam\steamapps\common\devildaggers";
 
