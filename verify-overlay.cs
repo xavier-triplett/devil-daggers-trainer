@@ -103,8 +103,22 @@ static class VerifyOverlay
                     foreach (int homing in new[] { -1, 50 })
                     {
                         settings.StartHoming = homing;
-                        if (controls.OnBestPace || controls.LateGear != LateStart.GearWithoutFarming(own, second, homing < 0 ? 100 : homing))
+                        if (controls.OnBestPace || controls.LateGear != (homing < 0 ? LateStart.GearWithFarming(own, second, farmed: 0) : LateStart.GearWithoutFarming(own, second, homing)))
                             throw new Exception($"Wrong late start at {second}, {controls.LateGear}.");
+                    }
+                }
+                // Farmed gems add up with the ones without farming, across every hand.
+                static int Total(Gear gear) => gear.Gems + gear.Hand switch { 1 => 0, 2 => 10, _ => 70 };
+                foreach (int second in new[] { 0, 60, 159, 225, 259, 400 })
+                {
+                    settings.StartAt = second;
+                    foreach (int farmed in new[] { 0, 10, 70, 150, 220 })
+                    {
+                        controls.ChangeFarmed(farmed);
+                        Gear gear = controls.LateGear!;
+                        int total = Total(gear);
+                        if (total != Total(controls.NoFarmGear!) + farmed || gear.Hand != (total < 10 ? 1 : total < 70 ? 2 : total < 220 ? 3 : 4))
+                            throw new Exception($"Wrong late start at {second} with {farmed} farmed, {gear}.");
                     }
                 }
                 File.Delete(Path.Combine(game.FullName, "dd", "survival"));

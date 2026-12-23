@@ -21,7 +21,8 @@ public sealed class Settings
     public int Level { get; set; } = 1;
     public string HomingNumbers { get; set; } = DevilDaggersTrainer.HomingNumbers.CST_USUAL;
     public int StartAt { get; set; } = 400;            // the late start
-    public int StartHoming { get; set; } = 100;        // below 0 for the hand and homing of your best run
+    public int StartHoming { get; set; } = Controls.CST_FROM_GEMS;   // or CST_LIKE_BEST, or your own homing from 0 up
+    public Int32 StartFarmed { get; set; }             // the gems farmed by then, on top of those without farming
     public bool LeviathanUp { get; set; } = true;
     public Int32 GigapedeHand { get; set; } = 4;       // level 3 or 4 for the Gigapede scrapes
     public bool BestDeath { get; set; }                // replays your best run's death, not your last run's
@@ -65,7 +66,7 @@ public static class Arenas
     public static readonly (string File, string Name)[] All = [("shotgun", "Shotgun practice, no enemies"), ("homing", "Homing release gauge, level 4"), ("gigapedes", "Gigapede scrapes")];
     public const string Late = "late", Death = "death", Gigapedes = "gigapedes";
     private const string Normal = "569fea";
-    private const int MadeToKeep = 50;
+    private const int MadeToKeep = 500;
     private static readonly ConcurrentDictionary<string, MadeArena> Made = [];
     private static readonly string Folder = Path.Combine(AppContext.BaseDirectory, "arenas");
     private static readonly Dictionary<string, string> Known = All.Where(a => File.Exists(Path.Combine(Folder, a.File)))

@@ -73,9 +73,20 @@ public sealed class Controls
     public Int32 StartAt => _settings.StartAt;
 
     /// <summary>
-    /// The homing to start with, below 0 for the hand and homing of your best run. Without a best run it is the usual number.
+    /// Values of <see cref="StartHoming"/> that aren't a number of homing. The first is what your best run had,
+    /// the second what the gems without farming and the farmed ones add up to.
     /// </summary>
-    public Int32 StartHoming => _settings.StartHoming < 0 && BestPace == null ? new Settings().StartHoming : _settings.StartHoming;
+    public const Int32 CST_LIKE_BEST = -1, CST_FROM_GEMS = -2;
+
+    /// <summary>
+    /// The homing to start with, or one of the two choices below 0. Without a best run it can't be that one.
+    /// </summary>
+    public Int32 StartHoming => _settings.StartHoming == CST_LIKE_BEST && BestPace == null ? CST_FROM_GEMS : _settings.StartHoming;
+
+    /// <summary>
+    /// The gems farmed by the late start, 0 when something else decides what you hold.
+    /// </summary>
+    public Int32 StartFarmed => StartHoming == CST_FROM_GEMS ? _settings.StartFarmed : 0;
 
     public Boolean LeviathanUp => _settings.LeviathanUp;
 
@@ -92,25 +103,34 @@ public sealed class Controls
     }
 
     /// <summary>
-    /// Whether a late start gives you what your best run had, and not the hand without farming.
+    /// What a late start gives you without farming, or null when the game's own arena can't be read.
     /// </summary>
-    public Boolean OnBestPace => StartHoming < 0;
-
-    /// <summary>
-    /// Whether there is homing to choose, which the first two hands don't have.
-    /// </summary>
-    public Boolean HasHomingChoice
+    public Gear? NoFarmGear
     {
         get
         {
             _game ??= Arenas.FromGame(_settings);
-            return _game == null || LateStart.GearWithoutFarming(_game, StartAt, homing: 0).Hand > 2;
+            return _game == null ? null : LateStart.GearWithFarming(_game, StartAt, farmed: 0);
         }
     }
 
+    /// <summary>
+    /// Whether a late start gives you what your best run had.
+    /// </summary>
+    public Boolean OnBestPace => StartHoming == CST_LIKE_BEST;
+
+    /// <summary>
+    /// Whether there is homing to choose, which the first two hands don't have.
+    /// </summary>
+    public Boolean HasHomingChoice => NoFarmGear is not { Hand: <= 2 };
+
     private Gear GearFor(Byte[] game)
     {
-        return OnBestPace && BestPace is { } best ? best.GearAt(StartAt) : LateStart.GearWithoutFarming(game, StartAt, StartHoming);
+        if (OnBestPace && BestPace is { } best)
+        {
+            return best.GearAt(StartAt);
+        }
+        return StartHoming < 0 ? LateStart.GearWithFarming(game, StartAt, StartFarmed) : LateStart.GearWithoutFarming(game, StartAt, StartHoming);
     }
 
     /// <summary>
@@ -272,17 +292,29 @@ public sealed class Controls
     /// Changes the late start, and makes it again when it is the one installed.
     /// </summary>
     /// <param name="at">The second to start at.</param>
-    /// <param name="homing">The homing to start with, below 0 for the hand and homing of your best run.</param>
+    /// <param name="homing">The homing to start with, or one of the choices below 0.</param>
     /// <param name="leviathan">Whether the Leviathan is still alive.</param>
     /// <returns>How it went.</returns>
     public Outcome ChangeLateStart(Int32 at, Int32 homing, Boolean leviathan)
     {
         const Int32 CST_MOST_HOMING = 9999;
         _settings.StartAt = Math.Clamp(at, 0, LateStart.CST_LATEST);
-        _settings.StartHoming = Math.Clamp(homing, -1, CST_MOST_HOMING);
+        _settings.StartHoming = Math.Clamp(homing, CST_FROM_GEMS, CST_MOST_HOMING);
         _settings.LeviathanUp = leviathan;
         Save();
         return MakeAgain(Arenas.Late);
+    }
+
+    /// <summary>
+    /// Starts late with the gems you would have by then plus some farmed ones.
+    /// </summary>
+    /// <param name="farmed">The gems farmed, 0 for no farming.</param>
+    /// <returns>How it went.</returns>
+    public Outcome ChangeFarmed(Int32 farmed)
+    {
+        const Int32 CST_MOST_FARMED = 999;
+        _settings.StartFarmed = Math.Clamp(farmed, 0, CST_MOST_FARMED);
+        return ChangeLateStart(StartAt, CST_FROM_GEMS, LeviathanUp);
     }
 
     /// <summary>

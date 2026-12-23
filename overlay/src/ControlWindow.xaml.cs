@@ -66,11 +66,16 @@ public partial class ControlWindow : Window
         };
         Connect(Seconds, OwnSecond, StartAtSecond);
         Connect(Homings, OwnHoming, StartWithHoming);
-        NoFarming.Click += (_, _) =>
+        NoFarming.Click += (_, _) => Farm(0);
+        const Int32 CST_FARM_STEP = 1;
+        LessFarmed.Click += (_, _) => Farm(_controls.StartFarmed - CST_FARM_STEP);
+        MoreFarmed.Click += (_, _) => Farm(_controls.StartFarmed + CST_FARM_STEP);
+        Farmed.LostKeyboardFocus += (_, _) => FarmTyped();
+        Farmed.KeyDown += (_, e) =>
         {
-            if (_controls.OnBestPace)
+            if (e.Key == Key.Enter)
             {
-                StartWithHoming((String)NoFarming.Tag);
+                FarmTyped();
             }
         };
         Leviathan.Click += (_, _) => ShowUnlessFine(_controls.ChangeLateStart(_controls.StartAt, _controls.StartHoming, Leviathan.IsChecked == true));
@@ -171,6 +176,19 @@ public partial class ControlWindow : Window
     private void StartWithHoming(String text)
     {
         ChangeLateStart(text, _controls.StartHoming, homing => _controls.ChangeLateStart(_controls.StartAt, homing, _controls.LeviathanUp));
+    }
+
+    private void Farm(Int32 gems)
+    {
+        ShowUnlessFine(_controls.ChangeFarmed(gems));
+        ShowLateStart(force: true);
+    }
+
+    private void FarmTyped()
+    {
+        // A typed 0 still counts as a change when something else decides what you hold.
+        Int32 now = _controls.StartHoming == Controls.CST_FROM_GEMS ? _controls.StartFarmed : -1;
+        ChangeLateStart(Farmed.Text, now, _controls.ChangeFarmed);
     }
 
     /// <summary>
@@ -318,21 +336,28 @@ public partial class ControlWindow : Window
     private void ShowLateStart(Boolean force)
     {
         Mark(Seconds, OwnSecond, _controls.StartAt, force);
-        Mark(Homings, OwnHoming, _controls.StartHoming, force);
+        Int32 used = _controls.StartHoming, farmed = _controls.StartFarmed;
         Gear? best = _controls.BestPace?.GearAt(_controls.StartAt);
-        // The first two hands have no homing to choose, so there it is only your best run or not.
+        Gear? plain = _controls.NoFarmGear;
+        // The first two hands have no homing to choose.
         Boolean homing = _controls.HasHomingChoice;
-        // Next to the homing numbers there is only room for its own number.
         LikeBest.Content = homing ? $"My best run, {best?.Gems}" : $"My best run, level {best?.Hand} with {best?.Gems}";
         LikeBest.Visibility = best == null ? Visibility.Collapsed : Visibility.Visible;
+        LikeBest.IsChecked = _controls.OnBestPace;
+        NoFarming.Content = plain == null ? "No farming" : homing ? $"No farming, {plain.Gems}" : $"No farming, level {plain.Hand} with {plain.Gems}";
+        // Your own homing does nothing for a hand without any, so there it comes down to no farming.
+        NoFarming.IsChecked = (used == Controls.CST_FROM_GEMS && farmed == 0) || (used >= 0 && !homing);
         HomingTitle.Text = homing ? "Homing to start with" : "Hand to start with";
-        NoFarming.IsChecked = !_controls.OnBestPace;
-        NoFarming.Visibility = homing ? Visibility.Collapsed : Visibility.Visible;
         OwnHoming.Visibility = homing ? Visibility.Visible : Visibility.Collapsed;
-        foreach (RadioButton chip in Homings.Children.OfType<RadioButton>().Where(chip => chip != LikeBest))
+        if (force || !OwnHoming.IsKeyboardFocused)
         {
-            chip.Visibility = OwnHoming.Visibility;
+            OwnHoming.Text = used >= 0 ? $"{used}" : "";
         }
+        if (force || !Farmed.IsKeyboardFocused)
+        {
+            Farmed.Text = farmed > 0 ? $"{farmed}" : "";
+        }
+        LessFarmed.IsEnabled = farmed > 0;
         LateLost.IsChecked = _controls.LateLost;
         Leviathan.IsChecked = _controls.LeviathanUp;
         // Before that it comes in by itself.

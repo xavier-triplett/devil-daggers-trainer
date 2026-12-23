@@ -183,15 +183,34 @@ public static class LateStart
     /// <returns>Your gear.</returns>
     public static Gear GearWithoutFarming(Byte[] game, Int32 from, Int32 homing)
     {
+        Gear gear = GearWithFarming(game, from, farmed: 0);
+        return gear.Hand switch
+        {
+            < 3 => gear,
+            // With more homing than this it would be a level 4 hand.
+            3 => new Gear(Hand: 3, Math.Min(homing, CST_LEVEL_4 - CST_LEVEL_3 - 1)),
+            _ => new Gear(gear.Hand, homing),
+        };
+    }
+
+    /// <summary>
+    /// Works out what you would hold at a late start after farming some gems, without missing any or letting go of homing.
+    /// </summary>
+    /// <param name="game">The game's own arena.</param>
+    /// <param name="from">The second to begin at.</param>
+    /// <param name="farmed">The gems farmed by then, on top of those the enemies are good for when they die right away.</param>
+    /// <returns>Your gear.</returns>
+    public static Gear GearWithFarming(Byte[] game, Int32 from, Int32 farmed)
+    {
         // The Leviathan has no gems, so it doesn't matter here whether it is still alive.
-        Int32 gems = Schedule(game).Where(enemy => enemy.At <= from + CST_SLACK && !IsStillUp(enemy, from, leviathan: false)).Sum(enemy => GemsWithoutFarming(enemy.Enemy));
+        Int32 gems = farmed + Schedule(game).Where(enemy => enemy.At <= from + CST_SLACK && !IsStillUp(enemy, from, leviathan: false)).Sum(enemy => GemsWithoutFarming(enemy.Enemy));
         return gems switch
         {
             < CST_LEVEL_2 => new Gear(Hand: 1, gems),
             < CST_LEVEL_3 => new Gear(Hand: 2, gems - CST_LEVEL_2),
-            // With more homing than this it would be a level 4 hand.
-            < CST_LEVEL_4 => new Gear(Hand: 3, Math.Min(homing, CST_LEVEL_4 - CST_LEVEL_3 - 1)),
-            _ => new Gear(Hand: 4, homing),
+            // Every gem from here on is a homing dagger, and level 4 keeps the ones that got you there.
+            < CST_LEVEL_4 => new Gear(Hand: 3, gems - CST_LEVEL_3),
+            _ => new Gear(Hand: 4, gems - CST_LEVEL_3),
         };
     }
 

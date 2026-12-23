@@ -368,17 +368,19 @@
               <TextBlock x:Name="HomingTitle" FontWeight="SemiBold" Margin="0,14,0,8"/>
               <DockPanel>
                 <StackPanel DockPanel.Dock="Left">
-                  <RadioButton x:Name="NoFarming" Style="{StaticResource Chip}" Tag="100" Content="No farming"/>
+                  <RadioButton x:Name="NoFarming" Style="{StaticResource Chip}" GroupName="LateGear"/>
                 </StackPanel>
                 <StackPanel x:Name="Homings" Orientation="Horizontal" DockPanel.Dock="Left">
-                  <RadioButton Style="{StaticResource Chip}" GroupName="Homings" Tag="0" Content="0"/>
-                  <RadioButton Style="{StaticResource Chip}" GroupName="Homings" Tag="50" Content="50"/>
-                  <RadioButton Style="{StaticResource Chip}" GroupName="Homings" Tag="100" Content="100"/>
-                  <RadioButton Style="{StaticResource Chip}" GroupName="Homings" Tag="200" Content="200"/>
-                  <RadioButton x:Name="LikeBest" Style="{StaticResource Chip}" GroupName="Homings" Tag="-1"/>
+                  <RadioButton x:Name="LikeBest" Style="{StaticResource Chip}" GroupName="LateGear" Tag="-1"/>
                 </StackPanel>
                 <TextBox x:Name="OwnHoming" Style="{StaticResource Box}" Tag="Your own" MaxLength="4" AutomationProperties.Name="Your own homing to start with"/>
               </DockPanel>
+              <TextBlock Text="Gems farmed by then" FontWeight="SemiBold" Margin="0,14,0,8"/>
+              <StackPanel Orientation="Horizontal">
+                <Button x:Name="LessFarmed" Style="{StaticResource Plain}" Content="&#x2212;" MinWidth="40" AutomationProperties.Name="1 fewer gem farmed"/>
+                <TextBox x:Name="Farmed" Style="{StaticResource Box}" Tag="0" Width="72" Margin="8,0" MaxLength="3" AutomationProperties.Name="Gems farmed by then"/>
+                <Button x:Name="MoreFarmed" Style="{StaticResource Plain}" Content="+" MinWidth="40" AutomationProperties.Name="1 more gem farmed"/>
+              </StackPanel>
             </StackPanel>
             <CheckBox x:Name="Leviathan" Style="{StaticResource Switch}" Margin="0,14,0,0" AutomationProperties.Name="Leviathan still alive">
               <TextBlock Text="Leviathan still alive" FontWeight="SemiBold"/>
@@ -389,7 +391,7 @@
                 <TextBlock Style="{StaticResource Note}" Text="Counts the gems that disappear from the start of the run until you die."/>
               </StackPanel>
             </CheckBox>
-            <TextBlock x:Name="LateText" Style="{StaticResource Note}" Margin="0,10,0,0" Text="You get the hand you would have by then without farming or missing a gem. My best run gives you the hand and homing you had then in your longest normal run. Whatever came in during the 15 seconds before comes back too."/>
+            <TextBlock x:Name="LateText" Style="{StaticResource Note}" Margin="0,10,0,0" Text="No farming gives you what you would hold by then without missing a gem or using any homing. Gems farmed are added on top and can take you to the next hand. My best run gives you what you had then in your longest normal run. Whatever came in during the 15 seconds before comes back too."/>
           </StackPanel>
 
           <StackPanel x:Name="DeathPart" Margin="0,14,0,0">
