@@ -1,6 +1,7 @@
 // Everything you can change from outside the game. The window and the menu by the clock both come
 // through here, so they always do the same thing and show the same state.
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
@@ -88,7 +89,7 @@ public sealed class Controls
     /// </summary>
     public Int32 StartFarmed => StartHoming == CST_FROM_GEMS ? _settings.StartFarmed : 0;
 
-    public Boolean LeviathanUp => _settings.LeviathanUp;
+    public Boolean LeviathanUp => _settings.LeviathanBack;
 
     /// <summary>
     /// What a late start gives you, or null when the game's own arena can't be read.
@@ -208,7 +209,7 @@ public sealed class Controls
     }
 
     /// <summary>
-    /// Whether late starts show how many gems you have lost, next to the game's gem counter.
+    /// Whether late starts show how many gems you have lost and spiders have eaten, next to the game's gem counter.
     /// </summary>
     public Boolean LateLost
     {
@@ -272,11 +273,11 @@ public sealed class Controls
         Byte[] made;
         if (death == null)
         {
-            made = LateStart.Build(game, StartAt, GearFor(game), LateStart.StillUp(game, StartAt, LeviathanUp));
+            made = LateStart.Build(game, StartAt, GearFor(game), LeviathanUp ? LateStart.Leviathan(game, StartAt) : [], hasFirst: false);
         }
         else
         {
-            made = LateStart.Build(game, death.From, death.Gear, death.Back);
+            made = LateStart.Build(game, death.From, death.Gear, death.Back, hasFirst: true);
         }
         Boolean worked = Arenas.UseMade(_settings, arena, made, death?.At ?? 0);
         if (!worked)
@@ -300,7 +301,7 @@ public sealed class Controls
         const Int32 CST_MOST_HOMING = 9999;
         _settings.StartAt = Math.Clamp(at, 0, LateStart.CST_LATEST);
         _settings.StartHoming = Math.Clamp(homing, CST_FROM_GEMS, CST_MOST_HOMING);
-        _settings.LeviathanUp = leviathan;
+        _settings.LeviathanBack = leviathan;
         Save();
         return MakeAgain(Arenas.Late);
     }
@@ -315,6 +316,80 @@ public sealed class Controls
         const Int32 CST_MOST_FARMED = 999;
         _settings.StartFarmed = Math.Clamp(farmed, 0, CST_MOST_FARMED);
         return ChangeLateStart(StartAt, CST_FROM_GEMS, LeviathanUp);
+    }
+
+    /// <summary>
+    /// The late starts you saved, in the order you saved them.
+    /// </summary>
+    public IReadOnlyList<SavedStart> SavedStarts => _settings.SavedStarts;
+
+    /// <summary>
+    /// Whether a saved start is the one set now.
+    /// </summary>
+    /// <param name="start">The saved start.</param>
+    /// <returns>True when everything about it matches.</returns>
+    public Boolean IsSet(SavedStart start)
+    {
+        return start == Now(start.Name);
+    }
+
+    private SavedStart Now(String name)
+    {
+        // The switch isn't there before the Leviathan has come in, so it doesn't count then.
+        return new SavedStart(name, StartAt, StartHoming, StartFarmed, LeviathanUp && StartAt > LateStart.CST_LEVIATHAN_AT);
+    }
+
+    /// <summary>
+    /// Saves the late start as it is set now. One with the same name is replaced.
+    /// </summary>
+    /// <param name="name">What to call it. Left empty, it is named after what is in it.</param>
+    public void SaveStart(String name)
+    {
+        String called = name.Trim();
+        if (called == "")
+        {
+            called = StartHoming switch
+            {
+                CST_LIKE_BEST => $"{StartAt}, my best run",
+                CST_FROM_GEMS => StartFarmed > 0 ? $"{StartAt}, {StartFarmed} farmed" : $"{StartAt}, no farming",
+                _ => $"{StartAt}, {StartHoming} homing",
+            };
+        }
+        SavedStart start = Now(called);
+        Int32 same = _settings.SavedStarts.FindIndex(saved => String.Equals(saved.Name, called, StringComparison.OrdinalIgnoreCase));
+        if (same < 0)
+        {
+            _settings.SavedStarts.Add(start);
+        }
+        else
+        {
+            _settings.SavedStarts[same] = start;
+        }
+        Save();
+    }
+
+    /// <summary>
+    /// Goes to a saved start.
+    /// </summary>
+    /// <param name="start">The saved start.</param>
+    /// <returns>How it went.</returns>
+    public Outcome UseStart(SavedStart start)
+    {
+        if (start.Homing == CST_FROM_GEMS)
+        {
+            _settings.StartFarmed = start.Farmed;
+        }
+        return ChangeLateStart(start.At, start.Homing, start.Leviathan);
+    }
+
+    /// <summary>
+    /// Removes a saved start. The late start itself stays as it is set.
+    /// </summary>
+    /// <param name="start">The saved start.</param>
+    public void ForgetStart(SavedStart start)
+    {
+        _settings.SavedStarts.Remove(start);
+        Save();
     }
 
     /// <summary>

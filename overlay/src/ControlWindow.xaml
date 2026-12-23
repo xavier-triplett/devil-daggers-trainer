@@ -354,16 +354,13 @@
 
           <StackPanel x:Name="LatePart" Margin="0,14,0,0">
             <TextBlock Text="Start at this second" FontWeight="SemiBold" Margin="0,0,0,8"/>
-            <DockPanel>
-              <StackPanel x:Name="Seconds" Orientation="Horizontal" DockPanel.Dock="Left">
-                <RadioButton Style="{StaticResource Chip}" GroupName="Seconds" Tag="225" Content="225"/>
-                <RadioButton Style="{StaticResource Chip}" GroupName="Seconds" Tag="255" Content="255"/>
-                <RadioButton Style="{StaticResource Chip}" GroupName="Seconds" Tag="345" Content="345"/>
-                <RadioButton Style="{StaticResource Chip}" GroupName="Seconds" Tag="400" Content="400"/>
-                <RadioButton Style="{StaticResource Chip}" GroupName="Seconds" Tag="450" Content="450"/>
-              </StackPanel>
-              <TextBox x:Name="OwnSecond" Style="{StaticResource Box}" Tag="Up to 1000" MaxLength="4" AutomationProperties.Name="Your own second to start at, up to 1000"/>
-            </DockPanel>
+            <WrapPanel x:Name="Seconds" Margin="0,0,0,-8">
+              <RadioButton Style="{StaticResource Chip}" Margin="0,0,8,8" GroupName="Seconds" Tag="114" Content="114, Centipede"/>
+              <RadioButton Style="{StaticResource Chip}" Margin="0,0,8,8" GroupName="Seconds" Tag="174" Content="174, Centipede and spiders"/>
+              <RadioButton Style="{StaticResource Chip}" Margin="0,0,8,8" GroupName="Seconds" Tag="229" Content="229, six squids"/>
+              <RadioButton Style="{StaticResource Chip}" Margin="0,0,8,8" GroupName="Seconds" Tag="259" Content="259, Gigapedes"/>
+              <TextBox x:Name="OwnSecond" Style="{StaticResource Box}" Margin="0,0,0,8" MinWidth="110" Tag="Up to 1000" MaxLength="4" AutomationProperties.Name="Your own second to start at, up to 1000"/>
+            </WrapPanel>
             <StackPanel x:Name="HomingChoice">
               <TextBlock x:Name="HomingTitle" FontWeight="SemiBold" Margin="0,14,0,8"/>
               <DockPanel>
@@ -385,13 +382,19 @@
             <CheckBox x:Name="Leviathan" Style="{StaticResource Switch}" Margin="0,14,0,0" AutomationProperties.Name="Leviathan still alive">
               <TextBlock Text="Leviathan still alive" FontWeight="SemiBold"/>
             </CheckBox>
+            <TextBlock Text="Saved starts" FontWeight="SemiBold" Margin="0,14,0,8"/>
+            <WrapPanel x:Name="Saved"/>
+            <DockPanel>
+              <Button x:Name="SaveStart" Style="{StaticResource Plain}" DockPanel.Dock="Right" Margin="8,0,0,0" Content="Save this start"/>
+              <TextBox x:Name="StartName" Style="{StaticResource Box}" Tag="Name, if you want one" MaxLength="30" AutomationProperties.Name="Name for this start"/>
+            </DockPanel>
             <CheckBox x:Name="LateLost" Style="{StaticResource Switch}" Margin="0,14,0,0" AutomationProperties.Name="Show gems lost">
               <StackPanel>
                 <TextBlock Text="Show gems lost" FontWeight="SemiBold"/>
-                <TextBlock Style="{StaticResource Note}" Text="Counts the gems that disappear from the start of the run until you die."/>
+                <TextBlock Style="{StaticResource Note}" Text="Counts the gems that disappear and the ones spiders eat, from the start of the run until you die."/>
               </StackPanel>
             </CheckBox>
-            <TextBlock x:Name="LateText" Style="{StaticResource Note}" Margin="0,10,0,0" Text="No farming gives you what you would hold by then without missing a gem or using any homing. Gems farmed are added on top and can take you to the next hand. My best run gives you what you had then in your longest normal run. Whatever came in during the 15 seconds before comes back too."/>
+            <TextBlock x:Name="LateText" Style="{StaticResource Note}" Margin="0,10,0,0" Text="No farming gives you what you would hold by then without missing a gem or using any homing. Gems farmed are added on top and can take you to the next hand. My best run gives you what you had then in your longest normal run. Only what spawns from that second on comes in."/>
           </StackPanel>
 
           <StackPanel x:Name="DeathPart" Margin="0,14,0,0">

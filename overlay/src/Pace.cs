@@ -10,15 +10,16 @@ namespace DevilDaggersTrainer;
 
 /// <summary>
 /// What you hold at a moment of a run in play. Lost counts the gems that disappeared before you picked them up.
+/// Eaten counts the ones a spider got to first, which the game doesn't count as disappeared.
 /// </summary>
-public sealed record Haul(Single Time, Int32 Gems, Int32 Homing, Int32 Lost);
+public sealed record Haul(Single Time, Int32 Gems, Int32 Homing, Int32 Lost, Int32 Eaten);
 
 /// <summary>
 /// How far a run in play is ahead of your best run at the same moment. Below 0 is behind.
-/// Lost is not a gap, it is how many gems the run in play has lost so far.
-/// Gems is null when there is nothing to compare with and only the gems lost are shown.
+/// Lost and Eaten are not a gap, they are how many gems the run in play has lost so far.
+/// Gems is null when there is nothing to compare with and only those two are shown.
 /// </summary>
-public sealed record Gap(Int32? Gems, Int32 Homing, Boolean HasHoming, Int32 Lost);
+public sealed record Gap(Int32? Gems, Int32 Homing, Boolean HasHoming, Int32 Lost, Int32 Eaten);
 
 /// <summary>
 /// The gems and homing of one run, tick by tick.
@@ -105,6 +106,6 @@ public sealed class Pace
         }
         // Homing only means something once either run has its level 3 hand.
         Boolean hasHoming = Math.Max(now.Gems, _gems[tick]) > _gemsBeforeHoming;
-        return new Gap(now.Gems - _gems[tick], now.Homing - _homing[tick], hasHoming, now.Lost);
+        return new Gap(now.Gems - _gems[tick], now.Homing - _homing[tick], hasHoming, now.Lost, now.Eaten);
     }
 }

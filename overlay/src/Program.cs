@@ -242,7 +242,7 @@ public static class Program
 
     /// <summary>
     /// Shows how far the run in play is ahead of your best, next to the game's gem counter, while the game shows that counter.
-    /// A late start shows just the gems lost, because it doesn't begin where your best run did.
+    /// A late start shows just the gems lost and eaten, because it doesn't begin where your best run did.
     /// </summary>
     /// <param name="gapWindow">Where it is drawn.</param>
     /// <param name="game">The game, or null while it is closed.</param>
@@ -262,7 +262,7 @@ public static class Program
         Gap? gap;
         if (late)
         {
-            gap = new Gap(Gems: null, Homing: 0, HasHoming: false, haul.Lost);
+            gap = new Gap(Gems: null, Homing: 0, HasHoming: false, haul.Lost, haul.Eaten);
         }
         else
         {

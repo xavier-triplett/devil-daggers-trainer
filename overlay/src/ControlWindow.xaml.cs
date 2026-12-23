@@ -1,6 +1,7 @@
 // The window you use outside the game. It shows what is really installed and playing, read again
 // twice a second, so it stays right when the menu changes something.
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -23,6 +24,7 @@ public partial class ControlWindow : Window
 
     private readonly Controls _controls;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(CST_REFRESH_MS) };
+    private IReadOnlyList<SavedStart> _savedShown = [];
     private String? _message;
     private Int64 _messageUntil, _startingUntil;
 
@@ -79,6 +81,14 @@ public partial class ControlWindow : Window
             }
         };
         Leviathan.Click += (_, _) => ShowUnlessFine(_controls.ChangeLateStart(_controls.StartAt, _controls.StartHoming, Leviathan.IsChecked == true));
+        SaveStart.Click += (_, _) => SaveTyped();
+        StartName.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter)
+            {
+                SaveTyped();
+            }
+        };
         Level3.Click += (_, _) => ShowUnlessFine(_controls.ChangeGigapedeHand(3));
         Level4.Click += (_, _) => ShowUnlessFine(_controls.ChangeGigapedeHand(4));
         LastRun.Click += (_, _) => ShowUnlessFine(_controls.ChangeDeath(best: false));
@@ -152,7 +162,7 @@ public partial class ControlWindow : Window
     /// <param name="chips">The numbers to click.</param>
     /// <param name="own">The box for your own.</param>
     /// <param name="use">What to do with the number.</param>
-    private static void Connect(StackPanel chips, TextBox own, Action<String> use)
+    private static void Connect(System.Windows.Controls.Panel chips, TextBox own, Action<String> use)
     {
         foreach (RadioButton chip in chips.Children.OfType<RadioButton>())
         {
@@ -182,6 +192,50 @@ public partial class ControlWindow : Window
     {
         ShowUnlessFine(_controls.ChangeFarmed(gems));
         ShowLateStart(force: true);
+    }
+
+    private void SaveTyped()
+    {
+        _controls.SaveStart(StartName.Text);
+        StartName.Text = "";
+        ShowSaved();
+    }
+
+    /// <summary>
+    /// Shows the saved starts and marks the one in use.
+    /// </summary>
+    private void ShowSaved()
+    {
+        // This runs twice a second. New buttons each time would lose the keyboard focus.
+        if (!_savedShown.SequenceEqual(_controls.SavedStarts))
+        {
+            _savedShown = [.. _controls.SavedStarts];
+            Saved.Children.Clear();
+            foreach (SavedStart start in _savedShown)
+            {
+                RadioButton use = new() { Style = (Style)FindResource("Chip"), GroupName = "Saved", Content = start.Name, Tag = start, Margin = new Thickness(0) };
+                use.Click += (_, _) =>
+                {
+                    ShowUnlessFine(_controls.UseStart(start));
+                    ShowLateStart(force: true);
+                };
+                Button forget = new() { Style = (Style)FindResource("Plain"), Content = "\u00d7", ToolTip = "Remove" };
+                AutomationProperties.SetName(forget, $"Remove {start.Name}");
+                forget.Click += (_, _) =>
+                {
+                    _controls.ForgetStart(start);
+                    ShowSaved();
+                };
+                StackPanel both = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 12, 8) };
+                both.Children.Add(use);
+                both.Children.Add(forget);
+                Saved.Children.Add(both);
+            }
+        }
+        foreach (RadioButton use in Saved.Children.OfType<StackPanel>().SelectMany(both => both.Children.OfType<RadioButton>()))
+        {
+            use.IsChecked = _controls.IsSet((SavedStart)use.Tag);
+        }
     }
 
     private void FarmTyped()
@@ -307,7 +361,7 @@ public partial class ControlWindow : Window
             AgainstBestNote.Text = "Play a normal run or watch your leaderboard replay to set a reference.";
             return;
         }
-        AgainstBestNote.Text = $"Show gem and homing differences against your {best.Ticks / 60.0:0.00} s best, and the gems you have lost.";
+        AgainstBestNote.Text = $"Show gem and homing differences against your {best.Ticks / 60.0:0.00} s best, and the gems you have lost or spiders have eaten.";
     }
 
     /// <summary>
@@ -360,8 +414,9 @@ public partial class ControlWindow : Window
         LessFarmed.IsEnabled = farmed > 0;
         LateLost.IsChecked = _controls.LateLost;
         Leviathan.IsChecked = _controls.LeviathanUp;
-        // Before that it comes in by itself.
-        Leviathan.Visibility = _controls.StartAt >= LateStart.CST_LEVIATHAN_AT ? Visibility.Visible : Visibility.Collapsed;
+        ShowSaved();
+        // Until then it comes in by itself.
+        Leviathan.Visibility = _controls.StartAt > LateStart.CST_LEVIATHAN_AT ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>
@@ -371,7 +426,7 @@ public partial class ControlWindow : Window
     /// <param name="own">The box for your own.</param>
     /// <param name="used">The number in use.</param>
     /// <param name="force">Whether to replace what is being typed.</param>
-    private static void Mark(StackPanel chips, TextBox own, Int32 used, Boolean force)
+    private static void Mark(System.Windows.Controls.Panel chips, TextBox own, Int32 used, Boolean force)
     {
         Boolean known = false;
         foreach (RadioButton chip in chips.Children.OfType<RadioButton>())

@@ -35,8 +35,6 @@ public static class LateStart
     private const Int32 CST_TICKS = 60, CST_SHORTEST_RUN = 60;
     // Enough to get past 1500 seconds. Every wave is shorter than the one before.
     private const Int32 CST_WAVES = 70;
-    // What came in this long before a late start is put back, because it would usually still be up.
-    private const Int32 CST_STILL_UP = 15;
     // Leaves a moment to look around before the ones that were already there come in.
     private const Double CST_BREATH = 1;
     private const Double CST_SLACK = .05;
@@ -95,12 +93,14 @@ public static class LateStart
     /// <param name="from">The second to begin at.</param>
     /// <param name="gear">What you hold.</param>
     /// <param name="back">The enemies that are already there.</param>
+    /// <param name="hasFirst">Whether those that come in at that very second are among them.</param>
     /// <returns>The arena file.</returns>
-    public static Byte[] Build(Byte[] game, Int32 from, Gear gear, IReadOnlyList<Arrival> back)
+    public static Byte[] Build(Byte[] game, Int32 from, Gear gear, IReadOnlyList<Arrival> back, Boolean hasFirst)
     {
         List<Arrival> coming = [.. back.Select(enemy => enemy with { At = from + CST_BREATH })];
-        coming.AddRange(Schedule(game).Where(enemy => enemy.At > from + CST_SLACK));
-        coming = [.. coming.OrderBy(enemy => enemy.At)];
+        coming.AddRange(Schedule(game).Where(enemy => hasFirst ? enemy.At > from + CST_SLACK : !IsBefore(enemy, from)));
+        // An enemy due at the start can be a hair early after adding up all the waits.
+        coming = [.. coming.Select(enemy => enemy with { At = Math.Max(from, enemy.At) }).OrderBy(enemy => enemy.At)];
 
         Byte[] top = game[..CST_SPAWNS_AT];
         Byte[] pattern = game[CST_SPAWNS_AT..(CST_SPAWNS_AT + CST_SPAWN_SIZE)];
@@ -157,25 +157,24 @@ public static class LateStart
     }
 
     /// <summary>
-    /// Picks the enemies that would usually still be up at a late start.
+    /// Finds the Leviathan when it came in before a late start. Nothing else from before is ever put back.
     /// </summary>
     /// <param name="game">The game's own arena.</param>
     /// <param name="from">The second to begin at.</param>
-    /// <param name="leviathan">Whether the Leviathan is still alive.</param>
-    /// <returns>The enemies to put back.</returns>
-    public static List<Arrival> StillUp(Byte[] game, Int32 from, Boolean leviathan)
+    /// <returns>The Leviathan, or nothing when it hasn't come in yet.</returns>
+    public static List<Arrival> Leviathan(Byte[] game, Int32 from)
     {
-        return [.. Schedule(game).Where(enemy => enemy.At <= from + CST_SLACK && IsStillUp(enemy, from, leviathan))];
+        return [.. Schedule(game).Where(enemy => enemy.Enemy == CST_LEVIATHAN && IsBefore(enemy, from))];
     }
 
-    private static Boolean IsStillUp(Arrival enemy, Int32 from, Boolean leviathan)
+    private static Boolean IsBefore(Arrival enemy, Int32 from)
     {
-        return enemy.Enemy == CST_LEVIATHAN ? leviathan : enemy.At > from - CST_STILL_UP;
+        return enemy.At < from - CST_SLACK;
     }
 
     /// <summary>
     /// Works out the hand you would have at a late start without farming and without missing a gem.
-    /// The enemies that are put back still hold theirs, so those don't count yet.
+    /// Everything from before the start counts as killed.
     /// </summary>
     /// <param name="game">The game's own arena.</param>
     /// <param name="from">The second to begin at.</param>
@@ -202,8 +201,7 @@ public static class LateStart
     /// <returns>Your gear.</returns>
     public static Gear GearWithFarming(Byte[] game, Int32 from, Int32 farmed)
     {
-        // The Leviathan has no gems, so it doesn't matter here whether it is still alive.
-        Int32 gems = farmed + Schedule(game).Where(enemy => enemy.At <= from + CST_SLACK && !IsStillUp(enemy, from, leviathan: false)).Sum(enemy => GemsWithoutFarming(enemy.Enemy));
+        Int32 gems = farmed + Schedule(game).Where(enemy => IsBefore(enemy, from)).Sum(enemy => GemsWithoutFarming(enemy.Enemy));
         return gems switch
         {
             < CST_LEVEL_2 => new Gear(Hand: 1, gems),

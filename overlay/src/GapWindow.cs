@@ -25,7 +25,7 @@ public sealed class GapWindow : Forms.NativeWindow, IDisposable
     private const Double CST_HUD_HEIGHT = 480, CST_DIGIT = 10, CST_AROUND_DIGITS = 19, CST_BEFORE_GEM = 2, CST_GEM_WIDTH = 15;
     private const Double CST_DIGITS_MIDDLE = 34.3;
     // Ours, in the same units.
-    private const Double CST_WIDTH = 150, CST_HEIGHT = 46, CST_TOP = 20, CST_SPACE = 6, CST_GEMS_SIZE = 16, CST_HOMING_SIZE = 12;
+    private const Double CST_WIDTH = 230, CST_HEIGHT = 46, CST_TOP = 20, CST_SPACE = 6, CST_GEMS_SIZE = 16, CST_HOMING_SIZE = 12, CST_BETWEEN = 8;
 
     private LayeredPicture? _picture;
     private Gap? _painted;
@@ -109,7 +109,8 @@ public sealed class GapWindow : Forms.NativeWindow, IDisposable
 
     /// <summary>
     /// Draws the gems and the gems lost on the counter's line, and the homing under them once either run has its level 3 hand.
-    /// Without a run to compare with it draws just the gems lost.
+    /// The gems eaten by spiders follow the ones lost, once there are any.
+    /// Without a run to compare with it draws just the gems lost and eaten.
     /// </summary>
     /// <param name="dc">Where to draw, in the counter's units.</param>
     /// <param name="gap">How far you are ahead.</param>
@@ -125,6 +126,7 @@ public sealed class GapWindow : Forms.NativeWindow, IDisposable
             // On its own it takes the place of the gap, level with the middle of the game's digits.
             Double lostTop = CST_DIGITS_MIDDLE - CST_TOP - (lost.Baseline - CST_HOMING_SIZE * .35);
             Shadowed(dc, lost, lostShadow, new Point(0, lostTop));
+            DrawEaten(dc, gap.Eaten, new Point(lost.WidthIncludingTrailingWhitespace + CST_BETWEEN, lostTop), unit);
             return;
         }
         String gemsText = Signed(gap.Gems.Value);
@@ -133,8 +135,9 @@ public sealed class GapWindow : Forms.NativeWindow, IDisposable
         Double gemsTop = CST_DIGITS_MIDDLE - CST_TOP - (gems.Baseline - CST_GEMS_SIZE * .35);
         Shadowed(dc, gems, Words(gemsText, CST_GEMS_SIZE, Hud.Shadow, unit), new Point(0, gemsTop));
         // The gems lost so far share the line, on the same baseline as the gap.
-        Point lostAt = new(gems.WidthIncludingTrailingWhitespace + 8, gemsTop + gems.Baseline - lost.Baseline);
+        Point lostAt = new(gems.WidthIncludingTrailingWhitespace + CST_BETWEEN, gemsTop + gems.Baseline - lost.Baseline);
         Shadowed(dc, lost, lostShadow, lostAt);
+        DrawEaten(dc, gap.Eaten, new Point(lostAt.X + lost.WidthIncludingTrailingWhitespace + CST_BETWEEN, lostAt.Y), unit);
         if (!gap.HasHoming)
         {
             return;
@@ -146,6 +149,23 @@ public sealed class GapWindow : Forms.NativeWindow, IDisposable
         Shadowed(dc, homing, Words(homingText, CST_HOMING_SIZE, Hud.Shadow, unit), new Point(0, homingTop));
         Point wordAt = new(homing.WidthIncludingTrailingWhitespace + 4, homingTop + homing.Baseline - word.Baseline);
         Shadowed(dc, word, Words("homing", CST_HOMING_SIZE, Hud.Shadow, unit), wordAt);
+    }
+
+    /// <summary>
+    /// Draws the gems eaten by spiders, or nothing while there are none.
+    /// </summary>
+    /// <param name="dc">Where to draw.</param>
+    /// <param name="eaten">How many there are.</param>
+    /// <param name="at">The top left corner of the text.</param>
+    /// <param name="unit">Screen pixels to a unit, for sharp text.</param>
+    private static void DrawEaten(DrawingContext dc, Int32 eaten, Point at, Double unit)
+    {
+        if (eaten <= 0)
+        {
+            return;
+        }
+        String text = eaten.ToString(CultureInfo.InvariantCulture) + " eaten";
+        Shadowed(dc, Words(text, CST_HOMING_SIZE, Hud.Red, unit), Words(text, CST_HOMING_SIZE, Hud.Shadow, unit), at);
     }
 
     /// <summary>

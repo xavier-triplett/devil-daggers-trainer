@@ -56,6 +56,7 @@ static class VerifyOverlay
         DirectoryInfo game = Directory.CreateTempSubdirectory("trainer-ui-");
         DirectoryInfo mods = game.CreateSubdirectory("mods");
         string slot = Path.Combine(mods.FullName, "survival");
+        string standIn = Path.Combine(game.FullName, "dd.exe");
         try
         {
             Settings settings = new() { GameFolder = game.FullName, Blind = true };
@@ -121,6 +122,45 @@ static class VerifyOverlay
                             throw new Exception($"Wrong late start at {second} with {farmed} farmed, {gear}.");
                     }
                 }
+                // Without the game's file here the trainer would go looking for the real one and install there.
+                File.WriteAllBytes(standIn, []);
+                if (!controls.Pick("normal").Worked || settings.GameFolder != game.FullName) throw new Exception("The checks would touch the real game.");
+                // A late start begins with what spawns at that second and brings nothing back from before.
+                foreach ((int second, int[] first, Gear gear) in new[] { (114, new[] { 2 }, new Gear(2, 25)), (174, [2, 3, 3, 3], new(3, 11)), (229, [0, 0, 0, 0, 0, 0], new(3, 57)), (259, [5, 5, 5], new(3, 81)), (261, [], new(4, 231)) })
+                {
+                    settings.StartAt = second;
+                    controls.ChangeFarmed(0);
+                    if (!controls.Pick(Arenas.Late).Worked) throw new Exception("Couldn't install the late start.");
+                    byte[] late = File.ReadAllBytes(slot);
+                    var coming = LateStart.Schedule(late).Where(e => e.At < 1).ToArray();
+                    if (!coming.Select(e => e.Enemy).SequenceEqual(first) || coming.Any(e => e.At != 0) || LateStart.GearOf(late) != gear || LateStart.StartOf(late) != second)
+                        throw new Exception($"Wrong start at {second}, {LateStart.GearOf(late)} with {string.Join(" ", coming.Select(e => e.ToString()))}.");
+                }
+                // The Leviathan only comes back when asked.
+                foreach (bool leviathan in new[] { false, true })
+                {
+                    controls.ChangeLateStart(400, Controls.CST_FROM_GEMS, leviathan);
+                    if (LateStart.Schedule(File.ReadAllBytes(slot)).Any(e => e.Enemy == 4 && e.At < 10) != leviathan) throw new Exception("Wrong Leviathan in a late start.");
+                }
+                // Saved starts come back as they were, and saving under the same name replaces one.
+                settings.StartAt = 259;
+                controls.ChangeFarmed(19);
+                controls.SaveStart("");
+                controls.SaveStart("Scrape");
+                controls.ChangeFarmed(13);
+                controls.SaveStart("scrape");
+                controls.ChangeLateStart(114, 33, false);
+                SavedStart[] saved = [.. controls.SavedStarts];
+                if (saved.Length != 2 || saved[0].Name != "259, 19 farmed" || saved.Any(controls.IsSet)) throw new Exception("Wrong saved starts.");
+                foreach (SavedStart start in saved)
+                    if (!controls.UseStart(start).Worked || !controls.IsSet(start) || controls.StartFarmed != start.Farmed) throw new Exception($"Couldn't go back to {start}.");
+                var buttons = (WrapPanel)window.FindName("Saved");
+                window.Update();
+                if (buttons.Children.Count != 2) throw new Exception("The saved starts aren't in the window.");
+                controls.ForgetStart(saved[0]);
+                window.Update();
+                if (buttons.Children.Count != 1) throw new Exception("A removed start is still in the window.");
+                File.Delete(slot);
                 File.Delete(Path.Combine(game.FullName, "dd", "survival"));
                 Directory.Delete(Path.Combine(game.FullName, "dd"));
             }
@@ -131,6 +171,7 @@ static class VerifyOverlay
         finally
         {
             File.Delete(slot);
+            File.Delete(standIn);
             mods.Delete();
             game.Delete();
         }

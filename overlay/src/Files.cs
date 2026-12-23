@@ -20,10 +20,11 @@ public sealed class Settings
     public bool Blind { get; set; }
     public int Level { get; set; } = 1;
     public string HomingNumbers { get; set; } = DevilDaggersTrainer.HomingNumbers.CST_USUAL;
-    public int StartAt { get; set; } = 400;            // the late start
+    public int StartAt { get; set; } = 259;            // the late start
     public int StartHoming { get; set; } = Controls.CST_FROM_GEMS;   // or CST_LIKE_BEST, or your own homing from 0 up
     public Int32 StartFarmed { get; set; }             // the gems farmed by then, on top of those without farming
-    public bool LeviathanUp { get; set; } = true;
+    public Boolean LeviathanBack { get; set; }         // puts the Leviathan back in starts after it came in
+    public List<SavedStart> SavedStarts { get; set; } = [];
     public Int32 GigapedeHand { get; set; } = 4;       // level 3 or 4 for the Gigapede scrapes
     public bool BestDeath { get; set; }                // replays your best run's death, not your last run's
     public Boolean AgainstBest { get; set; } = true;   // gems and homing against your best run, by the game's gem counter
@@ -55,6 +56,9 @@ public sealed class Settings
         try { File.WriteAllText(At, JsonSerializer.Serialize(this, Pretty)); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 }
+
+// A late start you gave a name. Homing and farmed mean the same as in the settings.
+public sealed record SavedStart(String Name, Int32 At, Int32 Homing, Int32 Farmed, Boolean Leviathan);
 
 // An arena made here for a late start. The goal is the second you died at, or 0 without one.
 public sealed record MadeArena(string Hash, string Name, double Goal);
