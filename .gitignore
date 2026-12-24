@@ -11,5 +11,6 @@ game-sounds.js
 # Builds
 *.exe
 overlay/publish/
+mac/publish/
 bin/
 obj/

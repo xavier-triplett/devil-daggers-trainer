@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
-using Microsoft.Win32;
 
 namespace DevilDaggersTrainer;
 
@@ -13,12 +12,10 @@ namespace DevilDaggersTrainer;
 /// </summary>
 public static class Steam
 {
-    private const String CST_GAME_IN_LIBRARY = @"steamapps\common\devildaggers", CST_GAME_PROGRAM = "dd.exe";
-
     /// <summary>
     /// Where Steam itself is, or null without Steam.
     /// </summary>
-    public static String? Folder { get; set; } = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", defaultValue: null) as String;
+    public static String? Folder { get; set; } = Places.Steam;
 
     /// <summary>
     /// Whether the game is in a folder.
@@ -27,7 +24,7 @@ public static class Steam
     /// <returns>True when the game's program is there.</returns>
     public static Boolean HasGame(String folder)
     {
-        return File.Exists(Path.Combine(folder, CST_GAME_PROGRAM));
+        return File.Exists(Path.Combine(folder, Places.CST_GAME_PROGRAM));
     }
 
     /// <summary>
@@ -40,7 +37,7 @@ public static class Steam
         {
             return null;
         }
-        return Libraries(Folder).Select(library => Path.Combine(library, CST_GAME_IN_LIBRARY)).FirstOrDefault(HasGame);
+        return Libraries(Folder).Select(library => Path.Combine(library, Places.CST_GAME_IN_LIBRARY)).FirstOrDefault(HasGame);
     }
 
     /// <summary>

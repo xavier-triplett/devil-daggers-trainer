@@ -1,8 +1,8 @@
 # Devil Daggers Trainer
 
-A practice tool for [Devil Daggers](https://store.steampowered.com/app/422970/Devil_Daggers/) on Windows. It runs next to the Steam version of the game and adds practice arenas, an in-game timing bar and a coach that reads your runs.
+A practice tool for [Devil Daggers](https://store.steampowered.com/app/422970/Devil_Daggers/) on Windows and Mac. It runs next to the Steam version of the game and adds practice arenas, an in-game timing bar and a coach that reads your runs.
 
-## Setup
+## Setup on Windows
 
 1. Install the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) for Windows (x64).
 2. Download **DevilDaggersTrainer.zip** from [Releases](../../releases/latest).
@@ -11,13 +11,25 @@ A practice tool for [Devil Daggers](https://store.steampowered.com/app/422970/De
 
 The trainer finds the game through Steam by itself.
 
+## Setup on a Mac
+
+You need macOS 14 or newer and the Steam version of the game.
+
+1. Download **DevilDaggersTrainer-osx-arm64.zip** from [Releases](../../releases/latest), or **DevilDaggersTrainer-osx-x64.zip** if your Mac has an Intel processor, and open it to get **Devil Daggers Trainer.app**.
+2. Move it to Applications and open it. If macOS blocks it, go to **System Settings**, **Privacy & Security** and click **Open Anyway**.
+3. Start the game. macOS asks for your password, because the trainer reads the game's memory. If you cancel, click **Allow access** in the trainer to be asked again.
+
+macOS asks again from time to time. To stop that, run `sudo DevToolsSecurity -enable` in Terminal once. It lets every debugging tool on your Mac do this without asking, not just the trainer.
+
+The trainer sits in the menu bar at the top of the screen instead of the system tray. Your runs and settings are in `~/Library/Application Support/Devil Daggers Trainer`. **Fill the screen** is only on Windows, because the overlay also shows above the game in full screen on a Mac.
+
 ## Using it
 
 1. Pick a mode in the trainer's window.
 2. Click **Start Devil Daggers**, or switch to the game if it's already open.
 3. Restart your run to play the mode.
 
-Pick **Normal game** to go back to the regular game. Closing the window keeps the trainer running in the system tray, and you quit from there.
+Pick **Normal game** to go back to the regular game. Closing the window keeps the trainer running in the system tray or menu bar, and you quit from there.
 
 | Mode | What it's for |
 | :-- | :-- |
@@ -37,22 +49,32 @@ Click **Open coach** after a run to see what went wrong and how you compare with
 
 ## What it changes
 
-The trainer only writes one file in the game's folder, `mods\survival`, which holds the arena it installs. **Normal game** deletes it again. If another mod's arena is in that place, the trainer keeps a copy next to it first. It reads the game's memory but never changes it.
+The trainer only writes one file in the game's folder, `mods\survival`, or `mods/survival` inside the game's app on a Mac, which holds the arena it installs. **Normal game** deletes it again. If another mod's arena is in that place, the trainer keeps a copy next to it first. It reads the game's memory but never changes it.
 
 ## Troubleshooting
 
 **The shortcut still shows an old icon.** Quit the trainer from the system tray. Right-click the desktop shortcut and choose **Properties**, then **Shortcut**, **Change Icon** and **Browse**. Select **trainer-skull.ico** from the trainer's folder. If the taskbar pin is still wrong, unpin it, open the shortcut and pin the running trainer again.
 
+**The trainer can't switch the arena on a Mac.** Allow it under **System Settings**, **Privacy & Security**, **App Management**.
+
 **Not at your gaming PC?** Open **practice.html** in any browser to practice shotgun timing.
 
 ## Building from source
 
-With the .NET 10 SDK installed, run this from the repository folder.
+For Windows, with the .NET 10 SDK installed, run this from the repository folder.
 
 ```
 dotnet publish overlay/src -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o overlay/publish/DevilDaggersTrainer
 ```
 
 The published folder includes the pages, artwork, font, icon and arenas. Keep them together. No font installation or internet connection is needed for the coach.
+
+For a Mac, run this on one. It makes the app and a zip of it in `mac/publish`, for the kind of Mac you build on. Add `osx-x64` or `osx-arm64` to choose.
+
+```
+mac/build.sh
+```
+
+`dotnet run --file verify-mac.cs` checks the Mac version without the game.
 
 A fan project, not made by the Devil Daggers developers.

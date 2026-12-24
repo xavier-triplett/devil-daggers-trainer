@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>DevilDaggersTrainer</AssemblyName>
+    <RootNamespace>DevilDaggersTrainer</RootNamespace>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <DebugType>none</DebugType>
+    <!-- .NET 10.0.14 can crash on long runs when it swaps a loop for a faster version halfway through. -->
+    <TieredCompilationQuickJitForLoops>false</TieredCompilationQuickJitForLoops>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.24" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.24" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.24" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Everything that isn't about Windows itself is the same code. -->
+    <Compile Include="../../overlay/src/Coach.cs;../../overlay/src/Controls.cs;../../overlay/src/Files.cs;../../overlay/src/Game.cs;../../overlay/src/Homing.cs;../../overlay/src/LateStart.cs;../../overlay/src/Pace.cs;../../overlay/src/Replay.cs;../../overlay/src/Steam.cs;../../overlay/src/Timeline.cs;../../overlay/src/Tracker.cs"
+             Link="shared/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../overlay/src/records.bin" LogicalName="records" />
+    <AvaloniaResource Include="../../overlay/art/*.png;../../overlay/art/*.ttf" Link="Assets/%(Filename)%(Extension)" />
+    <Content Include="../../overlay/coach.html;../../practice.html" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <Content Include="../../overlay/art/*.png;../../overlay/art/*.ttf" Link="art/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <Content Include="../../overlay/arenas/shotgun;../../overlay/arenas/homing;../../overlay/arenas/gigapedes"
+             Link="arenas/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+</Project>

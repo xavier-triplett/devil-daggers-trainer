@@ -206,7 +206,7 @@ public static class Program
         Win32.Sleeper sleeper = new();
         while (true)
         {
-            Process[] all = Process.GetProcessesByName("dd");
+            Process[] all = Process.GetProcessesByName(Places.CST_GAME_PROCESS);
             if (all.Length == 0) { Thread.Sleep(2000); continue; }
             try
             {
@@ -241,8 +241,7 @@ public static class Program
     }
 
     /// <summary>
-    /// Shows how far the run in play is ahead of your best, next to the game's gem counter, while the game shows that counter.
-    /// A late start shows just the gems lost and eaten, because it doesn't begin where your best run did.
+    /// Shows how far the run in play is ahead of your best, next to the game's gem counter.
     /// </summary>
     /// <param name="gapWindow">Where it is drawn.</param>
     /// <param name="game">The game, or null while it is closed.</param>
@@ -251,24 +250,8 @@ public static class Program
     private static void ShowGap(GapWindow gapWindow, Game? game, nint gameWindow, Boolean inFront)
     {
         Haul? haul = game?.Haul;
-        Boolean late = game?.Arena == Arenas.Late;
-        Boolean switchedOn = late ? Controls.LateLost : Controls.AgainstBest;
-        Boolean wanted = switchedOn && inFront && game != null && game.GemCounterShown;
-        if (!wanted || haul == null || gameWindow == 0)
-        {
-            gapWindow.Hide();
-            return;
-        }
-        Gap? gap;
-        if (late)
-        {
-            gap = new Gap(Gems: null, Homing: 0, HasHoming: false, haul.Lost, haul.Eaten);
-        }
-        else
-        {
-            gap = Runs.BestPace?.Against(haul);
-        }
-        if (gap == null)
+        Gap? gap = inFront ? Controls.GapIn(game) : null;
+        if (gap == null || haul == null || gameWindow == 0)
         {
             gapWindow.Hide();
             return;

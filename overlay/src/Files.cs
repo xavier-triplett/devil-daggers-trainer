@@ -13,7 +13,7 @@ namespace DevilDaggersTrainer;
 
 public sealed class Settings
 {
-    private static readonly string At = Path.Combine(AppContext.BaseDirectory, "settings.json");
+    private static readonly string At = Path.Combine(Places.Data, "settings.json");
     private static readonly JsonSerializerOptions Pretty = new() { WriteIndented = true };
 
     public bool ShrinkingGreen { get; set; } = true;   // the shotgun gets harder
@@ -31,7 +31,7 @@ public sealed class Settings
     public Boolean AgainstBest { get; set; } = true;   // gems and homing against your best run, by the game's gem counter
     public Boolean LateLost { get; set; } = true;      // the gems lost in a late start, by the game's gem counter
     public List<MadeArena> Made { get; set; } = [];    // the latest arenas made here, so they are known again next time
-    public string GameFolder { get; set; } = @"C:\Program Files (x86)\Steam\steamapps\common\devildaggers";
+    public string GameFolder { get; set; } = Places.CST_USUAL_GAME_FOLDER;
 
     public static Settings Load()
     {
@@ -73,7 +73,7 @@ public static class Arenas
     private const string Normal = "569fea";
     private const int MadeToKeep = 500;
     private static readonly ConcurrentDictionary<string, MadeArena> Made = [];
-    private static readonly string Folder = Path.Combine(AppContext.BaseDirectory, "arenas");
+    private static readonly string Folder = Path.Combine(Places.Shipped, "arenas");
     private static readonly Dictionary<string, string> Known = All.Where(a => File.Exists(Path.Combine(Folder, a.File)))
         .SelectMany(a => a.File == Gigapedes ? new[] { (Arena: GigapedesWith(3), a.File), (Arena: GigapedesWith(4), a.File) } : [(Arena: File.ReadAllBytes(Path.Combine(Folder, a.File)), a.File)])
         .ToDictionary(a => Hash(a.Arena), a => a.File);
@@ -161,8 +161,8 @@ public static class Arenas
 public sealed class Runs
 {
     private const int Remember = 40;
-    private static readonly string Folder = Path.Combine(AppContext.BaseDirectory, "runs"), Page = Path.Combine(AppContext.BaseDirectory, "coach-data.js");
-    private static readonly string GameSaves = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DevilDaggers", "temp");
+    private static readonly string Folder = Path.Combine(Places.Data, "runs"), Page = Path.Combine(Places.Data, "coach-data.js");
+    private static readonly string GameSaves = Places.GameSaves;
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web) { Encoder = JavaScriptEncoder.Default };
 
     private readonly BlockingCollection<byte[]?> _work = [];

@@ -6,18 +6,16 @@ using System.Threading;
 
 namespace DevilDaggersTrainer;
 
-// Where things are in Devil Daggers v3.2. Found by reading dd.exe.
-// The global is the stats block the game shares with outside tools.
-public sealed record Layout(nint Global, nint PlayerType)
-{
-    public static Layout For(nint moduleBase) => new(moduleBase + 0x256dc0, moduleBase + 0x1fdb18);
-}
+// Where things are in Devil Daggers v3.2. Each system has its own build of the game, with its own numbers.
+// The global is the stats block the game shares with outside tools. Clock and Alive are in that block,
+// past the part that is the same everywhere.
+public sealed partial record Layout(nint Global, nint PlayerType, Int32 Clock, Int32 Alive);
 
 // A stretch of the game's memory.
 public sealed record MemoryRange(nint From, nint To);
 
-// Watches the running game. It only ever reads.
-public sealed unsafe class Game : IDisposable
+// Watches the running game. It only ever reads. How to reach its memory is in the file for each system.
+public sealed unsafe partial class Game : IDisposable
 {
     private const int StatsSize = 0x360, PlayerSize = 0x420;
     private const int Playing = 3;
@@ -37,7 +35,6 @@ public sealed unsafe class Game : IDisposable
     private Haul? _haul;
     private Double _nextCounterLook;
     private volatile bool _forHoming;
-    private readonly LookSpeed _look;
 
     public Process Process { get; }
     public Tracker Tracker { get; }
@@ -67,17 +64,21 @@ public sealed unsafe class Game : IDisposable
     {
         Process = process;
         Tracker = tracker;
-        // A game that is still starting may not have its main module yet.
-        _layout = layout ?? Layout.For(process.MainModule?.BaseAddress ?? throw new InvalidOperationException("The game is still starting"));
-        _handle = OpenProcess(0x0010 | 0x0400, false, process.Id); // read memory, query
-        if (_handle == 0) throw new InvalidOperationException("Could not open the game");
-        _look = new LookSpeed(process.Id, Memory);
+        _handle = Open(process);
+        try
+        {
+            _layout = layout ?? FindLayout();
+        }
+        catch
+        {
+            Close();
+            throw;
+        }
     }
 
     public void Dispose()
     {
-        _look.Dispose();
-        CloseHandle(_handle);
+        Close();
     }
 
     // One look at the game. Returns how long to wait before the next one, in ms.
@@ -90,7 +91,7 @@ public sealed unsafe class Game : IDisposable
             return 250;
         }
         int status = BitConverter.ToInt32(_stats, 0xf4);
-        bool replay = _stats[0xa9] != 0, alive = _stats[0x354] != 0;
+        bool replay = _stats[0xa9] != 0, alive = _stats[_layout.Alive] != 0;
         bool wasRunning = InRun;
         InRun = status == Playing && alive && !replay;
         if (!_stats.AsSpan(0xd0, 16).SequenceEqual(_arena))
@@ -131,7 +132,7 @@ public sealed unsafe class Game : IDisposable
         }
         if (!Read(_playerAt, _player)) { _playerAt = 0; return 1; }
 
-        float time = BitConverter.ToSingle(_stats, 0x350);
+        float time = BitConverter.ToSingle(_stats, _layout.Clock);
         if (time == _time) return 1;
         // The game may be halfway through a tick, so use it once it has held still for a moment.
         if (time != _pending) { _pending = time; _pendingAt = now; return .4; }
@@ -172,7 +173,7 @@ public sealed unsafe class Game : IDisposable
         if (Now >= _nextCounterLook)
         {
             _nextCounterLook = Now + CST_COUNTER_LOOK_MS;
-            GemCounterShown = _look.GemCounterShown() ?? true;
+            GemCounterShown = CounterShown() ?? true;
         }
     }
 
@@ -229,21 +230,6 @@ public sealed unsafe class Game : IDisposable
             }
         }
         return null;
-    }
-
-    // Ordinary writable memory, where the game keeps its objects.
-    private List<MemoryRange> Memory()
-    {
-        List<MemoryRange> all = [];
-        nint at = 0;
-        while (VirtualQueryEx(_handle, at, out MemoryInfo info, sizeof(MemoryInfo)) != 0)
-        {
-            nint end = info.BaseAddress + info.RegionSize;
-            if (info.State == 0x1000 && info.Type == 0x20000 && info.Protect == 0x04) all.Add(new MemoryRange(info.BaseAddress, end));
-            if (end <= at) break;
-            at = end;
-        }
-        return all;
     }
 
     // Everything in the game's memory that starts with this type.
@@ -309,20 +295,4 @@ public sealed unsafe class Game : IDisposable
     {
         fixed (byte* p = into) return Read(at, p, into.Length);
     }
-
-    private bool Read(nint at, void* into, int size) => ReadProcessMemory(_handle, at, into, size, out nint got) && got == size;
-
-    [StructLayout(LayoutKind.Sequential)]
-    internal struct MemoryInfo
-    {
-        public nint BaseAddress, AllocationBase;
-        public uint AllocationProtect, PartitionId;
-        public nint RegionSize;
-        public uint State, Protect, Type, Padding;
-    }
-
-    [DllImport("kernel32")] private static extern nint OpenProcess(uint access, bool inherit, int id);
-    [DllImport("kernel32")] private static extern bool CloseHandle(nint handle);
-    [DllImport("kernel32")] private static extern bool ReadProcessMemory(nint handle, nint at, void* into, nint size, out nint got);
-    [DllImport("kernel32")] internal static extern nint VirtualQueryEx(nint handle, nint at, out MemoryInfo info, nint size);
 }

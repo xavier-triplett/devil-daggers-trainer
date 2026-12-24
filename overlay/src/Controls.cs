@@ -227,6 +227,26 @@ public sealed class Controls
     public Pace? BestPace => _runs.BestPace;
 
     /// <summary>
+    /// How far the run in play is ahead of your best, to show next to the game's gem counter while the game shows that counter.
+    /// A late start gives just the gems lost and eaten, because it doesn't begin where your best run did.
+    /// </summary>
+    /// <param name="game">The game, or null while it is closed.</param>
+    /// <returns>The gap, or null when there is nothing to show.</returns>
+    public Gap? GapIn(Game? game)
+    {
+        Haul? haul = game?.Haul;
+        if (game == null || haul == null || !game.GemCounterShown)
+        {
+            return null;
+        }
+        if (game.Arena == Arenas.Late)
+        {
+            return LateLost ? new Gap(Gems: null, Homing: 0, HasHoming: false, haul.Lost, haul.Eaten) : null;
+        }
+        return AgainstBest ? BestPace?.Against(haul) : null;
+    }
+
+    /// <summary>
     /// Installs an arena for the next run.
     /// </summary>
     /// <param name="arena">The arena's file name, or "normal" for the game's own.</param>
@@ -480,7 +500,7 @@ public sealed class Controls
     /// <returns>How it went.</returns>
     public Outcome OpenCoach()
     {
-        String page = Path.Combine(AppContext.BaseDirectory, "coach.html");
+        String page = Path.Combine(Places.Data, "coach.html");
         if (!File.Exists(page))
         {
             Log?.Invoke("could not open the coach because coach.html is missing");
