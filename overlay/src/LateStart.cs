@@ -206,9 +206,9 @@ public static class LateStart
         {
             < CST_LEVEL_2 => new Gear(Hand: 1, gems),
             < CST_LEVEL_3 => new Gear(Hand: 2, gems - CST_LEVEL_2),
-            // Every gem from here on is a homing dagger, and level 4 keeps the ones that got you there.
+            // Every gem from here on is a homing dagger. Level 4 takes the 150 that got you there and starts again from 0.
             < CST_LEVEL_4 => new Gear(Hand: 3, gems - CST_LEVEL_3),
-            _ => new Gear(Hand: 4, gems - CST_LEVEL_3),
+            _ => new Gear(Hand: 4, gems - CST_LEVEL_4),
         };
     }
 
@@ -326,6 +326,11 @@ public static class LateStart
         // The game numbers the level 3 homing dagger in between, so level 4 is the fifth kind.
         Int32 hand = daggers switch { 1 or 2 or 3 => daggers, 5 => 4, _ => run.Gear.Hand };
         Int32 second = tick / CST_TICKS, gems = line[Count.Gems, second];
+        if (hand >= 3)
+        {
+            // The homing starts again from 0 at level 4, so the hand has to change at the same moment as the count.
+            hand = line.LevelFourAt <= second ? 4 : 3;
+        }
         if (run.Gear.Hand <= 2)
         {
             // The second hand starts with the ten gems it takes to get it.

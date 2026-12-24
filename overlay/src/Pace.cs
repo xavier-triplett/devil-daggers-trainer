@@ -11,8 +11,17 @@ namespace DevilDaggersTrainer;
 /// <summary>
 /// What you hold at a moment of a run in play. Lost counts the gems that disappeared before you picked them up.
 /// Eaten counts the ones a spider got to first, which the game doesn't count as disappeared.
+/// HandGems are the gems toward your hand with the ones an arena starts you with, and stay at 70 or 71 from level 3 on.
 /// </summary>
-public sealed record Haul(Single Time, Int32 Gems, Int32 Homing, Int32 Lost, Int32 Eaten);
+public sealed record Haul(Single Time, Int32 Gems, Int32 Homing, Int32 Lost, Int32 Eaten, Int32 HandGems)
+{
+    private const Int32 CST_LEVEL_3 = 70;
+
+    /// <summary>
+    /// The number in the game's counter. From level 3 on it counts homing instead of gems.
+    /// </summary>
+    public Int32 Counter => HandGems >= CST_LEVEL_3 ? Homing : HandGems;
+}
 
 /// <summary>
 /// How far a run in play is ahead of your best run at the same moment. Below 0 is behind.
@@ -59,7 +68,7 @@ public sealed class Pace
     public static Pace Of(Replay run)
     {
         Int32 ticks = run.Ticks.Count;
-        Int32[] gems = new Int32[ticks + 1], spent = new Int32[ticks + 1], homing = new Int32[ticks + 1];
+        Int32[] gems = new Int32[ticks + 1], spent = new Int32[ticks + 1];
         // What happens during a tick counts once that tick is over.
         foreach (Int32 tick in run.PickedUp)
         {
@@ -77,8 +86,8 @@ public sealed class Pace
                 gems[t] += gems[t - 1];
                 spent[t] += spent[t - 1];
             }
-            homing[t] = Math.Max(0, gems[t] - gemsBeforeHoming - spent[t]);
         }
+        (Int32[] homing, _) = Timeline.HomingOver(gems, spent, run.Gear);
         return new Pace(run.Key, gems, homing, gemsBeforeHoming, LateStart.GearOver(run));
     }
 

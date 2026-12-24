@@ -395,13 +395,13 @@ public partial class ControlWindow : Window
         Gear? plain = _controls.NoFarmGear;
         // The first two hands have no homing to choose.
         Boolean homing = _controls.HasHomingChoice;
-        LikeBest.Content = homing ? $"My best run, {best?.Gems}" : $"My best run, level {best?.Hand} with {best?.Gems}";
+        LikeBest.Content = $"My best run, {best?.Gems}";
         LikeBest.Visibility = best == null ? Visibility.Collapsed : Visibility.Visible;
         LikeBest.IsChecked = _controls.OnBestPace;
-        NoFarming.Content = plain == null ? "No farming" : homing ? $"No farming, {plain.Gems}" : $"No farming, level {plain.Hand} with {plain.Gems}";
+        NoFarming.Content = plain == null ? "No farming" : $"No farming, {plain.Gems}";
         // Your own homing does nothing for a hand without any, so there it comes down to no farming.
         NoFarming.IsChecked = (used == Controls.CST_FROM_GEMS && farmed == 0) || (used >= 0 && !homing);
-        HomingTitle.Text = homing ? "Homing to start with" : "Hand to start with";
+        HomingTitle.Text = homing ? "Homing to start with" : "Gems to start with";
         OwnHoming.Visibility = homing ? Visibility.Visible : Visibility.Collapsed;
         if (force || !OwnHoming.IsKeyboardFocused)
         {

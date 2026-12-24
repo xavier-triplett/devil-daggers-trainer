@@ -60,6 +60,9 @@ static class VerifyOverlay
         try
         {
             Settings settings = new() { GameFolder = game.FullName, Blind = true };
+            // Blind mode is off again the next time, also with a file from when it was still saved.
+            if (System.Text.Json.JsonSerializer.Serialize(settings).Contains("\"Blind\"") || System.Text.Json.JsonSerializer.Deserialize<Settings>("{\"Blind\":true}")!.Blind)
+                throw new Exception("Blind mode was saved.");
             ControlWindow window = new(new Controls(settings, new Runs(), new Tracker(), new HomingTracker()));
             var title = (TextBlock)window.FindName("ModeTitle");
             var modes = ((StackPanel)window.FindName("Modes")).Children.OfType<RadioButton>();
@@ -109,7 +112,7 @@ static class VerifyOverlay
                     }
                 }
                 // Farmed gems add up with the ones without farming, across every hand.
-                static int Total(Gear gear) => gear.Gems + gear.Hand switch { 1 => 0, 2 => 10, _ => 70 };
+                static int Total(Gear gear) => gear.Gems + gear.Hand switch { 1 => 0, 2 => 10, 3 => 70, _ => 220 };
                 foreach (int second in new[] { 0, 60, 159, 225, 259, 400 })
                 {
                     settings.StartAt = second;
@@ -126,7 +129,7 @@ static class VerifyOverlay
                 File.WriteAllBytes(standIn, []);
                 if (!controls.Pick("normal").Worked || settings.GameFolder != game.FullName) throw new Exception("The checks would touch the real game.");
                 // A late start begins with what spawns at that second and brings nothing back from before.
-                foreach ((int second, int[] first, Gear gear) in new[] { (114, new[] { 2 }, new Gear(2, 25)), (174, [2, 3, 3, 3], new(3, 11)), (229, [0, 0, 0, 0, 0, 0], new(3, 57)), (259, [5, 5, 5], new(3, 81)), (261, [], new(4, 231)) })
+                foreach ((int second, int[] first, Gear gear) in new[] { (114, new[] { 2 }, new Gear(2, 25)), (174, [2, 3, 3, 3], new(3, 11)), (229, [0, 0, 0, 0, 0, 0], new(3, 57)), (259, [5, 5, 5], new(3, 81)), (261, [], new(4, 81)), (330, [1, 1, 1], new(4, 96)), (350, [4], new(4, 105)) })
                 {
                     settings.StartAt = second;
                     controls.ChangeFarmed(0);
@@ -189,6 +192,14 @@ static class VerifyOverlay
         if (GoldPixels(clean) == 0 || GoldPixels(clean with { Hidden = true }) != 0 || GoldPixels(new HomingTracker().Current) == 0)
             throw new Exception("Unexpected target visibility.");
         Console.WriteLine("Shotgun, homing and blind HUD checks passed.");
+        // The game's counter changes from gems to homing with the level 3 hand, also in a late start without a gem picked up yet.
+        if (new Haul(Time: 0, Gems: 35, Homing: 0, Lost: 0, Eaten: 0, HandGems: 35).Counter != 35
+            || new Haul(Time: 0, Gems: 0, Homing: 100, Lost: 0, Eaten: 0, HandGems: 70).Counter != 100
+            || new Haul(Time: 0, Gems: 230, Homing: 8, Lost: 0, Eaten: 0, HandGems: 71).Counter != 8)
+            throw new Exception("The gap isn't placed by the number in the game's counter.");
+        // Level 4 takes the 150 homing that got you there. Measured in a run that then fired all 13 it had picked up since.
+        (int[] held, int? levelFour) = Timeline.HomingOver([49, 50, 63, 63], [0, 0, 0, 13], new Gear(Hand: 3, Gems: 100));
+        if (!held.SequenceEqual([149, 0, 13, 0]) || levelFour != 1) throw new Exception("Level 4 didn't take the homing.");
         CheckLauncher();
         Console.WriteLine("Launcher modes, font and coach assets passed.");
 
@@ -209,6 +220,18 @@ static class VerifyOverlay
             }
             if (pace.GearAt(9999) != pace.GearAt(line.Seconds)) throw new Exception("A best run doesn't hold on to what it had at the end.");
             Report run = Coach.Study(replay, "normal");
+            Gear last = pace.GearAt(line.Seconds);
+            // The end can be up to a second after the last whole one.
+            if (run.Next is not { } next || next.ReachedAt == null && next.Hand <= last.Hand || next.ReachedAt != null && last.Hand < 3)
+                throw new Exception($"Wrong next hand in {Path.GetFileName(file)}, {run.Next} after {last}.");
+            // A new best is held up against the best from before it, not against its own copy from the leaderboard or a later run.
+            Report best = run with { Id = "best", Record = false, Seconds = 300, Ended = new DateTime(2026, 1, 3) };
+            Report copy = best with { Id = "copy", Record = true, Seconds = 300.5, Ended = new DateTime(2026, 1, 5) };
+            Report beaten = best with { Id = "beaten", Seconds = 250, Ended = new DateTime(2026, 1, 1) };
+            Report[] played = [best, copy, beaten, beaten with { Id = "short", Seconds = 90 }, beaten with { Id = "later", Seconds = 290, Ended = new DateTime(2026, 1, 4) }, beaten with { Id = "late", Seconds = 299, Arena = Arenas.Late }];
+            foreach (Report top in new[] { best, copy })
+                if (Runs.Beaten(top, played) is not { Previous.Id: "beaten", Ids: ["best", "copy"] }) throw new Exception("Wrong previous best.");
+            if (Runs.Beaten(best, [best, copy]).Previous != null) throw new Exception("A first best run had a previous one.");
             System.Collections.Generic.List<double[]> points = [];
             Timeline timeline = Timeline.Of(replay, points);
             foreach (Part part in run.Parts)

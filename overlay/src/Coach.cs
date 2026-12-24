@@ -16,13 +16,19 @@ public sealed record Part(int From, int To, string Name, List<Cell?> Cells,
 public sealed record Level(int Number, int? Yours, double Low, double High);
 public sealed record Scrape(string Name, double At, int Segments, double? Wait, double? Took);
 
+/// <summary>
+/// How close a run ended to the next hand. Held and Goal are gems up to level 3 and homing for level 4.
+/// Fired is the homing used on the way. With the level 4 hand there is no next one, and ReachedAt says when it came.
+/// </summary>
+public sealed record NextHand(Int32 Hand, Int32 Held, Int32 Goal, Int32 Fired, Double? ReachedAt);
+
 // Everything the page shows about one run.
 public sealed record Report(
     string Id, DateTime Ended, double Seconds, string Arena, string Death, int Gems, int Kills, bool Compared,
     int[] GemLine, int[] HomingLine, int[] SkullLine, int[] SquidLine, int Step, int Lost, double HitRate,
     List<Part> Parts, List<Level> Levels, List<Scrape> Scrapes,
     int Moving, double Behind, double Ahead, double BehindLow, double BehindHigh, List<double[]> Aim,
-    Ending? End, bool Record, bool OldFormat, Advice Fix, List<Advice> Also);
+    Ending? End, bool Record, bool OldFormat, Advice Fix, List<Advice> Also, NextHand? Next);
 
 // Reads a run and works out where it fell behind the record runs, using only what the replay recorded.
 public static class Coach
@@ -93,11 +99,11 @@ public static class Coach
 
         List<Level> levels = [];
         if (compared)
-            foreach ((int number, Count what, int goal) in new[] { (2, Count.Gems, 10), (3, Count.Gems, 70), (4, Count.Homing, 150) })
+            foreach ((int number, Func<Timeline, int?> reached) in new (int, Func<Timeline, int?>)[] { (2, t => t.Reached(Count.Gems, 10)), (3, t => t.Reached(Count.Gems, 70)), (4, t => t.LevelFourAt) })
             {
-                double[] theirs = [.. Records.All.Select(t => t.Reached(what, goal)).OfType<int>().Select(s => (double)s).Order()];
-                if (theirs.Length > 4 && (last >= theirs[0] || mine.Reached(what, goal) != null))
-                    levels.Add(new Level(number, mine.Reached(what, goal), theirs[theirs.Length / 10], theirs[^(theirs.Length / 10 + 1)]));
+                double[] theirs = [.. Records.All.Select(reached).OfType<int>().Select(s => (double)s).Order()];
+                if (theirs.Length > 4 && (last >= theirs[0] || reached(mine) != null))
+                    levels.Add(new Level(number, reached(mine), theirs[theirs.Length / 10], theirs[^(theirs.Length / 10 + 1)]));
             }
 
         double began = run.Began > 0 ? run.Began : run.StartTime;
@@ -132,7 +138,40 @@ public static class Coach
             Line(Count.Gems), Line(Count.Homing), Line(Count.Skulls), Line(Count.Squids), step, mine[Count.Lost, last], Math.Round(HitRate.Of(mine, 0, last)),
             parts, levels, scrapes,
             moving, Share(mine[Count.Behind, last], moving), Share(mine[Count.Ahead, last], moving), Math.Round(usual.Low), Math.Round(usual.High), Thin(aim.GetRange(0, moving), 260),
-            end, run.Player != null, run.SkullGap > 70, all[0], all[1..Math.Min(4, all.Count)]);
+            end, run.Player != null, run.SkullGap > 70, all[0], all[1..Math.Min(4, all.Count)],
+            arena is "shotgun" or "homing" ? null : NextFor(run, began));
+    }
+
+    /// <summary>
+    /// Works out how far the next hand was when a run ended, down to the last tick.
+    /// </summary>
+    /// <param name="run">The run.</param>
+    /// <param name="began">The second it began at.</param>
+    /// <returns>The hand and what was still missing, or null when the run started with the last one.</returns>
+    private static NextHand? NextFor(Replay run, Double began)
+    {
+        const Int32 CST_LEVEL_2 = 10, CST_LEVEL_3 = 70, CST_HOMING = 150;
+        if (run.Gear.Hand >= 4)
+        {
+            return null;
+        }
+        Int32 before = Timeline.GemsBeforeHoming(run.Gear), held = -before, fired = 0;
+        foreach ((Int32 tick, Int32 change) in run.PickedUp.Select(tick => (tick, 1))
+            .Concat(run.Daggers.Where(dagger => dagger.SpendsHoming).Select(dagger => (dagger.Tick, -1))).OrderBy(step => step.Item1))
+        {
+            held += change;
+            fired += change < 0 ? 1 : 0;
+            if (held >= CST_HOMING)
+            {
+                return new NextHand(Hand: 4, held, CST_HOMING, fired, Math.Round(began + tick / 60.0, 1));
+            }
+        }
+        if (held + fired >= 0)
+        {
+            return new NextHand(Hand: 4, Math.Max(0, held), CST_HOMING, fired, ReachedAt: null);
+        }
+        Int32 gems = CST_LEVEL_3 + held;
+        return gems < CST_LEVEL_2 ? new NextHand(Hand: 2, gems, CST_LEVEL_2, Fired: 0, ReachedAt: null) : new NextHand(Hand: 3, gems, CST_LEVEL_3, Fired: 0, ReachedAt: null);
     }
 
     // Says what happened, what the record runs did in the same seconds, and what to do about it.
@@ -143,8 +182,8 @@ public static class Coach
         string when = from == 0 ? $"in the first {to} seconds" : $"from {from} to {to} seconds", theirs = low == high ? $"{low:0}" : $"{low:0} to {high:0}";
         if (what == Gems)
         {
-            if (to >= Trio + 10 && from == SixSquids && Records.Range(Trio, t => t[Count.Homing, Trio]) is var (_, bank, _) && mine[Count.Homing, Trio] < 100)
-                return new("Bring more into the Gigapedes", $"You had {mine[Count.Homing, Trio]} homing when they came at {Trio} seconds. Record runs have about {bank:0}. With 100 you get level 4 on the first scrape.");
+            if (to >= Trio + 10 && from == SixSquids && !(mine.LevelFourAt <= Trio) && mine[Count.Homing, Trio] < 100)
+                return new("Bring more into the Gigapedes", $"You had {mine[Count.Homing, Trio]} homing when they came at {Trio} seconds. With 100 you get level 4 on the first scrape. {Records.All.Count(t => t.LevelFourAt <= Trio)} of {Records.All.Count} record runs already had it by then.");
             double squids = mine.Average(Count.Squids, from, to);
             (_, double usual, _) = Records.Range(to, t => t.Average(Count.Squids, from, to))!.Value;
             bool few = to <= SixSquids && squids < usual / 2;

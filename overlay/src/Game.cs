@@ -22,7 +22,7 @@ public sealed unsafe class Game : IDisposable
     private const int StatsSize = 0x360, PlayerSize = 0x420;
     private const int Playing = 3;
     // In the stats block, as github.com/NoahStolk/ddinfo-tools reads it.
-    private const Int32 CST_TIME = 0x34, CST_GEMS = 0x38, CST_HOMING = 0x50, CST_GEMS_DESPAWNED = 0x54, CST_GEMS_EATEN = 0x58;
+    private const Int32 CST_TIME = 0x34, CST_GEMS = 0x38, CST_HAND_GEMS = 0x4c, CST_HOMING = 0x50, CST_GEMS_DESPAWNED = 0x54, CST_GEMS_EATEN = 0x58;
     private const Double CST_COUNTER_LOOK_MS = 100;
     private static readonly byte[] Marker = "__ddstats__"u8.ToArray();
 
@@ -162,11 +162,12 @@ public sealed unsafe class Game : IDisposable
         }
         Single time = BitConverter.ToSingle(_stats, CST_TIME);
         Int32 gems = BitConverter.ToInt32(_stats, CST_GEMS), homing = BitConverter.ToInt32(_stats, CST_HOMING);
-        Int32 lost = BitConverter.ToInt32(_stats, CST_GEMS_DESPAWNED), eaten = BitConverter.ToInt32(_stats, CST_GEMS_EATEN);
+        Int32 lost = BitConverter.ToInt32(_stats, CST_GEMS_DESPAWNED), eaten = BitConverter.ToInt32(_stats, CST_GEMS_EATEN), handGems = BitConverter.ToInt32(_stats, CST_HAND_GEMS);
         Haul? held = _haul;
-        if (held == null || held.Time != time || held.Gems != gems || held.Homing != homing || held.Lost != lost || held.Eaten != eaten)
+        Haul now = new(time, gems, homing, lost, eaten, handGems);
+        if (now != held)
         {
-            Volatile.Write(ref _haul, new Haul(time, gems, homing, lost, eaten));
+            Volatile.Write(ref _haul, now);
         }
         if (Now >= _nextCounterLook)
         {

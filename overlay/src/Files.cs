@@ -6,6 +6,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading;
 
 namespace DevilDaggersTrainer;
@@ -17,7 +18,7 @@ public sealed class Settings
 
     public bool ShrinkingGreen { get; set; } = true;   // the shotgun gets harder
     public bool HidingBar { get; set; } = true;        // the homing gauge gets harder
-    public bool Blind { get; set; }
+    [JsonIgnore] public Boolean Blind { get; set; }    // not saved, so the bars are back every time the trainer opens
     public int Level { get; set; } = 1;
     public string HomingNumbers { get; set; } = DevilDaggersTrainer.HomingNumbers.CST_USUAL;
     public int StartAt { get; set; } = 259;            // the late start
@@ -190,9 +191,16 @@ public sealed class Runs
     private void Work()
     {
         try { Directory.CreateDirectory(Folder); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log?.Invoke("could not make the runs folder"); }
-        // The longest run is always read, however old it is, because its death can be replayed.
         string[] kept = [.. Files(Folder).OrderByDescending(File.GetLastWriteTimeUtc)];
-        foreach (string file in kept.Take(Remember).Union(kept.OrderByDescending(Length).Take(1))) Study(Load(file), false, false, File.GetLastWriteTime(file));
+        foreach (string file in kept.Take(Remember)) Study(Load(file), false, false, File.GetLastWriteTime(file));
+        // The best run is always read, however old it is, and so is the one it beat. Longest first, so this can stop early.
+        foreach (string file in kept.Skip(Remember).OrderByDescending(Length))
+        {
+            if (Best is { } best && Length(file) < 60 * (Beaten(best, _reports.Values).Previous?.Seconds ?? 0)) break;
+            // One played after the best run can't be the one it beat.
+            if (Best is { } top && Length(file) < 60 * top.Seconds && File.GetLastWriteTime(file) > top.Ended) continue;
+            Study(Load(file), false, false, File.GetLastWriteTime(file));
+        }
         foreach (string file in Files(GameSaves)) { _readFiles.Add(file); Study(Load(file), true, false); }
         Write();
         foreach (byte[]? replay in _work.GetConsumingEnumerable())
@@ -280,11 +288,37 @@ public sealed class Runs
         return new { step, gemLine = Band(Count.Gems), homingLine = Band(Count.Homing), skullLine = Band(Count.Skulls), squidLine = Band(Count.Squids) };
     }
 
+    private Report? Best => _pace == null ? null : _reports.GetValueOrDefault(_pace.Key);
+
+    /// <summary>
+    /// Finds the best run from before your best run. The leaderboard's copy of a run is a second replay
+    /// of the same run, so a run is never held up against its own copy.
+    /// </summary>
+    /// <param name="best">Your best run.</param>
+    /// <param name="all">Every run read so far.</param>
+    /// <returns>The run it beat, or null without one, and the ids the best run goes by.</returns>
+    public static (Report? Previous, String[] Ids) Beaten(Report best, IEnumerable<Report> all)
+    {
+        Report[] normal = [.. all.Where(run => run.Arena == "normal")];
+        // The copy doesn't hold the exact end, so the last moment can differ.
+        Report[] same = [.. normal.Where(run => run.Id == best.Id || (run.Record != best.Record && Math.Abs(run.Seconds - best.Seconds) < 1.5 && Math.Abs(run.Gems - best.Gems) <= 2))];
+        DateTime played = same.Append(best).Min(run => run.Ended);
+        return (normal.Except(same).Where(run => run.Ended < played).MaxBy(run => run.Seconds), [.. same.Select(run => run.Id)]);
+    }
+
+    // A run for its own line in the graphs. It can be too old to be among the runs on the page.
+    private static Object? Lines(Report? run, String[] ids)
+    {
+        return run == null ? null : new { run.Id, ids, run.Seconds, run.Record, run.Step, run.GemLine, run.HomingLine, run.SkullLine };
+    }
+
     // The page is opened straight from disk, so the numbers are handed over as a script.
     private void Write()
     {
         Report[] all = [.. _reports.Values.OrderByDescending(r => r.Ended).Take(Remember)];
-        string text = "coach(" + JsonSerializer.Serialize(new { written = DateTime.Now, columns = Coach.Columns, records = Bands(all), runs = all }, Web) + ")";
+        Report? best = Best;
+        (Report? previous, String[] ids) = best == null ? (null, []) : Beaten(best, _reports.Values);
+        string text = "coach(" + JsonSerializer.Serialize(new { written = DateTime.Now, columns = Coach.Columns, records = Bands(all), best = Lines(best, ids), previous = Lines(previous, []), runs = all }, Web) + ")";
         try { File.WriteAllText(Page + ".new", text); File.Move(Page + ".new", Page, true); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log?.Invoke("could not write the coach page. " + e.Message); }
     }

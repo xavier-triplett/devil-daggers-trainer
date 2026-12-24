@@ -33,7 +33,7 @@ A late start begins with what spawns at that second and leaves out everything fr
 
 In a late start, **Show gems lost** counts the gems that disappear and the ones spiders eat, from the start of the run until you die. They show in the same place and don't need a run to compare with.
 
-Click **Open coach** after a run to see what went wrong and how you compare with top runs.
+Click **Open coach** after a run to see what went wrong and how you compare with top runs. For normal runs it also shows how many gems you were ahead or behind your best run at every moment. A new best run is held up against the one it beat.
 
 ## What it changes
 

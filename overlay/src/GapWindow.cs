@@ -45,8 +45,8 @@ public sealed class GapWindow : Forms.NativeWindow, IDisposable
     /// </summary>
     /// <param name="gap">How far you are ahead.</param>
     /// <param name="client">The inside of the game's window, on the screen.</param>
-    /// <param name="gems">The number the game's counter shows, which decides how wide it is.</param>
-    public void Show(Gap gap, Win32.Rect client, Int32 gems)
+    /// <param name="counted">The number the game's counter shows, gems or homing, which decides how wide it is.</param>
+    public void Show(Gap gap, Win32.Rect client, Int32 counted)
     {
         Double unit = (client.Bottom - client.Top) / CST_HUD_HEIGHT;
         if (unit <= 0)
@@ -66,7 +66,7 @@ public sealed class GapWindow : Forms.NativeWindow, IDisposable
             _painted = gap;
         }
 
-        Int32 digits = Math.Max(0, gems).ToString(CultureInfo.InvariantCulture).Length;
+        Int32 digits = Math.Max(0, counted).ToString(CultureInfo.InvariantCulture).Length;
         Double counter = (digits * CST_DIGIT + CST_AROUND_DIGITS) * unit;
         Double counterLeft = client.Left + (client.Right - client.Left - counter) / 2;
         Double gemRight = counterLeft + (digits * CST_DIGIT + CST_BEFORE_GEM + CST_GEM_WIDTH) * unit;

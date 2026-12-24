@@ -279,7 +279,7 @@ public static class Program
             gapWindow.Hide();
             return;
         }
-        gapWindow.Show(gap, client, haul.Gems);
+        gapWindow.Show(gap, client, haul.Counter);
     }
 
     private static void Write(string line)

@@ -51,6 +51,19 @@ body:has(#grid[hidden]) .hero{margin-top:clamp(20px,16vh,180px)}
 .stats i{grid-row:span 2}
 .stats b{font:32px/1 var(--pixel);color:var(--ink)}
 .stats span{color:var(--faint);margin-top:3px}
+.next{display:grid;grid-template-columns:auto 1fr auto;gap:10px 22px;align-items:center;border-bottom:1px solid var(--line);padding:20px 0}
+.next[hidden]{display:none}
+.next b{font:24px/1 var(--pixel);color:var(--good)}
+.next p{grid-column:1/-1;color:var(--muted)}
+.next .track{height:14px;background:var(--line)}
+.next .track i{display:block;height:100%;background:var(--good);opacity:.85}
+.versus{border-bottom:1px solid var(--line);padding:22px 0}
+.gaps{display:flex;flex-wrap:wrap;align-items:end;gap:14px 44px;margin-bottom:18px;color:var(--muted)}
+.gaps b{display:block;font:32px/1.15 var(--pixel);color:var(--ink)}
+.gaps span:first-child b{font-size:48px}
+.gaps b.up,.plus.up{color:var(--good)}
+.gaps b.down,.plus.down{color:var(--bad)}
+.plus{margin-left:8px}
 #aimBox{display:grid;grid-template-columns:50% 1fr;gap:5%;align-items:center;margin:32px 0}
 #aim{background:radial-gradient(ellipse,#16110f,transparent 72%)}
 #aim text{font:12px var(--mono);letter-spacing:.4px}
@@ -91,11 +104,11 @@ button.split:hover,tbody tr:has(button):hover{background:#151515;color:white}
 button.split[aria-pressed=true],tbody tr.on{box-shadow:inset 3px 0 #e34124;background:linear-gradient(90deg,#25170b,#160e08 65%,#090704);color:var(--good)}
 .scroll{overflow-x:auto;scrollbar-color:#655548 #0d0d0d}
 table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
-th{text-align:left;padding:0 10px 8px;white-space:nowrap}
+th{text-align:left;padding:0 7px 8px;white-space:nowrap}
 td{padding:0;border-top:1px solid #242424;white-space:nowrap}
-tr button{display:block;width:100%;padding:10px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+tr button{display:block;width:100%;padding:10px 7px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .history td:not(:first-child,:last-child){font:16px var(--pixel)}
-.history td:last-child button{display:flex;gap:20px;align-items:center;justify-content:space-between}
+.history td:last-child button{display:flex;gap:12px;align-items:center;justify-content:space-between}
 .history .sprite{font-size:24px;filter:grayscale(1);opacity:.65}
 tr:is(.on,:hover,:focus-within) .sprite{filter:none;opacity:1}
 .parts th,.parts td{text-align:right;padding:9px 0 9px 14px;vertical-align:top}
@@ -129,7 +142,7 @@ tr:is(.on,:hover,:focus-within) .sprite{filter:none;opacity:1}
   header span{font-size:13px}
   .split{font:clamp(12px,3.1vw,15px) var(--mono);padding:9px 4px 9px 7px;grid-template-columns:28% 12% 10% 16% 15% 19%}
   .split small,.split.labels{font:clamp(10px,2.55vw,13px) var(--mono);letter-spacing:0}
-  #scrapes svg,#homingLine svg{min-width:620px}
+  #scrapes svg,#homingLine svg,#gapLine svg{min-width:620px}
 }
 @media(max-width:580px){
   .intro{min-height:0;width:100%;padding:26px 0}
@@ -180,6 +193,8 @@ tr:is(.on,:hover,:focus-within) .sprite{filter:none;opacity:1}
     <div><i class="sprite" style="--icon:10" aria-hidden="true"></i><b id="rate"></b><span>Hit rate</span></div>
     <div><i class="sprite" aria-hidden="true"></i><b id="kills"></b><span>Kills</span></div>
   </div>
+  <section class="versus" id="versus" hidden><header><h2 id="gapTitle"></h2><span id="gapRead"></span></header><div class="gaps" id="gaps"></div><div class="scroll" id="gapLine"></div></section>
+  <div class="next" id="next" hidden><h2 id="nextHand"></h2><div class="track" aria-hidden="true"><i id="nextBar"></i></div><b id="nextAway"></b><p id="nextText"></p></div>
   <div id="grid" hidden>
     <section id="aimBox" aria-live="polite">
       <div id="aim">
@@ -212,7 +227,7 @@ tr:is(.on,:hover,:focus-within) .sprite{filter:none;opacity:1}
       </div>
       <p class="cap">Records show the share of shots that trailed moving skulls in 21 top runs. Hit rate covers rapid fire only.</p>
     </section>
-    <section class="wide" id="scrapeBox"><header><h2>Gigapede scrapes</h2><span id="scrapeCount"></span></header><div class="scroll" id="scrapes"></div><p class="cap">The bar runs from the first segment to the last. Record runs do it in 4 to 5 seconds when it goes well.</p></section>
+    <section class="wide" id="scrapeBox"><header><h2>Gigapede scrapes</h2><span id="scrapeCount"></span></header><div class="scroll" id="scrapes"></div><p class="cap" id="scrapeNote">The time runs from the first segment to the last. Record runs do it in 4 to 5 seconds when it goes well.</p></section>
     <details id="details">
       <summary><span>Run details</span></summary>
       <ul class="then" id="then"></ul>
@@ -220,11 +235,11 @@ tr:is(.on,:hover,:focus-within) .sprite{filter:none;opacity:1}
         <section class="wide" id="partsBox"><header><h2>You against the record runs</h2><span>21 runs from the official top 100</span></header><div class="scroll"><table class="parts"><thead id="partsHead"></thead><tbody id="parts"></tbody></table></div><div class="levels" id="levels"></div><p class="cap">The small numbers are what record runs do in the same seconds. Gold is ahead and red is well behind. Shotgun and homing daggers don't count toward rapid fire.</p></section>
         <section id="gemBox"><header><h2>Gems</h2><span id="gemRead"></span></header><div id="gemLine"></div></section>
         <section id="skullBox"><header><h2>Skulls alive</h2><span id="skullRead"></span></header><div id="skullLine"></div></section>
-        <section class="wide" id="homingBox"><header><h2>Homing in the bank</h2><span id="homingRead"></span></header><div class="scroll" id="homingLine"></div></section>
+        <section class="wide" id="homingBox"><header><h2>Homing in the bank</h2><span id="homingRead"></span></header><div class="scroll" id="homingLine"></div><p class="cap">Level 4 takes the 150 homing that got you there, so the line starts again from 0.</p></section>
         <section class="wide" id="mapBox"><header><h2>Your last 2 seconds</h2><span id="killer"></span></header><div id="map"></div><p class="cap" id="mapCap"></p></section>
       </div>
     </details>
-    <section id="history" class="history"><header><h2>Your runs</h2><span>Click one to see it</span></header><div class="scroll"><table><thead><tr><th>When</th><th>Lasted</th><th>Gems</th><th>Gems lost</th><th>Rapid fire hit</th><th>Behind</th><th>First fix</th></tr></thead><tbody id="runs"></tbody></table></div></section>
+    <section id="history" class="history"><header><h2>Your runs</h2><span>Click one to see it</span></header><div class="scroll"><table><thead><tr><th>When</th><th>Lasted</th><th>Gems</th><th>Next hand</th><th>Gems lost</th><th>Rapid fire hit</th><th>Behind</th><th>First fix</th></tr></thead><tbody id="runs"></tbody></table></div></section>
   </div>
 </main>
 <script>
@@ -255,7 +270,7 @@ function look(){
 function draw(){
   const run=data.runs.find(r=>r.id===chosen)
   if(!run){
-    $('stats').hidden=$('grid').hidden=$('navigation').hidden=$('meta').hidden=true
+    $('stats').hidden=$('versus').hidden=$('next').hidden=$('grid').hidden=$('navigation').hidden=$('meta').hidden=true
     $('title').textContent='Play a run'
     $('text').textContent='Keep the overlay running and play. This page updates after each death.'
     return
@@ -271,6 +286,8 @@ function draw(){
   $('lost').textContent=run.lost
   $('rate').textContent=run.hitRate+'%'
   $('kills').textContent=run.kills
+  drawVersus(run)
+  drawNext(run)
   $('toDetails').hidden=$('details').hidden=!run.also.length&&!run.compared&&!run.end
   $('then').innerHTML=run.also.map(a=>`<li><b>${a.title}</b>${a.text}</li>`).join('')
   $('grid').hidden=false
@@ -284,6 +301,59 @@ function draw(){
     if(homing)drawLine('homing',run,'homingLine',740,190)
   }
   drawSplits(run);drawEnd(run);drawRuns()
+}
+
+// Your best run is held up against the one it beat, and every other run against your best.
+const isBest=run=>data.best?.ids?.includes(run.id)||data.best?.id===run.id
+const rival=run=>(isBest(run)?data.previous:data.best)||null
+const rivalName=run=>isBest(run)?'your previous best':'your best'
+
+// How many gems a normal run was ahead of its rival at each moment both have a count for. Below 0 is behind.
+function gapsOf(run){
+  const best=rival(run)
+  if(!best||!run.compared)return []
+  return best.gemLine.map((v,i)=>[i*best.step,run.gemLine[i*best.step/run.step]-v]).filter(g=>!Number.isNaN(g[1]))
+}
+const signed=v=>v>0?'+'+v:v<0?'−'+-v:'0',side=v=>v>0?'up':v<0?'down':''
+
+function drawVersus(run){
+  const all=gapsOf(run)
+  $('versus').hidden=all.length<2
+  if(all.length<2)return
+  const best=rival(run),name=rivalName(run),end=best.seconds<run.seconds-1?`when ${name} ended,`:'at the end,'
+  $('gapTitle').textContent=`Gems against ${name}`
+  const last=all.at(-1),most=all.reduce((a,b)=>b[1]>a[1]?b:a),least=all.reduce((a,b)=>b[1]<a[1]?b:a)
+  const fact=(g,label)=>`<span><b class="${side(g[1])}">${signed(g[1])}</b>${label} at ${g[0]} s</span>`
+  $('gaps').innerHTML=fact(last,(last[1]>0?'Ahead ':last[1]<0?'Behind ':'Level ')+end)+(most[1]>0?fact(most,'Most ahead,'):'')+(least[1]<0?fact(least,'Furthest behind,'):'')
+  const W=900,H=170,left=42,foot=22,until=last[0],high=Math.max(3,most[1]*1.1),low=Math.min(-3,least[1]*1.1)
+  const x=t=>left+(W-left-4)*t/until,y=v=>4+(H-foot-8)*(high-v)/(high-low),zero=y(0)
+  const line=all.map(g=>x(g[0]).toFixed(1)+' '+y(g[1]).toFixed(1)).join('L'),tick=[1,2,5,10,20,50,100,200,500,1000].find(t=>(high-low)/t<=5)??2000
+  let g=`<defs><clipPath id="over"><rect width="${W}" height="${zero}"/></clipPath><clipPath id="under"><rect y="${zero}" width="${W}" height="${H-zero}"/></clipPath></defs>`
+  for(let v=Math.ceil(low/tick)*tick;v<=high;v+=tick)g+=`<line x1="${left}" x2="${W-4}" y1="${y(v)}" y2="${y(v)}" stroke="${v?'var(--line)':'var(--faint)'}"/><text x="${left-8}" y="${y(v)+4}" text-anchor="end">${signed(v)}</text>`
+  for(const [clip,color] of [['over','var(--good)'],['under','var(--bad)']])g+=`<g clip-path="url(#${clip})"><path d="M${x(0)} ${zero}L${line}L${x(until)} ${zero}Z" fill="${color}" opacity=".2"/><path d="M${line}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round"/></g>`
+  g+=`<line id="gapMark" y1="0" y2="${H-foot}" stroke="#ffffff55" visibility="hidden"/><text x="${left}" y="${H-3}">0 s</text><text x="${W-4}" y="${H-3}" text-anchor="end">${until} s</text>`
+  const box=$('gapLine'),read=$('gapRead'),idle=`Y${name.slice(1)} lasted ${long(best)} s`
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gems ahead of ${name} over time, gold when ahead and red when behind">${g}</svg>`
+  read.textContent=idle
+  box.onpointermove=e=>{
+    const r=box.querySelector('svg').getBoundingClientRect(),near=clamp(((e.clientX-r.left)/r.width*W-left)/(W-left-4),0,1)*(all.length-1),[t,v]=all[Math.round(near)]
+    const m=$('gapMark');m.setAttribute('x1',x(t));m.setAttribute('x2',x(t));m.setAttribute('visibility','visible')
+    read.textContent=`${t} s, ${signed(v)} gems`
+  }
+  box.onpointerleave=()=>{$('gapMark').setAttribute('visibility','hidden');read.textContent=idle}
+}
+
+// How far the next hand was when the run ended.
+function drawNext(run){
+  const n=run.next,got=n?.reachedAt!=null
+  $('next').hidden=!n
+  if(!n)return
+  const away=n.goal-n.held,without=away-n.fired,what=n.hand===4?'homing':'gems'
+  $('nextHand').textContent=`Level ${n.hand} hand`
+  $('nextBar').style.width=(got?100:100*n.held/n.goal)+'%'
+  $('nextAway').textContent=got?`Got it at ${Math.floor(n.reachedAt)} s`:`${plural(away,'gem')} away`
+  $('nextText').hidden=got
+  $('nextText').textContent=`You died with ${n.held} of the ${n.goal} ${what} it takes.`+(n.fired?` Without the ${n.fired} homing you fired, you would have ${without>0?`been ${plural(without,'gem')} away`:'had it'}.`:'')
 }
 
 function drawParts(run){
@@ -300,27 +370,29 @@ function drawParts(run){
   $('levels').innerHTML=run.levels.map(l=>`<span class="${(l.yours??run.seconds)>l.high?'bad':l.yours!=null&&l.yours<l.low?'ahead':''}">Level ${l.number} <b>${l.yours==null?'not reached':l.yours+' s'}</b> (records ${l.low} to ${l.high} s)</span>`).join('')
 }
 
-// Your line over the shaded range of the record runs. Point at it to read the numbers.
+// Your line and your best run's over the shaded range of the record runs. Point at it to read the numbers.
 function drawLine(name,run,key,W,H){
   const mine=run[key],band=data.records[key],gap=data.records.step,end=(mine.length-1)*run.step
+  const best=rival(run),pace=best?best[key].filter((_,i)=>i*best.step<=end):[]
   const shown=band.filter((_,i)=>i*gap<=end+gap),left=34,foot=20
-  const top=Math.max(4,...mine,...shown.map(b=>b[2]))*1.06,x=t=>left+(W-left-4)*clamp(t/end,0,1),y=v=>(H-foot)*(1-v/top)+2
+  const top=Math.max(4,...mine,...pace,...shown.map(b=>b[2]))*1.06,x=t=>left+(W-left-4)*clamp(t/end,0,1),y=v=>(H-foot)*(1-v/top)+2
   const path=pts=>pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L')
   const at=i=>x(Math.min(i*gap,end))
   const nice=top>40?Math.pow(10,Math.floor(Math.log10(top))):top>12?10:5,tick=top/nice>5?nice*2:top/nice<2?nice/2:nice
   let g=''
   for(let v=0;v<top;v+=tick)g+=`<line x1="${left}" x2="${W-4}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${left-8}" y="${y(v)+4}" text-anchor="end">${v}</text>`
   if(shown.length>1)g+=`<path d="M${path(shown.map((b,i)=>[at(i),y(b[2])]))}L${path(shown.map((b,i)=>[at(i),y(b[0])]).reverse())}Z" fill="#ffd26a2e"/><path d="M${path(shown.map((b,i)=>[at(i),y(b[1])]))}" fill="none" stroke="var(--good)" stroke-width="1.2" opacity=".7"/>`
+  if(pace.length>1)g+=`<path d="M${path(pace.map((v,i)=>[x(i*best.step),y(v)]))}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round"/>`
   g+=`<path d="M${path(mine.map((v,i)=>[x(i*run.step),y(v)]))}" fill="none" stroke="var(--hot)" stroke-width="2.2" stroke-linejoin="round"/>`
   g+=`<line id="${name}Mark" y1="0" y2="${H-foot}" stroke="#ffffff55" visibility="hidden"/><text x="${left}" y="${H-3}">0 s</text><text x="${W-4}" y="${H-3}" text-anchor="end">${end} s</text>`
   const box=$(name+'Line')
-  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Your run in red over the range of the record runs in gold">${g}</svg>`
-  const read=$(name+'Read'),idle='<i class="key" style="background:var(--hot)"></i>you <i class="key" style="background:#ffd26a80;margin-left:10px"></i>records'
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Your run in red${best?` and ${rivalName(run)} in white`:''} over the range of the record runs in gold">${g}</svg>`
+  const read=$(name+'Read'),idle='<i class="key" style="background:var(--hot)"></i>you '+(best?`<i class="key" style="background:var(--ink);margin-left:10px"></i>${rivalName(run)}, ${long(best)} s `:'')+'<i class="key" style="background:#ffd26a80;margin-left:10px"></i>records'
   read.innerHTML=idle
   box.onpointermove=e=>{
     const r=box.querySelector('svg').getBoundingClientRect(),t=clamp(((e.clientX-r.left)/r.width*W-left)/(W-left-4),0,1)*end,b=band[Math.min(band.length-1,Math.round(t/gap))]
     const m=$(name+'Mark');m.setAttribute('x1',x(t));m.setAttribute('x2',x(t));m.setAttribute('visibility','visible')
-    read.textContent=`${Math.round(t)} s, you ${mine[Math.round(t/run.step)]}`+(b?`, records ${b[0]} to ${b[2]}`:'')
+    read.textContent=`${Math.round(t)} s, you ${mine[Math.round(t/run.step)]}`+(pace[Math.round(t/best?.step)]!=null?`, best ${pace[Math.round(t/best.step)]}`:'')+(b?`, records ${b[0]} to ${b[2]}`:'')
   }
   box.onpointerleave=()=>{$(name+'Mark').setAttribute('visibility','hidden');read.innerHTML=idle}
 }
@@ -329,12 +401,15 @@ function drawScrapes(run){
   const all=run.scrapes.slice(0,12)
   $('scrapeBox').hidden=!all.length
   if(!all.length)return
-  const dead=run.scrapes.filter(s=>s.took!=null)
-  $('scrapeCount').textContent=`${dead.length} of ${run.scrapes.length} killed`
-  const W=740,left=90,row=26,H=all.length*row,most=Math.max(10,...dead.map(s=>s.took)),x=v=>left+(W-left-170)*clamp(v/most,0,1)
-  $('scrapes').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="How long each Gigapede scrape took">`+all.map((s,i)=>{
-    const y=i*row+3,long=s.took==null?0:s.took
-    return `<text x="0" y="${y+13}">at ${Math.round(s.at)} s</text>`+(s.took==null?'':`<rect x="${left}" y="${y}" width="${Math.max(3,x(long)-left)}" height="16" fill="${long<=5?'var(--good)':'var(--hot)'}" opacity=".85"/>`)+`<text x="${x(long)+8}" y="${y+13}" style="fill:var(--ink)">${s.took==null?s.segments+' of 50 segments':long.toFixed(1)+' seconds'}</text>`
+  const dead=run.scrapes.filter(s=>s.took!=null).length
+  // In a normal run they come in together. In the practice arena each has its own time.
+  const together=all.every(s=>Math.round(s.at)===Math.round(all[0].at))
+  $('scrapeCount').textContent=(together?`Came in at ${Math.round(all[0].at)} s, `:'')+`${dead} of ${run.scrapes.length} killed`
+  $('scrapeNote').hidden=!dead
+  const W=740,left=together?110:190,row=26,H=all.length*row,full=W-left-200
+  $('scrapes').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="How many segments of each Gigapede you broke">`+all.map((s,i)=>{
+    const y=i*row+3,killed=s.took!=null,broke=killed?1:clamp(s.segments/50,0,1)
+    return `<text x="0" y="${y+13}">Gigapede ${i+1}${together?'':`, ${Math.round(s.at)} s`}</text><rect x="${left}" y="${y}" width="${full}" height="16" fill="var(--line)"/>`+(broke?`<rect x="${left}" y="${y}" width="${full*broke}" height="16" fill="${killed?'var(--good)':'var(--hot)'}" opacity=".85"/>`:'')+`<text x="${left+full+12}" y="${y+13}" style="fill:var(--ink)">${killed?`Killed in ${s.took.toFixed(1)} s`:s.segments+' of 50 segments'}</text>`
   }).join('')+'</svg>'
 }
 
@@ -427,9 +502,15 @@ function drawRuns(){
   const day=t=>new Date(t).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).replaceAll(':','.')
   $('runs').replaceChildren(...data.runs.slice(0,20).map(r=>{
     const tr=document.createElement('tr');tr.className=r.id===chosen?'on':''
-    for(const v of [r.record?'Your record':day(r.ended),long(r)+' s',r.gems,r.lost,r.hitRate+'%',r.moving>=15?r.behind+'%':'too few',r.fix.title]){
+    for(const v of [r.record?'Your record':day(r.ended),long(r)+' s',r.gems,!r.next?'—':r.next.reachedAt!=null?'got level 4':`${r.next.goal-r.next.held} to level ${r.next.hand}`,r.lost,r.hitRate+'%',r.moving>=15?r.behind+'%':'too few',r.fix.title]){
       const td=document.createElement('td'),b=document.createElement('button');b.textContent=v;b.tabIndex=td.parentNode||tr.children.length?-1:0
       b.onclick=()=>{chosen=r.id;draw();scrollTo({top:0,behavior:'smooth'})};td.append(b);tr.append(td)}
+    const gap=gapsOf(r).at(-1)
+    if(gap){
+      const plus=document.createElement('span');plus.className='plus '+side(gap[1]);plus.textContent=signed(gap[1])
+      plus.title=`Gems against ${rivalName(r)} at ${gap[0]} s`
+      tr.children[2].firstChild.append(plus)
+    }
     const eye=document.createElement('i')
     eye.className='sprite';eye.style.setProperty('--icon',7);eye.setAttribute('aria-hidden','true')
     tr.lastChild.firstChild.append(eye)

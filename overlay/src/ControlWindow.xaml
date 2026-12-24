@@ -359,6 +359,7 @@
               <RadioButton Style="{StaticResource Chip}" Margin="0,0,8,8" GroupName="Seconds" Tag="174" Content="174, Centipede and spiders"/>
               <RadioButton Style="{StaticResource Chip}" Margin="0,0,8,8" GroupName="Seconds" Tag="229" Content="229, six squids"/>
               <RadioButton Style="{StaticResource Chip}" Margin="0,0,8,8" GroupName="Seconds" Tag="259" Content="259, Gigapedes"/>
+              <RadioButton Style="{StaticResource Chip}" Margin="0,0,8,8" GroupName="Seconds" Tag="350" Content="350, Leviathan"/>
               <TextBox x:Name="OwnSecond" Style="{StaticResource Box}" Margin="0,0,0,8" MinWidth="110" Tag="Up to 1000" MaxLength="4" AutomationProperties.Name="Your own second to start at, up to 1000"/>
             </WrapPanel>
             <StackPanel x:Name="HomingChoice">
@@ -394,7 +395,6 @@
                 <TextBlock Style="{StaticResource Note}" Text="Counts the gems that disappear and the ones spiders eat, from the start of the run until you die."/>
               </StackPanel>
             </CheckBox>
-            <TextBlock x:Name="LateText" Style="{StaticResource Note}" Margin="0,10,0,0" Text="No farming gives you what you would hold by then without missing a gem or using any homing. Gems farmed are added on top and can take you to the next hand. My best run gives you what you had then in your longest normal run. Only what spawns from that second on comes in."/>
           </StackPanel>
 
           <StackPanel x:Name="DeathPart" Margin="0,14,0,0">

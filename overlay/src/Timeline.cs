@@ -21,7 +21,16 @@ public sealed class Timeline
 
     public int Seconds => _rows[0].Length - 1;
 
-    private Timeline(int[][] rows) => _rows = rows;
+    /// <summary>
+    /// The second it had the level 4 hand, 0 when it started with it, or null when it never got there.
+    /// </summary>
+    public Int32? LevelFourAt { get; }
+
+    private Timeline(int[][] rows, Int32? levelFourAt)
+    {
+        _rows = rows;
+        LevelFourAt = levelFourAt;
+    }
 
     public int this[Count what, int second] => _rows[(int)what][Math.Clamp(second, 0, Seconds)];
 
@@ -78,9 +87,17 @@ public sealed class Timeline
         for (Count what = 0; what < Count.Homing; what++)
             for (int s = 1; s <= seconds; s++) rows[(int)what][s] += rows[(int)what][s - 1];
 
-        int short3 = GemsBeforeHoming(run.Gear);
-        for (int s = 0; s <= seconds; s++)
-            rows[(int)Count.Homing][s] = Math.Max(0, rows[(int)Count.Gems][s] - short3 - rows[(int)Count.HomingUsed][s]);
+        // Tick by tick, because a run can get to level 4 and fire homing within the same second.
+        Int32[] gems = new Int32[seconds * 60 + 1], used = new Int32[seconds * 60 + 1];
+        foreach (Int32 tick in run.PickedUp.Where(tick => tick + 1 < gems.Length)) gems[tick + 1]++;
+        foreach (Dagger dagger in run.Daggers.Where(dagger => dagger.SpendsHoming && dagger.Tick + 1 < used.Length)) used[dagger.Tick + 1]++;
+        for (Int32 t = 1; t < gems.Length; t++)
+        {
+            gems[t] += gems[t - 1];
+            used[t] += used[t - 1];
+        }
+        (Int32[] homing, Int32? levelFour) = HomingOver(gems, used, run.Gear);
+        for (Int32 s = 0; s <= seconds; s++) rows[(int)Count.Homing][s] = homing[s * 60];
 
         foreach (Enemy e in run.Enemies)
         {
@@ -88,7 +105,35 @@ public sealed class Timeline
             int[] row = rows[(int)(e.IsSquid ? Count.Squids : Count.Skulls)];
             for (int s = (e.From + 59) / 60; s <= seconds && s * 60 < e.Until; s++) row[s]++;
         }
-        return new Timeline(rows);
+        return new Timeline(rows, (levelFour + 59) / 60);
+    }
+
+    /// <summary>
+    /// Works out the homing held at every step of a run. Getting to 150 makes the hand level 4,
+    /// which takes all 150 and starts again from 0.
+    /// </summary>
+    /// <param name="gems">The gems picked up so far, step by step.</param>
+    /// <param name="used">The homing fired so far, step by step.</param>
+    /// <param name="gear">What the arena gave at the start.</param>
+    /// <returns>The homing at every step, and the step it got to level 4 if it did.</returns>
+    public static (Int32[] Homing, Int32? LevelFourAt) HomingOver(Int32[] gems, Int32[] used, Gear gear)
+    {
+        const Int32 CST_LEVEL_4 = 150;
+        Int32[] homing = new Int32[gems.Length];
+        Int32 before = GemsBeforeHoming(gear);
+        Int32? levelFourAt = gear.Hand >= 4 ? 0 : null;
+        for (Int32 i = 0; i < gems.Length; i++)
+        {
+            Int32 held = gems[i] - before - used[i];
+            if (levelFourAt == null && held >= CST_LEVEL_4)
+            {
+                levelFourAt = i;
+                before += CST_LEVEL_4;
+                held -= CST_LEVEL_4;
+            }
+            homing[i] = Math.Max(0, held);
+        }
+        return (homing, levelFourAt);
     }
 
     /// <summary>
@@ -187,7 +232,9 @@ public sealed class Timeline
             int seconds = from.ReadInt32();
             int[][] rows = [.. Enumerable.Range(0, Kinds).Select(_ => new int[seconds + 1])];
             foreach (int[] row in rows) for (int s = 0; s <= seconds; s++) row[s] = from.ReadInt16() + (s > 0 ? row[s - 1] : 0);
-            all.Add(new Timeline(rows));
+            // The file was made before level 4 was known to take the homing, so that part is worked out again.
+            (rows[(int)Count.Homing], Int32? levelFour) = HomingOver(rows[(int)Count.Gems], rows[(int)Count.HomingUsed], new Gear(Hand: 1, Gems: 0));
+            all.Add(new Timeline(rows, levelFour));
         }
         return all;
     }
