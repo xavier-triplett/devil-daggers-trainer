@@ -287,7 +287,7 @@ public sealed class HomingTracker
         {
             result = close ? Result.TooEarly : Result.TooLate;
         }
-        _history.Add(new HistoryDot(result, Loose: false));
+        _history.Add(new HistoryDot(result));
         if (_history.Count > CST_HISTORY)
         {
             _history.RemoveAt(0);
@@ -373,7 +373,7 @@ public sealed class HomingTracker
         Result fill = _holding && _held > above.Hi ? Result.TooLate : Result.None;
         Current = new View(_result, _word, _detail, _streak, _best, [.. _history], _holding ? [] : [.. _marks],
             BandFrom: exact.Lo / bar, BandTo: (exact.Hi + 1) / bar, GunFrom: under.Lo / bar, GunTo: (above.Hi + 1) / bar,
-            Level: 0, Hidden: Blind || (Hides && _hidden), FillFrom: _holding ? _origin : null, FillAt: null, FillResult: fill)
+            Hidden: Blind || (Hides && _hidden), FillFrom: _holding ? _origin : null, FillAt: null, FillResult: fill)
         {
             BarMs = bar * Gun.TickMs,
             Number = _target,

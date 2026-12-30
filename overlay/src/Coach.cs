@@ -14,7 +14,7 @@ public sealed record Cell(double Yours, double Low, double High, bool Worse);
 public sealed record Part(int From, int To, string Name, List<Cell?> Cells,
     int Moving, double Behind, double Ahead, List<double[]> Aim);
 public sealed record Level(int Number, int? Yours, double Low, double High);
-public sealed record Scrape(string Name, double At, int Segments, double? Wait, double? Took);
+public sealed record Scrape(string Name, double At, int Segments, double? Wait, double? Took, Int32[] Left, Int32[] Missed);
 
 /// <summary>
 /// How close a run ended to the next hand. Held and Goal are gems up to level 3 and homing for level 4.
@@ -107,8 +107,7 @@ public static class Coach
             }
 
         double began = run.Began > 0 ? run.Began : run.StartTime;
-        List<Scrape> scrapes = [.. run.Enemies.Where(e => e.Kind == Kind.Gigapede).Select(e => new Scrape(Name(e.Kind), Math.Round(began + e.From / 60.0, 1), e.Breaks.Count,
-            e.Breaks.Count > 0 ? Math.Round((e.Breaks[0] - e.From) / 60.0, 1) : null, e.KilledAt is { } done ? Math.Round((done - e.Breaks[0]) / 60.0, 1) : null))];
+        List<Scrape> scrapes = [.. run.Enemies.Where(e => e.Kind == Kind.Gigapede).Select(e => ScrapeOf(e, began))];
 
         int moving = mine[Count.Moving, last];
         (double Low, double Mid, double High) usual = Records.Range(Math.Min(last, 1000), t => Behind.Of(t, 0, Math.Min(last, 1000))) ?? default;
@@ -147,11 +146,11 @@ public static class Coach
     /// </summary>
     /// <param name="run">The run.</param>
     /// <param name="began">The second it began at.</param>
-    /// <returns>The hand and what was still missing, or null when the run started with the last one.</returns>
+    /// <returns>The hand and what was still missing, or null when the run started with the last one or without collecting gems.</returns>
     private static NextHand? NextFor(Replay run, Double began)
     {
         const Int32 CST_LEVEL_2 = 10, CST_LEVEL_3 = 70, CST_HOMING = 150;
-        if (run.Gear.Hand >= 4)
+        if (run.Gear.Hand >= 4 || !run.Gear.CollectsGems)
         {
             return null;
         }
@@ -223,6 +222,21 @@ public static class Coach
         if (!HitRate.Enough(mine, from, to) || Records.Range(to, t => HitRate.Of(t, from, to)) is not var (low, _, high)) return null;
         double yours = HitRate.Of(mine, from, to);
         return yours < low - HitRate.Slack ? $"{yours:0}% of your rapid fire hit there, and record runs land {low:0} to {high:0}%." : null;
+    }
+
+    private static Scrape ScrapeOf(Enemy gigapede, Double began)
+    {
+        Double? wait = null, took = null;
+        if (gigapede.Breaks.Count > 0)
+        {
+            wait = Math.Round((gigapede.Breaks[0] - gigapede.From) / 60.0, 1);
+        }
+        if (gigapede.KilledAt != null)
+        {
+            took = Math.Round((gigapede.KilledAt.Value - gigapede.Breaks[0]) / 60.0, 1);
+        }
+        Segments segments = Segments.Of(gigapede);
+        return new Scrape(Name(gigapede.Kind), Math.Round(began + gigapede.From / 60.0, 1), gigapede.Breaks.Count, wait, took, segments.Left, segments.Missed);
     }
 
     private static Advice AboutScrapes(List<Scrape> all)

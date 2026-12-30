@@ -144,6 +144,11 @@ public sealed class Timeline
     /// <returns>The gems to go, below 0 when you start holding homing.</returns>
     public static Int32 GemsBeforeHoming(Gear gear)
     {
+        const Int32 CST_NEVER = 1000000000;
+        if (!gear.CollectsGems)
+        {
+            return CST_NEVER;
+        }
         return gear.Hand switch { >= 3 => -gear.Gems, 2 => 60 - gear.Gems, _ => 70 - gear.Gems };
     }
 

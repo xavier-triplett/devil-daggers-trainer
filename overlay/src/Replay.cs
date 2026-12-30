@@ -22,6 +22,11 @@ public sealed class Dagger
     /// Whether firing it used up one of the homing daggers you were holding.
     /// </summary>
     public Boolean SpendsHoming => Type is 4 or 6;
+
+    /// <summary>
+    /// How much of an enemy's health one hit takes.
+    /// </summary>
+    public Int32 Damage => Homing ? 10 : 1;
     // Units a second, measured from real runs. Shotgun daggers fly a lot faster.
     public float Speed => Shotgun ? 75 : 53.5f;
 }
@@ -104,7 +109,10 @@ public sealed class Replay
 {
     public static readonly byte[] Marker = "ddrpl."u8.ToArray();
     public static readonly byte[] Leaderboard = "DF_RPL2"u8.ToArray();
-    private static readonly Dictionary<int, int> SpawnSize = new() { [1] = 30, [3] = 32, [4] = 32, [5] = 32, [6] = 45, [7] = 64, [12] = 64, [15] = 64, [8] = 16, [9] = 16, [10] = 28, [11] = 4, [13] = 20 };
+    // What every run's events start with, and the events the live coach needs too.
+    public static readonly byte[] EventsStart = Convert.FromHexString("0555700f1555700f1555700f15");
+    public const byte CST_SPAWN = 0x00, CST_HIT = 0x05, CST_TICK = 0x09;
+    public static readonly Dictionary<int, int> SpawnSize = new() { [1] = 30, [3] = 32, [4] = 32, [5] = 32, [6] = 45, [7] = 64, [12] = 64, [15] = 64, [8] = 16, [9] = 16, [10] = 28, [11] = 4, [13] = 20 };
     private static readonly DateTime GameBirthday = new(2016, 2, 18, 0, 0, 0, DateTimeKind.Utc);
 
     public DateTime Ended { get; }
@@ -170,6 +178,18 @@ public sealed class Replay
         return tidy.ToArray();
     }
 
+    /// <summary>
+    /// Unpacks the events of a run the way the game holds them while you play.
+    /// </summary>
+    /// <param name="file">The replay file.</param>
+    /// <returns>The events.</returns>
+    public static byte[] Events(byte[] file)
+    {
+        if (IsLeaderboard(file)) return Unpack(file, EventsAt(file)).ToArray();
+        int at = 80 + BitConverter.ToInt32(file, 50), arena = BitConverter.ToInt32(file, at);
+        return Unpack(file, at + 8 + arena).ToArray();
+    }
+
     public static bool IsLeaderboard(ReadOnlySpan<byte> file) => file.StartsWith(Leaderboard);
 
     // After the marker, the name and one more short block.
@@ -203,7 +223,7 @@ public sealed class Replay
             byte what = d[i++];
             switch (what)
             {
-                case 0x00:
+                case CST_SPAWN:
                     int type = d[i++];
                     id++;
                     ReadOnlySpan<byte> s = d.Slice(i, SpawnSize[type]);
@@ -233,7 +253,7 @@ public sealed class Replay
                     i += 22;
                     break;
                 case 0x04: i += 10; break;
-                case 0x05:
+                case CST_HIT:
                     int a = BitConverter.ToInt32(d[i..]), b = BitConverter.ToInt32(d[(i + 4)..]);
                     if (daggers.TryGetValue(b, out Dagger? by) && enemies.TryGetValue(a, out Enemy? hit))
                     {
@@ -246,7 +266,7 @@ public sealed class Replay
                     break;
                 case 0x06: PickedUp.Add(tick); break;
                 case 0x07: i += 28; break;
-                case 0x09:
+                case CST_TICK:
                     Ticks.Add(new Input(d[i] != 0, d[i + 1] != 0, d[i + 2] != 0, d[i + 3] != 0, d[i + 4], d[i + 5], BitConverter.ToInt16(d[(i + 7)..]), BitConverter.ToInt16(d[(i + 9)..])));
                     i += 11;
                     if (Ticks.Count == 1) { LookSpeed = BitConverter.ToSingle(d[i..]); i += 4; }
@@ -314,7 +334,7 @@ public sealed class Replay
             // Skulls are hurt anywhere. Everything else only on the right part.
             int part = gems ? by.Part : 0;
             if (part < 0 || part >= parts || taken[part] >= health) continue;
-            if ((taken[part] += by.Homing ? 10 : 1) < health) continue;
+            if ((taken[part] += by.Damage) < health) continue;
             e.Breaks.Add(tick);
             if (e.HasGems) Dropped.Add(tick);
             if (e.Breaks.Count == parts) { e.KilledAt = tick; break; }

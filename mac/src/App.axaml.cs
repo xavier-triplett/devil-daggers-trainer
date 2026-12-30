@@ -95,10 +95,6 @@ public partial class App : Application
             {
                 Program.Runs.LookForSaved();
             }
-            if (Program.Settings.Level != Program.Tracker.Level)
-            {
-                _controls.Save();
-            }
         }
         Boolean waiting = playing && !game!.Ready;
         if (!waiting)
@@ -204,12 +200,11 @@ public partial class App : Application
             numbers.Add(Checked(name, () => _controls.Numbers == choice, () => _controls.AskFor(choice), NativeMenuItemToggleType.Radio));
         }
         NativeMenuItem start = Item("Start Devil Daggers", () => Say(_controls.StartGame().Text));
-        NativeMenuItem shotgunHarder = Checked("Make shotgun harder as I improve", () => _controls.ShotgunHarder, () => _controls.ShotgunHarder = !_controls.ShotgunHarder);
         NativeMenuItem homingHarder = Checked("Make homing harder as I improve", () => _controls.HomingHarder, () => _controls.HomingHarder = !_controls.HomingHarder);
         refresh.Add(() =>
         {
             start.IsEnabled = !_controls.GameOpen;
-            shotgunHarder.IsEnabled = homingHarder.IsEnabled = !_controls.Blind;
+            homingHarder.IsEnabled = !_controls.Blind;
         });
         NativeMenu menu =
         [
@@ -219,8 +214,8 @@ public partial class App : Application
             new NativeMenuItemSeparator(),
             new NativeMenuItem("Arena") { Menu = arenas },
             Checked("Compare with my best run", () => _controls.AgainstBest, () => _controls.AgainstBest = !_controls.AgainstBest),
+            Checked("Show shotgun bar in late starts", () => _controls.LateShotgun, () => _controls.LateShotgun = !_controls.LateShotgun),
             new NativeMenuItem("Homing numbers") { Menu = numbers },
-            shotgunHarder,
             homingHarder,
             Checked("Blind mode", () => _controls.Blind, () => _controls.Blind = !_controls.Blind),
             new NativeMenuItemSeparator(),

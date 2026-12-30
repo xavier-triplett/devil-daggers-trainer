@@ -19,7 +19,7 @@
   </ItemGroup>
   <ItemGroup>
     <!-- Everything that isn't about Windows itself is the same code. -->
-    <Compile Include="../../overlay/src/Coach.cs;../../overlay/src/Controls.cs;../../overlay/src/Files.cs;../../overlay/src/Game.cs;../../overlay/src/Homing.cs;../../overlay/src/LateStart.cs;../../overlay/src/Pace.cs;../../overlay/src/Replay.cs;../../overlay/src/Steam.cs;../../overlay/src/Timeline.cs;../../overlay/src/Tracker.cs"
+    <Compile Include="../../overlay/src/Coach.cs;../../overlay/src/Controls.cs;../../overlay/src/Files.cs;../../overlay/src/Game.cs;../../overlay/src/Homing.cs;../../overlay/src/LateStart.cs;../../overlay/src/LiveRun.cs;../../overlay/src/Pace.cs;../../overlay/src/Replay.cs;../../overlay/src/Steam.cs;../../overlay/src/Timeline.cs;../../overlay/src/Tracker.cs"
              Link="shared/%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../overlay/src/records.bin" LogicalName="records" />
     <AvaloniaResource Include="../../overlay/art/*.png;../../overlay/art/*.ttf" Link="Assets/%(Filename)%(Extension)" />

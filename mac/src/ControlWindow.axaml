@@ -257,12 +257,29 @@
           </StackPanel>
 
           <StackPanel x:Name="GigapedePart" Margin="0,14,0,0">
-            <TextBlock Text="Hand to start with" FontWeight="SemiBold" Margin="0,0,0,8"/>
+            <TextBlock Text="Hand" FontWeight="SemiBold" Margin="0,0,0,8"/>
             <StackPanel Orientation="Horizontal">
               <RadioButton x:Name="Level3" Classes="chip" GroupName="GigapedeHands" Content="Level 3"/>
               <RadioButton x:Name="Level4" Classes="chip" GroupName="GigapedeHands" Content="Level 4"/>
             </StackPanel>
-            <TextBlock Classes="note" Margin="0,10,0,0" Text="Level 3 starts with 100 homing and turns into level 4 at 150, like in a normal run. Level 4 starts with 1000."/>
+            <TextBlock Text="Gigapedes at a time" FontWeight="SemiBold" Margin="0,14,0,8"/>
+            <WrapPanel x:Name="GigapedeCounts">
+              <RadioButton Classes="chip" Margin="0,0,8,8" GroupName="GigapedeCounts" Tag="1" Content="1"/>
+              <RadioButton Classes="chip" Margin="0,0,8,8" GroupName="GigapedeCounts" Tag="2" Content="2"/>
+              <RadioButton Classes="chip" Margin="0,0,8,8" GroupName="GigapedeCounts" Tag="3" Content="3"/>
+              <RadioButton Classes="chip" Margin="0,0,8,8" GroupName="GigapedeCounts" Tag="4" Content="4"/>
+              <RadioButton Classes="chip" Margin="0,0,8,8" GroupName="GigapedeCounts" Tag="5" Content="5"/>
+              <TextBox x:Name="OwnGigapedeCount" Classes="box" Margin="0,0,0,8" MinWidth="110" Watermark="Up to 10" MaxLength="2" AutomationProperties.Name="Your own number of Gigapedes at a time, up to 10"/>
+            </WrapPanel>
+            <TextBlock Text="Seconds between waves" FontWeight="SemiBold" Margin="0,14,0,8"/>
+            <WrapPanel x:Name="GigapedeGaps">
+              <RadioButton Classes="chip" Margin="0,0,8,8" GroupName="GigapedeGaps" Tag="5" Content="5"/>
+              <RadioButton Classes="chip" Margin="0,0,8,8" GroupName="GigapedeGaps" Tag="10" Content="10"/>
+              <RadioButton Classes="chip" Margin="0,0,8,8" GroupName="GigapedeGaps" Tag="15" Content="15"/>
+              <RadioButton Classes="chip" Margin="0,0,8,8" GroupName="GigapedeGaps" Tag="20" Content="20"/>
+              <RadioButton Classes="chip" Margin="0,0,8,8" GroupName="GigapedeGaps" Tag="30" Content="30"/>
+              <TextBox x:Name="OwnGigapedeGap" Classes="box" Margin="0,0,0,8" MinWidth="110" Watermark="1 to 300" MaxLength="3" AutomationProperties.Name="Your own seconds between waves, 1 to 300"/>
+            </WrapPanel>
           </StackPanel>
 
           <StackPanel x:Name="LatePart" Margin="0,14,0,0">
@@ -308,6 +325,12 @@
                 <TextBlock Classes="note" Text="Counts the gems that disappear and the ones spiders eat, from the start of the run until you die."/>
               </StackPanel>
             </CheckBox>
+            <CheckBox x:Name="LateShotgun" Classes="switch" AutomationProperties.Name="Show shotgun bar">
+              <StackPanel>
+                <TextBlock Text="Show shotgun bar" FontWeight="SemiBold"/>
+                <TextBlock Classes="note" Text="The bar from shotgun practice, below the crosshair. You can switch it during a run, and rapid fire doesn't count as a miss."/>
+              </StackPanel>
+            </CheckBox>
           </StackPanel>
 
           <StackPanel x:Name="DeathPart" Margin="0,14,0,0">
@@ -322,12 +345,6 @@
             <StackPanel>
               <TextBlock Text="Compare with my best run" FontWeight="SemiBold"/>
               <TextBlock x:Name="AgainstBestNote" Classes="note"/>
-            </StackPanel>
-          </CheckBox>
-          <CheckBox x:Name="ShotgunHarder" Classes="switch" AutomationProperties.Name="Make shotgun harder as I improve">
-            <StackPanel>
-              <TextBlock Text="Progressive shotgun timing" FontWeight="SemiBold"/>
-              <TextBlock Classes="note" Text="Six clean shots narrow the target. After two reductions, the bar disappears."/>
             </StackPanel>
           </CheckBox>
           <CheckBox x:Name="HomingHarder" Classes="switch" AutomationProperties.Name="Make homing harder as I improve">

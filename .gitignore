@@ -1,6 +1,8 @@
 # Your own runs and settings
 overlay/runs/
 overlay/coach-data.js
+overlay/live-data.js
+overlay/live-data.js.new
 overlay/settings.json
 overlay/sensitivity.json
 *.log

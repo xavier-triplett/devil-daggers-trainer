@@ -65,6 +65,8 @@ public partial class ControlWindow : Window
         };
         Connect(Seconds, OwnSecond, StartAtSecond);
         Connect(Homings, OwnHoming, StartWithHoming);
+        Connect(GigapedeCounts, OwnGigapedeCount, text => ChangeGigapedes(text, _controls.GigapedesAtOnce, count => _controls.ChangeGigapedes(count, _controls.GigapedeGap)));
+        Connect(GigapedeGaps, OwnGigapedeGap, text => ChangeGigapedes(text, _controls.GigapedeGap, gap => _controls.ChangeGigapedes(_controls.GigapedesAtOnce, gap)));
         NoFarming.Click += (_, _) => Farm(0);
         const Int32 CST_FARM_STEP = 1;
         LessFarmed.Click += (_, _) => Farm(_controls.StartFarmed - CST_FARM_STEP);
@@ -91,8 +93,12 @@ public partial class ControlWindow : Window
         LastRun.Click += (_, _) => ShowUnlessFine(_controls.ChangeDeath(best: false));
         BestRun.Click += (_, _) => ShowUnlessFine(_controls.ChangeDeath(best: true));
         LateLost.Click += (_, _) => _controls.LateLost = LateLost.IsChecked == true;
+        LateShotgun.Click += (_, _) =>
+        {
+            _controls.LateShotgun = LateShotgun.IsChecked == true;
+            Update();
+        };
         AgainstBest.Click += (_, _) => _controls.AgainstBest = AgainstBest.IsChecked == true;
-        ShotgunHarder.Click += (_, _) => _controls.ShotgunHarder = ShotgunHarder.IsChecked == true;
         HomingHarder.Click += (_, _) => _controls.HomingHarder = HomingHarder.IsChecked == true;
         Blind.Click += (_, _) =>
         {
@@ -185,6 +191,34 @@ public partial class ControlWindow : Window
                 use(own.Text ?? "");
             }
         };
+    }
+
+    /// <summary>
+    /// Uses a new number for the Gigapede scrapes. Text that isn't a number changes nothing.
+    /// </summary>
+    /// <param name="text">What was picked or typed.</param>
+    /// <param name="now">The number in use.</param>
+    /// <param name="change">How to change it.</param>
+    private void ChangeGigapedes(String text, Int32 now, Func<Int32, Outcome> change)
+    {
+        Boolean number = Int32.TryParse(text, out Int32 wanted);
+        if (number && wanted != now)
+        {
+            ShowUnlessFine(change(wanted));
+        }
+        ShowGigapedes(force: true);
+    }
+
+    /// <summary>
+    /// Shows how the Gigapede scrapes are set.
+    /// </summary>
+    /// <param name="force">Whether to replace what is being typed.</param>
+    private void ShowGigapedes(Boolean force)
+    {
+        Level3.IsChecked = _controls.GigapedeHand == 3;
+        Level4.IsChecked = _controls.GigapedeHand == 4;
+        Mark(GigapedeCounts, OwnGigapedeCount, _controls.GigapedesAtOnce, force);
+        Mark(GigapedeGaps, OwnGigapedeGap, _controls.GigapedeGap, force);
     }
 
     private void StartAtSecond(String text)
@@ -329,34 +363,30 @@ public partial class ControlWindow : Window
         }
         ModeTitle.Text = selected == null ? "CUSTOM ARENA" : AutomationProperties.GetName(selected)?.ToUpperInvariant();
         // The modes with more to choose from need the room.
-        Skulls.Height = arena switch { "homing" => 139, Arenas.Late => 78, _ => 194 };
+        Skulls.Height = arena switch { "homing" => 139, Arenas.Late or Arenas.Gigapedes => 78, _ => 194 };
         ModeNote.Text = arena switch
         {
             Arenas.Late => _controls.LateGear is { } gear
                 ? $"Start at {_controls.StartAt} seconds with {InHand(gear)}."
                 : $"Start at {_controls.StartAt} seconds.",
-            Arenas.Gigapedes => $"Level {_controls.GigapedeHand} hand. A new Gigapede every 15 seconds.",
+            Arenas.Gigapedes => _controls.GigapedeText,
             Arenas.Death => _controls.Death is { } death
                 ? $"Replay the last {LateStart.CST_LEAD_IN} seconds before death at {death.At:0} s."
                 : "Play the normal game for a minute first.",
             _ => selected == null ? "An arena from another mod is installed." : AutomationProperties.GetHelpText(selected)
         };
-        ShotgunHarder.IsChecked = _controls.ShotgunHarder;
         HomingHarder.IsChecked = _controls.HomingHarder;
         Blind.IsChecked = _controls.Blind;
-        // Without a bar there is nothing to shrink or hide.
-        ShotgunHarder.IsEnabled = !_controls.Blind;
+        // Without a bar there is nothing to hide.
         HomingHarder.IsEnabled = !_controls.Blind;
-        // The gauges share blind mode, but each has its own progression.
-        ShotgunHarder.IsVisible = arena == "shotgun";
+        // The gauges share blind mode, but only homing gets harder.
         HomingHarder.IsVisible = arena == "homing";
-        Blind.IsVisible = arena is "shotgun" or "homing";
+        Blind.IsVisible = arena == "homing" || _controls.HasShotgunBar(arena);
         ShowAgainstBest(installed: arena == "normal");
         HomingPart.IsVisible = arena == "homing";
         ShowNumbers(force: false);
         GigapedePart.IsVisible = arena == Arenas.Gigapedes;
-        Level3.IsChecked = _controls.GigapedeHand == 3;
-        Level4.IsChecked = _controls.GigapedeHand == 4;
+        ShowGigapedes(force: false);
         LatePart.IsVisible = arena == Arenas.Late;
         ShowLateStart(force: false);
         ShowDeath(installed: arena == Arenas.Death);
@@ -429,6 +459,7 @@ public partial class ControlWindow : Window
         }
         LessFarmed.IsEnabled = farmed > 0;
         LateLost.IsChecked = _controls.LateLost;
+        LateShotgun.IsChecked = _controls.LateShotgun;
         Leviathan.IsChecked = _controls.LeviathanUp;
         ShowSaved();
         // Until then it comes in by itself.

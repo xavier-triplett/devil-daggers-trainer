@@ -16,20 +16,21 @@ public sealed class Settings
     private static readonly string At = Path.Combine(Places.Data, "settings.json");
     private static readonly JsonSerializerOptions Pretty = new() { WriteIndented = true };
 
-    public bool ShrinkingGreen { get; set; } = true;   // the shotgun gets harder
     public bool HidingBar { get; set; } = true;        // the homing gauge gets harder
     [JsonIgnore] public Boolean Blind { get; set; }    // not saved, so the bars are back every time the trainer opens
-    public int Level { get; set; } = 1;
     public string HomingNumbers { get; set; } = DevilDaggersTrainer.HomingNumbers.CST_USUAL;
     public int StartAt { get; set; } = 259;            // the late start
     public int StartHoming { get; set; } = Controls.CST_FROM_GEMS;   // or CST_LIKE_BEST, or your own homing from 0 up
     public Int32 StartFarmed { get; set; }             // the gems farmed by then, on top of those without farming
     public Boolean LeviathanBack { get; set; }         // puts the Leviathan back in starts after it came in
     public List<SavedStart> SavedStarts { get; set; } = [];
-    public Int32 GigapedeHand { get; set; } = 4;       // level 3 or 4 for the Gigapede scrapes
+    public Int32 GigapedeLevel { get; set; } = 3;      // the hand for the Gigapede scrapes, 3 or 4
+    public Int32 GigapedesAtOnce { get; set; } = 1;    // how many come in together
+    public Int32 GigapedeGap { get; set; } = 15;       // the seconds from one wave to the next
     public bool BestDeath { get; set; }                // replays your best run's death, not your last run's
     public Boolean AgainstBest { get; set; } = true;   // gems and homing against your best run, by the game's gem counter
     public Boolean LateLost { get; set; } = true;      // the gems lost in a late start, by the game's gem counter
+    public Boolean LateShotgun { get; set; }           // the shotgun bar in a late start
     public List<MadeArena> Made { get; set; } = [];    // the latest arenas made here, so they are known again next time
     public string GameFolder { get; set; } = Places.CST_USUAL_GAME_FOLDER;
 
@@ -37,10 +38,7 @@ public sealed class Settings
     {
         try
         {
-            Settings read = JsonSerializer.Deserialize<Settings>(File.ReadAllText(At)) ?? new();
-            // The last level has no bar. Start with one, so a new session never opens without it by surprise.
-            read.Level = Math.Clamp(read.Level, 1, Tracker.TopLevel - 1);
-            return read;
+            return JsonSerializer.Deserialize<Settings>(File.ReadAllText(At)) ?? new();
         }
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { return new(); }
     }
@@ -75,14 +73,15 @@ public static class Arenas
     private static readonly ConcurrentDictionary<string, MadeArena> Made = [];
     private static readonly string Folder = Path.Combine(Places.Shipped, "arenas");
     private static readonly Dictionary<string, string> Known = All.Where(a => File.Exists(Path.Combine(Folder, a.File)))
-        .SelectMany(a => a.File == Gigapedes ? new[] { (Arena: GigapedesWith(3), a.File), (Arena: GigapedesWith(4), a.File) } : [(Arena: File.ReadAllBytes(Path.Combine(Folder, a.File)), a.File)])
+        .SelectMany(a => a.File == Gigapedes ? new[] { (Arena: Shipped(a.File), a.File), (Arena: LateStart.WithGear(Shipped(a.File), new Gear(Hand: 3, Gems: 100)), a.File) } : [(Arena: Shipped(a.File), a.File)])
         .ToDictionary(a => Hash(a.Arena), a => a.File);
 
-    // The file has the level 4 hand. Level 3 gets 100 homing, because at 150 the game makes it level 4.
-    private static byte[] GigapedesWith(Int32 hand)
+    private static byte[] Shipped(string arena) => File.ReadAllBytes(Path.Combine(Folder, arena));
+
+    // Neither hand collects gems or has homing, so level 3 never turns into level 4.
+    private static byte[] GigapedesFor(Settings settings)
     {
-        byte[] arena = File.ReadAllBytes(Path.Combine(Folder, Gigapedes));
-        return hand == 3 ? LateStart.WithGear(arena, new Gear(hand, Gems: 100)) : arena;
+        return LateStart.Gigapedes(Shipped(Gigapedes), new Gear(settings.GigapedeLevel == 4 ? 4 : 3, Gear.CST_NO_GEMS), Math.Max(1, settings.GigapedesAtOnce), Math.Max(1, settings.GigapedeGap));
     }
 
     private static string Hash(byte[] arena) => Convert.ToHexStringLower(MD5.HashData(arena));
@@ -107,7 +106,7 @@ public static class Arenas
     {
         if (hash == null) return true;
         string name = NameOfHash(hash);
-        if (name == Gigapedes) return hash == Hash(GigapedesWith(settings.GigapedeHand));
+        if (name == Gigapedes) return hash == Hash(GigapedesFor(settings));
         return settings.Made.LastOrDefault(m => m.Name == name) is not { } made || made.Hash == hash;
     }
 
@@ -130,13 +129,19 @@ public static class Arenas
         return true;
     }
 
-    public static bool Use(Settings settings, string arena) =>
-        Install(settings, arena switch
-        {
-            "normal" => null,
-            Gigapedes => slot => File.WriteAllBytes(slot, GigapedesWith(settings.GigapedeHand)),
-            _ => slot => File.Copy(Path.Combine(Folder, arena), slot, true),
-        });
+    public static bool Use(Settings settings, string arena) => arena switch
+    {
+        "normal" => Install(settings, null),
+        Gigapedes => UseMade(settings, arena, GigapedesFor(settings), goal: 0),
+        _ => Install(settings, slot => File.Copy(Path.Combine(Folder, arena), slot, true)),
+    };
+
+    // Gigapedes installed by an older version can differ from how they are set now. False when they couldn't be replaced.
+    public static bool RenewGigapedes(Settings settings)
+    {
+        try { return Current(settings) != Gigapedes || IsLatest(settings, Hash(File.ReadAllBytes(Slot(settings)))) || Use(settings, Gigapedes); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
+    }
 
     // Nothing to put there means the game goes back to its own arena.
     private static bool Install(Settings settings, Action<string>? put)

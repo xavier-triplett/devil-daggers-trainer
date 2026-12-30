@@ -35,7 +35,7 @@ Pick **Normal game** to go back to the regular game. Closing the window keeps th
 | :-- | :-- |
 | Shotgun practice | Shotgun release timing with a bar that shows when to let go |
 | Homing release | Letting out an exact number of homing daggers |
-| Gigapede scrapes | A new Gigapede every 15 seconds, with a level 3 or 4 hand |
+| Gigapede scrapes | Waves of Gigapedes with a hand that stays level 3 or 4. You choose how many come at a time and the seconds between waves |
 | Late start | Starting the normal game at a later second with what you'd hold by then without farming, with some gems farmed on top, or what your best run had |
 | Replay my death | The 30 seconds before your last or best death |
 
@@ -44,6 +44,10 @@ In the normal game, **Compare with my best run** shows how many gems and homing 
 A late start begins with what spawns at that second and leaves out everything from before. You can save a start with its second, hand and gems and go back to it in one click.
 
 In a late start, **Show gems lost** counts the gems that disappear and the ones spiders eat, from the start of the run until you die. They show in the same place and don't need a run to compare with.
+
+**Show shotgun bar** puts the bar from shotgun practice in a late start, to work on your timing in a certain part of the game. You can switch it in the window or the tray menu, also during a run. Blind mode works there too. Rapid fire ends a streak but doesn't count as a miss.
+
+Keep the coach open on a second screen to follow your Gigapedes while you play. Each one is a row of 50 segments, from the head to the tail. Gold is broken, and red is one you missed while you broke the ones around it. After the run it also shows which segments you miss most.
 
 Click **Open coach** after a run to see what went wrong and how you compare with top runs. For normal runs it also shows how many gems you were ahead or behind your best run at every moment. A new best run is held up against the one it beat.
 

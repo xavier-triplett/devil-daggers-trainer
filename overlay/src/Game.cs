@@ -31,7 +31,7 @@ public sealed unsafe partial class Game : IDisposable
     private float _time = -1, _pending = -1;
     private double _pendingAt, _nextScan, _movedAt, _endedAt, _nextLook, _watchedFor;
     private readonly byte[] _arena = new byte[16];
-    private bool _readRecord, _forShotgun, _followed;
+    private bool _readRecord, _forShotgun, _late, _followed;
     private Haul? _haul;
     private Double _nextCounterLook;
     private volatile bool _forHoming;
@@ -40,9 +40,10 @@ public sealed unsafe partial class Game : IDisposable
     public Tracker Tracker { get; }
     public HomingTracker Homing { get; init; } = new();
     public View Shown => _forHoming ? Homing.Current : Tracker.Current;
+    public Func<Boolean> LateShotgun { get; init; } = () => false;   // whether a late start gets the shotgun bar
     public Action<string>? Log;
     public Action<byte[]>? Finished;   // the replay of a run that just ended, or of your record when you watch it
-    public volatile bool InSandbox;    // in a run, alive, in an arena for shotgun or homing practice
+    public volatile bool InSandbox;    // in a run, alive, in an arena that shows one of the bars
     public volatile bool InRun;        // in a run, alive, in any arena
     public volatile bool Ready;        // the shot timer has been found
     public volatile string Arena = "custom";   // the arena of the latest run
@@ -99,12 +100,13 @@ public sealed unsafe partial class Game : IDisposable
             _stats.AsSpan(0xd0, 16).CopyTo(_arena);
             string hash = Convert.ToHexStringLower(_arena), arena = Arenas.NameOfHash(hash);
             ArenaHash = hash;
-            _forShotgun = arena is "shotgun" or "custom";
+            _forShotgun = arena == "shotgun";
             _forHoming = arena == "homing";
+            _late = Tracker.InFight = arena == Arenas.Late;
             _followed = arena is "normal" or Arenas.Late;
             Arena = arena;
         }
-        InSandbox = InRun && (_forShotgun || _forHoming);
+        InSandbox = InRun && (_forShotgun || _forHoming || (_late && LateShotgun()));
         Follow(InRun && _followed);
         Watching(replay);
         if (InRun) _endedAt = 0;
@@ -161,11 +163,8 @@ public sealed unsafe partial class Game : IDisposable
             Volatile.Write(ref _haul, null);
             return;
         }
-        Single time = BitConverter.ToSingle(_stats, CST_TIME);
-        Int32 gems = BitConverter.ToInt32(_stats, CST_GEMS), homing = BitConverter.ToInt32(_stats, CST_HOMING);
-        Int32 lost = BitConverter.ToInt32(_stats, CST_GEMS_DESPAWNED), eaten = BitConverter.ToInt32(_stats, CST_GEMS_EATEN), handGems = BitConverter.ToInt32(_stats, CST_HAND_GEMS);
         Haul? held = _haul;
-        Haul now = new(time, gems, homing, lost, eaten, handGems);
+        Haul now = HaulIn(_stats);
         if (now != held)
         {
             Volatile.Write(ref _haul, now);
@@ -175,6 +174,66 @@ public sealed unsafe partial class Game : IDisposable
             _nextCounterLook = Now + CST_COUNTER_LOOK_MS;
             GemCounterShown = CounterShown() ?? true;
         }
+    }
+
+    private static Haul HaulIn(Byte[] stats)
+    {
+        Single time = BitConverter.ToSingle(stats, CST_TIME);
+        Int32 gems = BitConverter.ToInt32(stats, CST_GEMS), homing = BitConverter.ToInt32(stats, CST_HOMING);
+        Int32 lost = BitConverter.ToInt32(stats, CST_GEMS_DESPAWNED), eaten = BitConverter.ToInt32(stats, CST_GEMS_EATEN), handGems = BitConverter.ToInt32(stats, CST_HAND_GEMS);
+        return new Haul(time, gems, homing, lost, eaten, handGems);
+    }
+
+    /// <summary>
+    /// Reads what you hold right now, in any arena. Other threads can use this while the game is polled.
+    /// </summary>
+    /// <returns>What you hold, or null when it can't be read.</returns>
+    public Haul? Look()
+    {
+        Byte[] stats = new Byte[StatsSize];
+        nint at = 0;
+        if (!Read(_layout.Global, &at, sizeof(nint)) || at == 0 || !Read(at, stats))
+        {
+            return null;
+        }
+        return HaulIn(stats);
+    }
+
+    /// <summary>
+    /// Finds every place in the game's memory that holds these bytes.
+    /// </summary>
+    /// <param name="wanted">The bytes to look for.</param>
+    /// <returns>Where they are.</returns>
+    public List<nint> Find(Byte[] wanted)
+    {
+        const Int32 CST_CHUNK = 1 << 22;
+        List<nint> found = [];
+        Byte[] chunk = new Byte[CST_CHUNK];
+        foreach (MemoryRange range in Memory())
+        {
+            // Chunks overlap a little, so nothing is missed where one ends.
+            for (nint from = range.From; from < range.To; from += chunk.Length - wanted.Length + 1)
+            {
+                Int32 size = (Int32)Math.Min(chunk.Length, range.To - from);
+                Boolean read;
+                fixed (Byte* into = chunk)
+                {
+                    read = Read(from, into, size);
+                }
+                if (!read)
+                {
+                    continue;
+                }
+                Int32 at = chunk.AsSpan(0, size).IndexOf(wanted);
+                while (at >= 0)
+                {
+                    found.Add(from + at);
+                    Int32 next = chunk.AsSpan(at + 1, size - at - 1).IndexOf(wanted);
+                    at = next < 0 ? next : at + 1 + next;
+                }
+            }
+        }
+        return found;
     }
 
     // The game keeps the replay of the last run in memory for a while after it ends.
@@ -291,7 +350,13 @@ public sealed unsafe partial class Game : IDisposable
         return changes[best] > 0 ? all[best] : 0;
     }
 
-    private bool Read(nint at, byte[] into)
+    /// <summary>
+    /// Fills the array from the game's memory.
+    /// </summary>
+    /// <param name="at">Where to start.</param>
+    /// <param name="into">What to fill.</param>
+    /// <returns>Whether all of it could be read.</returns>
+    public bool Read(nint at, byte[] into)
     {
         fixed (byte* p = into) return Read(at, p, into.Length);
     }

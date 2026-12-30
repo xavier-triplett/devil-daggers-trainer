@@ -24,7 +24,7 @@ static class VerifyOverlay
 {
     static View Release(int ticks)
     {
-        Tracker tracker = new() { Shrinks = true, Level = 3 };
+        Tracker tracker = new();
         float timer = Gun.Idle;
         double now = 0;
         void Step(int shoot)
@@ -38,6 +38,153 @@ static class VerifyOverlay
         for (int i = 0; i < ticks; i++) Step(Gun.Hold);
         Step(Gun.Release);
         return tracker.Current;
+    }
+
+    static void CheckSegments()
+    {
+        Enemy gigapede = new() { Kind = Kind.Gigapede };
+        void Hit(int tick, int part, int times = 5)
+        {
+            for (int i = 0; i < times; i++) gigapede.Hits.Add((tick, new Dagger { Part = part }));
+        }
+        void Expect(int? now, params int[] missed)
+        {
+            Segments got = Segments.Of(gigapede, now);
+            if (!got.Missed.SequenceEqual(missed)) throw new Exception($"Missed {string.Join(' ', got.Missed)} instead of {string.Join(' ', missed)} at {now}.");
+        }
+        foreach (int part in new[] { 2, 3, 5, 8, 20 }) Hit(100, part);
+        Hit(110, 4, times: 4);
+        // Not before the scrape has moved on, and never the start, the end or a long stretch.
+        Expect(105);
+        Expect(139, 6, 7);
+        Expect(140, 4, 6, 7);
+        Expect(null, 4, 6, 7);
+        if (Segments.Of(gigapede).Left is not { Length: 50 } left || left[2] != 0 || left[4] != 1 || left[0] != 5) throw new Exception("Wrong hits left.");
+        gigapede.Hits.Add((200, new Dagger { Part = 4, Type = 4 }));
+        Expect(null, 6, 7);
+    }
+
+    // Reads a replay in pieces like the live coach does, with leftovers behind the latest tick.
+    static int CheckLive(string file, Replay replay)
+    {
+        byte[] events = Replay.Events(File.ReadAllBytes(file));
+        if (!events.AsSpan().StartsWith(Replay.EventsStart)) throw new Exception($"{Path.GetFileName(file)} starts differently.");
+        LiveRun live = new();
+        int at = 0;
+        for (int until = 0; live.Ticks < replay.Ticks.Count;)
+        {
+            until = Math.Min(until + 13, replay.Ticks.Count);
+            while (live.Ticks < until)
+            {
+                byte[] block = new byte[1 << 14];
+                Array.Fill(block, (byte)0x06);
+                int size = Math.Min(block.Length, events.Length - at);
+                events.AsSpan(at, size).CopyTo(block);
+                int read = live.Take(block, until);
+                if (read == 0) throw new Exception($"Stuck at tick {live.Ticks} in {Path.GetFileName(file)}.");
+                at += read;
+            }
+        }
+        Enemy[] all = [.. replay.Enemies.Where(e => e.Kind == Kind.Gigapede)];
+        if (all.Length != live.Gigapedes.Count) throw new Exception($"Wrong number of Gigapedes in {Path.GetFileName(file)}.");
+        for (int i = 0; i < all.Length; i++)
+        {
+            if (Segments.Of(all[i]).Left.Count(left => left == 0) != all[i].Breaks.Count) throw new Exception($"Wrong segments in {Path.GetFileName(file)}.");
+            // The moment you die is never a whole tick, so only the finished run has the hits from it.
+            all[i].Hits.RemoveAll(hit => hit.Tick >= replay.Ticks.Count);
+            Segments whole = Segments.Of(all[i]), pieces = Segments.Of(live.Gigapedes[i]);
+            if (!whole.Left.SequenceEqual(pieces.Left) || !whole.Missed.SequenceEqual(pieces.Missed))
+                throw new Exception($"Gigapede {i + 1} differs live in {Path.GetFileName(file)}.");
+        }
+        return all.Length;
+    }
+
+    // The bar and its target stay as they are however well it goes. Only blind mode hides the bar.
+    static void CheckBarStays()
+    {
+        foreach (bool blind in new[] { false, true })
+        {
+            Tracker tracker = new() { Blind = blind };
+            View start = tracker.Current;
+            float timer = Gun.Idle;
+            double now = 0;
+            void Step(int shoot, int times = 1)
+            {
+                for (int i = 0; i < times; i++)
+                {
+                    timer = Gun.Step(timer, shoot);
+                    tracker.Tick(now += Gun.TickMs, 1, timer, shoot);
+                    if (tracker.Current.Hidden != blind) throw new Exception($"Wrong bar at {now:0} ms, blind {blind}.");
+                }
+            }
+            Step(Gun.Release);
+            Step(0, 2);
+            for (int i = 0; i < 40; i++)
+            {
+                Step(Gun.Hold, 22);
+                View v = tracker.Current;
+                if ((v.BandFrom, v.BandTo, v.GunFrom, v.GunTo) != (start.BandFrom, start.BandTo, start.BandFrom, start.BandTo)) throw new Exception("The target changed size.");
+                Step(Gun.Release);
+                Step(0, 2);
+            }
+            if (tracker.Current.Streak != 41) throw new Exception($"Wrong streak, {tracker.Current.Streak}.");
+        }
+    }
+
+    // With enemies around, holding on is rapid fire. A shotgun let go just too late is still a miss.
+    static void CheckRapidFire()
+    {
+        foreach (bool fight in new[] { false, true })
+        {
+            Tracker tracker = new() { InFight = fight };
+            int judged = 0;
+            tracker.Judged += (_, _, _, _) => judged++;
+            float timer = Gun.Idle;
+            double now = 0;
+            void Step(int shoot, int times = 1)
+            {
+                for (int i = 0; i < times; i++)
+                {
+                    timer = Gun.Step(timer, shoot);
+                    tracker.Tick(now += Gun.TickMs, 1, timer, shoot);
+                }
+            }
+            void Expect(bool right, string what)
+            {
+                if (!right) throw new Exception($"Wrong {what}, in a fight {fight}, with {tracker.Current.Word}.");
+            }
+            void Chain()
+            {
+                Step(Gun.Release);
+                Step(0, 2);
+                Step(Gun.Hold, 22);
+                Step(Gun.Release);
+                Step(0, 2);
+            }
+            // Streams from the first click on, and one that begins in a streak.
+            Step(Gun.Hold, 120);
+            Expect(tracker.Current.Result == (fight ? Result.None : Result.TooLate) && (tracker.Current.FillFrom == null) == fight, "stream");
+            Step(Gun.Release);
+            Step(0, 20);
+            Expect(judged == (fight ? 0 : 1), "count after a stream");
+            for (int i = 0; i < 3; i++)
+            {
+                Chain();
+                Expect(tracker.Current is { Result: Result.Shotgun, Streak: 2 }, "streak");
+                Step(Gun.Hold, 30);
+                Expect(tracker.Current.Result == Result.TooLate, "late hold");
+                Step(Gun.Hold, 30);
+                Expect(tracker.Current.Result == (fight ? Result.None : Result.TooLate), "stream in a streak");
+                Step(Gun.Release);
+                Expect(tracker.Current.Streak == 0, "streak after a stream");
+                Step(0, 20);
+            }
+            Chain();
+            int before = judged;
+            Step(Gun.Hold, 30);
+            Step(Gun.Release);
+            Expect(judged == before + 1 && tracker.Current.Result == Result.TooLate, "late shotgun");
+        }
     }
 
     static int GoldPixels(View view)
@@ -80,20 +227,45 @@ static class VerifyOverlay
                 if ((blind.Visibility == Visibility.Visible) != (name is "shotgun" or "homing"))
                     throw new Exception($"Unexpected blind mode control for {name}.");
             }
-            foreach (int hand in new[] { 3, 4 })
+            // Without the game's file here the trainer would go looking for the real one and install there.
+            File.WriteAllBytes(standIn, []);
+            if (!settings.FindGame() || settings.GameFolder != game.FullName) throw new Exception("The checks would touch the real game.");
+            Controls scrapes = new(settings, new Runs(), new Tracker(), new HomingTracker());
+            string shipped = Path.Combine(AppContext.BaseDirectory, "arenas", Arenas.Gigapedes);
+            foreach ((int hand, int count, int gap) in new[] { (3, 1, 15), (4, 1, 15), (3, 3, 15), (4, 5, 10), (3, 7, 7), (4, 10, 1), (3, 2, 300) })
             {
-                settings.GigapedeHand = hand;
+                scrapes.ChangeGigapedeHand(hand);
+                scrapes.ChangeGigapedes(count, gap);
                 if (!Arenas.Use(settings, Arenas.Gigapedes)) throw new Exception("Couldn't install the Gigapedes.");
                 window.Update();
                 byte[] installed = File.ReadAllBytes(slot);
                 string hash = Convert.ToHexStringLower(System.Security.Cryptography.MD5.HashData(installed));
-                Gear expected = new(hand, hand == 3 ? 100 : 1000);
-                if (LateStart.GearOf(installed) != expected || title.Text != "GIGAPEDE SCRAPES" || !Arenas.IsLatest(settings, hash)
-                    || ((RadioButton)window.FindName($"Level{hand}")).IsChecked != true)
-                    throw new Exception($"Wrong Gigapede scrapes for level {hand}.");
-                settings.GigapedeHand = 7 - hand;
-                if (Arenas.IsLatest(settings, hash)) throw new Exception("A changed Gigapede hand didn't ask for a restart.");
+                if (LateStart.GearOf(installed) != new Gear(hand, Gear.CST_NO_GEMS) || ((RadioButton)window.FindName($"Level{hand}")).IsChecked != true || LateStart.StartOf(installed) != 0 || title.Text != "GIGAPEDE SCRAPES" || !Arenas.IsLatest(settings, hash))
+                    throw new Exception($"Wrong Gigapede scrapes , {count} at {gap}.");
+                // Waves of that many together, one after the other for as long as anyone lasts.
+                var coming = LateStart.Schedule(installed).Where(e => e.At < 1400).ToArray();
+                int due = ((1400 - 3 - 1) / gap + 1) * count;
+                if (coming.Length != due || coming.Where((e, i) => e.Enemy != 5 || Math.Abs(e.At - 3 - i / count * gap) > .01).Any())
+                    throw new Exception($"Expected {due} Gigapedes, {count} every {gap} seconds, got {coming.Length}.");
+                scrapes.ChangeGigapedeHand(7 - hand);
+                if (Arenas.IsLatest(settings, hash)) throw new Exception("A changed hand didn't ask for a restart.");
+                scrapes.ChangeGigapedeHand(hand);
+                scrapes.ChangeGigapedes(count == 1 ? 2 : 1, gap);
+                if (Arenas.IsLatest(settings, hash)) throw new Exception("Changed Gigapedes didn't ask for a restart.");
+                if (File.ReadAllBytes(slot).SequenceEqual(installed)) throw new Exception("Changed Gigapedes weren't installed.");
             }
+            // Gigapedes from an older version are replaced at the start, and nothing else is.
+            File.WriteAllBytes(slot, LateStart.WithGear(File.ReadAllBytes(shipped), new Gear(3, 100)));
+            if (!Arenas.RenewGigapedes(settings) || LateStart.GearOf(File.ReadAllBytes(slot)) != new Gear(3, Gear.CST_NO_GEMS)) throw new Exception("Old Gigapedes stayed.");
+            byte[] shotgun = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "arenas", "shotgun"));
+            File.WriteAllBytes(slot, shotgun);
+            if (!Arenas.RenewGigapedes(settings) || !File.ReadAllBytes(slot).SequenceEqual(shotgun)) throw new Exception("Another arena was replaced.");
+            Arenas.Use(settings, Arenas.Gigapedes);
+            scrapes.ChangeGigapedes(-4, 0);
+            if (scrapes.GigapedesAtOnce != 1 || scrapes.GigapedeGap != 1) throw new Exception("Impossible Gigapedes were accepted.");
+            // Without gems the hand stays level 3 and never holds homing.
+            (int[] none, int? levelFour) = Timeline.HomingOver([0, 200, 5000], [0, 0, 6000], new Gear(3, Gear.CST_NO_GEMS));
+            if (none.Any(n => n != 0) || levelFour != null) throw new Exception("A hand without gems got homing.");
             // Without a best run to go by, a late start gives the hand without farming.
             byte[]? own = Arenas.FromGame(new Settings());
             if (own != null)
@@ -125,8 +297,6 @@ static class VerifyOverlay
                             throw new Exception($"Wrong late start at {second} with {farmed} farmed, {gear}.");
                     }
                 }
-                // Without the game's file here the trainer would go looking for the real one and install there.
-                File.WriteAllBytes(standIn, []);
                 if (!controls.Pick("normal").Worked || settings.GameFolder != game.FullName) throw new Exception("The checks would touch the real game.");
                 // A late start begins with what spawns at that second and brings nothing back from before.
                 foreach ((int second, int[] first, Gear gear) in new[] { (114, new[] { 2 }, new Gear(2, 25)), (174, [2, 3, 3, 3], new(3, 11)), (229, [0, 0, 0, 0, 0, 0], new(3, 57)), (259, [5, 5, 5], new(3, 81)), (261, [], new(4, 81)), (330, [1, 1, 1], new(4, 96)), (350, [4], new(4, 105)) })
@@ -138,6 +308,16 @@ static class VerifyOverlay
                     var coming = LateStart.Schedule(late).Where(e => e.At < 1).ToArray();
                     if (!coming.Select(e => e.Enemy).SequenceEqual(first) || coming.Any(e => e.At != 0) || LateStart.GearOf(late) != gear || LateStart.StartOf(late) != second)
                         throw new Exception($"Wrong start at {second}, {LateStart.GearOf(late)} with {string.Join(" ", coming.Select(e => e.ToString()))}.");
+                }
+                // Blind mode only shows in a late start that has the bar.
+                foreach (bool bar in new[] { true, false })
+                {
+                    var show = (CheckBox)window.FindName("LateShotgun");
+                    show.IsChecked = bar;
+                    show.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                    if (settings.LateShotgun != bar || ((CheckBox)window.FindName("Blind")).Visibility == Visibility.Visible != bar
+                        || ((CheckBox)window.FindName("HomingHarder")).Visibility == Visibility.Visible)
+                        throw new Exception("Wrong switches for the shotgun bar in a late start.");
                 }
                 // The Leviathan only comes back when asked.
                 foreach (bool leviathan in new[] { false, true })
@@ -185,12 +365,14 @@ static class VerifyOverlay
     {
         // Register the WPF application resource pack before either window resolves its font.
         _ = new Application();
-        View clean = Release(22), outside = Release(24);
-        if (clean.Result != Result.Shotgun || outside.Result != Result.Shotgun || clean.Detail == outside.Detail
+        View shot = Release(22);
+        if (shot.Result != Result.Shotgun
             || Release(15).Result != Result.TooEarly || Release(29).Result != Result.TooLate)
-            throw new Exception("Release feedback did not distinguish a narrow target miss from a failed shot.");
-        if (GoldPixels(clean) == 0 || GoldPixels(clean with { Hidden = true }) != 0 || GoldPixels(new HomingTracker().Current) == 0)
+            throw new Exception("Wrong release feedback.");
+        if (GoldPixels(shot) == 0 || GoldPixels(shot with { Hidden = true }) != 0 || GoldPixels(new HomingTracker().Current) == 0)
             throw new Exception("Unexpected target visibility.");
+        CheckBarStays();
+        CheckRapidFire();
         Console.WriteLine("Shotgun, homing and blind HUD checks passed.");
         // The game's counter changes from gems to homing with the level 3 hand, also in a late start without a gem picked up yet.
         if (new Haul(Time: 0, Gems: 35, Homing: 0, Lost: 0, Eaten: 0, HandGems: 35).Counter != 35
@@ -203,11 +385,16 @@ static class VerifyOverlay
         CheckLauncher();
         Console.WriteLine("Launcher modes, font and coach assets passed.");
 
+        CheckSegments();
+        Console.WriteLine("Gigapede segments passed.");
+
         if (args.Length == 0) return;
-        int phases = 0;
+        int phases = 0, gigapedes = 0;
         foreach (string file in Directory.EnumerateFiles(args[0], "*.ddreplay"))
         {
             Replay replay = new(File.ReadAllBytes(file));
+            // The leaderboard's copy of a run is written differently and is never the run in play.
+            if (replay.Player == null) gigapedes += CheckLive(file, new Replay(File.ReadAllBytes(file)));
             if (replay.Player == null && Arenas.NameOf(replay.Arena) != "normal") continue;
             Pace pace = Pace.Of(replay);
             Timeline line = Timeline.Of(replay);
@@ -249,6 +436,8 @@ static class VerifyOverlay
                 phases++;
             }
         }
+        if (gigapedes == 0) throw new Exception("No Gigapedes found.");
+        Console.WriteLine($"Read {gigapedes} Gigapedes live.");
         if (phases == 0) throw new Exception("No comparable normal runs found.");
         Console.WriteLine($"Checked {phases} replay phases.");
     }

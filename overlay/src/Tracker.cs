@@ -42,7 +42,7 @@ public static class Gun
 }
 
 // One of the round dots, and one of the ticks at the bottom of the bar.
-public sealed record HistoryDot(Result Result, bool Loose);
+public sealed record HistoryDot(Result Result);
 public sealed record BarMark(double At, Result Result);
 
 // Everything the panel needs to draw one frame. Never changed after it is published.
@@ -51,7 +51,7 @@ public sealed record View(
     HistoryDot[] History, BarMark[] Marks,
     double BandFrom, double BandTo,       // where to let go
     double GunFrom, double GunTo,         // where the gun really fires a shotgun
-    int Level, bool Hidden,               // level 0 when the target does not shrink
+    bool Hidden,
     double? FillFrom, double? FillAt, Result FillResult)
 {
     public double BarMs { get; init; } = Tracker.BarMs;
@@ -68,29 +68,20 @@ public sealed class Tracker
     private const int ResetTicks = 180;       // 3 s after a chain ends
     private static readonly (int Lo, int Hi) FollowUp = AfterShot();
 
-    // The shrinking target, in ticks from the start of the gun's own. It keeps clear of the very
-    // first tick, since a hair early fires nothing. The last level asks for the same as the one before, without the bar.
-    private static readonly (int From, int To)[] Levels = [(0, 8), (0, 6), (1, 5), (1, 5)];
-    private const int CleanToShrink = 6, LooseToGrow = 3, LastFew = 6;
-
     private readonly List<HistoryDot> _history = [];
-    private readonly Queue<bool> _lately = new();
     private readonly List<BarMark> _marks = [];
     private float _timer = Gun.Idle;
     private int _last, _held, _up, _streak, _best;
-    private bool _holding, _chain, _onBar, _ended;
+    private bool _holding, _chain, _onBar, _ended, _rapid;
     private double _origin;
     private (int Lo, int Hi) _window = FollowUp, _band = FollowUp;
     private Result _result;
     private string _word = "", _detail = "";
     private double? _frozen;
-    private int _clean;
 
     public volatile View Current = null!;
-    public volatile bool Shrinks;
-    public volatile bool Blind;        // never shows the bar, and any shotgun is a clean one
-    public volatile int Level = 1;
-    public static int TopLevel => Levels.Length;
+    public volatile bool Blind;        // never shows the bar
+    public volatile bool InFight;      // in a run with enemies, where holding on is rapid fire and not a late shotgun
     public Action<string>? Log;
     public int Misreads { get; private set; }
     public event Action<Result, int, int, int>? Judged;
@@ -108,48 +99,17 @@ public sealed class Tracker
     {
         _timer = Gun.Idle;
         _last = _held = _up = 0;
-        _streak = _clean = 0;
+        _streak = 0;
         _history.Clear();
-        _lately.Clear();
         Fresh();
     }
 
     // Redraws after a setting changes.
     public void Refresh() => Publish();
 
-    // The part of the gun's window to aim for.
-    private (int Lo, int Hi) Target((int Lo, int Hi) gun)
-    {
-        if (!Shrinks || Blind) return gun;
-        (int from, int to) = Levels[Level - 1];
-        return (Math.Min(gun.Hi, gun.Lo + from), Math.Min(gun.Hi, gun.Lo + to));
-    }
-
-    // Returns what to tell the player if the target just changed size.
-    private string? Resize(bool clean)
-    {
-        _clean = clean ? _clean + 1 : 0;
-        _lately.Enqueue(clean);
-        if (_lately.Count > LastFew) _lately.Dequeue();
-        int step = _clean >= CleanToShrink && Level < TopLevel ? 1 : Level > 1 && LooseIn(_lately) >= LooseToGrow ? -1 : 0;
-        if (step == 0) return null;
-        Level += step;
-        _clean = 0;
-        _lately.Clear();
-        if (step > 0) return Level == TopLevel ? "Clean. Now without the bar" : "Clean. The target just got smaller";
-        return Level == TopLevel - 1 ? "The bar is back" : "The target just grew back a little";
-    }
-
-    private static int LooseIn(Queue<bool> shots)
-    {
-        int n = 0;
-        foreach (bool clean in shots) if (!clean) n++;
-        return n;
-    }
-
     private void Fresh()
     {
-        _holding = _chain = _onBar = _ended = false;
+        _holding = _chain = _onBar = _ended = _rapid = false;
         _band = FollowUp;
         _frozen = null;
         _marks.Clear();
@@ -209,11 +169,17 @@ public sealed class Tracker
             _held++;
             // Follow the game's own ticks so the bar stays in step with it.
             _origin += .2 * (at - _held * Gun.TickMs - _origin);
+            if (InFight && !_rapid && _held > _window.Hi && (!_onBar || _held * Gun.TickMs >= BarMs)) RapidFire();
         }
         else if (shoot == Gun.Release)
         {
             if (!_holding) Start(at, before);
-            Finish(before, timer);
+            if (_rapid)
+            {
+                Fresh();
+                _up = 0;
+            }
+            else Finish(before, timer);
         }
         else
         {
@@ -258,21 +224,14 @@ public sealed class Tracker
             _marks.Add(new BarMark(place, result));
             if (_marks.Count > 5) _marks.RemoveAt(0);
         }
-        (int from, int to) = Target(_window);
-        bool clean = result == Result.Shotgun && (opener || (_held >= from && _held <= to));
-        Record(result, result == Result.Shotgun && !clean);
-        string? resized = Shrinks && !Blind && !opener ? Resize(clean) : null;
+        Record(result);
         switch (result)
         {
             case Result.Shotgun when opener:
                 Say(result, "Opening shot", Blind ? "Now hold and let go by feel" : "Release in the gold zone");
                 break;
             case Result.Shotgun:
-                string feedback = Blind ? Milliseconds(_held - lo) + " after it was ready" : "";
-                if (!clean)
-                    feedback = _held < from ? Milliseconds(from - _held) + " early for the target"
-                        : Milliseconds(_held - to) + " late for the target";
-                Say(result, "Shotgun", resized ?? feedback);
+                Say(result, "Shotgun", Blind ? Milliseconds(_held - lo) + " after it was ready" : "");
                 break;
             case Result.TooEarly:
                 Say(result, "Too early", opener ? "The cooldown was still going" : Milliseconds(lo - _held) + " early");
@@ -286,6 +245,17 @@ public sealed class Tracker
         _up = 0;
     }
 
+    // Only a hold in a streak can be a late shotgun, and only until it runs off the end of the bar.
+    // Rapid fire ends the streak but isn't a miss.
+    private void RapidFire()
+    {
+        _rapid = true;
+        _chain = false;
+        _streak = 0;
+        _marks.Clear();
+        Say(Result.None, "Rapid fire", "");
+    }
+
     private void TooSlow()
     {
         _chain = false;
@@ -294,11 +264,11 @@ public sealed class Tracker
         Say(Result.TooSlow, "Too slow", "Click again right away");
     }
 
-    private void Record(Result result, bool loose = false)
+    private void Record(Result result)
     {
         _streak = result == Result.Shotgun ? _streak + 1 : 0;
         _best = Math.Max(_best, _streak);
-        _history.Add(new HistoryDot(result, loose));
+        _history.Add(new HistoryDot(result));
         if (_history.Count > 12) _history.RemoveAt(0);
     }
 
@@ -308,15 +278,13 @@ public sealed class Tracker
 
     private void Publish()
     {
-        bool over = _holding && _held > _window.Hi;
-        (int lo, int hi) = Target(_band);
+        bool over = _holding && !_rapid && _held > _window.Hi;
+        double from = _band.Lo * Gun.TickMs / BarMs, to = Math.Min(1, (_band.Hi + 1) * Gun.TickMs / BarMs);
         // Says so right when the target has passed. How late it was comes when the button is let go.
         (string word, string detail) = over ? ("Too late", _onBar ? "Let go now" : "The first click is a quick click") : (_word, _detail);
         Current = new View(over ? Result.TooLate : _result, word, detail, _streak, _best, [.. _history], [.. _marks],
-            lo * Gun.TickMs / BarMs, Math.Min(1, (hi + 1) * Gun.TickMs / BarMs),
-            _band.Lo * Gun.TickMs / BarMs, Math.Min(1, (_band.Hi + 1) * Gun.TickMs / BarMs),
-            Shrinks && !Blind ? Level : 0, Blind || (Shrinks && Level == TopLevel),
-            _holding && (_onBar || over) ? _origin : null, _frozen,
+            BandFrom: from, BandTo: to, GunFrom: from, GunTo: to, Hidden: Blind,
+            _holding && !_rapid && (_onBar || over) ? _origin : null, _frozen,
             over ? Result.TooLate : _holding ? Result.None : _result);
     }
 }

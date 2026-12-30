@@ -65,9 +65,11 @@ public static class Program
         {
             Write("could not find the game's folder yet");
         }
+        else if (!Arenas.RenewGigapedes(Settings))
+        {
+            Write("could not update the Gigapedes");
+        }
         Tracker.Log = Homing.Log = Runs.Log = Write;
-        Tracker.Shrinks = Settings.ShrinkingGreen;
-        Tracker.Level = Settings.Level;
         Tracker.Blind = Homing.Blind = Settings.Blind;
         Tracker.Refresh();
         Homing.Hides = Settings.HidingBar;
@@ -121,7 +123,8 @@ public static class Program
             }
             try
             {
-                using Game game = new(all[0], Tracker) { Log = Write, Finished = Runs.Add, Homing = Homing };
+                using Game game = new(all[0], Tracker) { Log = Write, Finished = Runs.Add, Homing = Homing, LateShotgun = () => Settings.LateShotgun };
+                using LiveCoach live = new(game) { Log = Write };
                 Write("found the game");
                 _game = game;
                 while (!game.Process.HasExited)

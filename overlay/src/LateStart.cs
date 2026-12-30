@@ -15,7 +15,15 @@ public sealed record Arrival(Int32 Enemy, Double At);
 /// <summary>
 /// What you hold at the start. The gems are homing daggers from level 3 on.
 /// </summary>
-public sealed record Gear(Int32 Hand, Int32 Gems);
+public sealed record Gear(Int32 Hand, Int32 Gems)
+{
+    /// <summary>
+    /// The number of gems that turns collecting them off. The hand never changes and never gets any homing.
+    /// </summary>
+    public const Int32 CST_NO_GEMS = Int32.MinValue;
+
+    public Boolean CollectsGems => Gems != CST_NO_GEMS;
+}
 
 /// <summary>
 /// A death to go back to, with everything needed to set up the moments before it.
@@ -121,6 +129,37 @@ public static class LateStart
         arena.WriteByte((Byte)gear.Hand);
         arena.Write(BitConverter.GetBytes(gear.Gems));
         arena.Write(BitConverter.GetBytes((Single)from));
+        return arena.ToArray();
+    }
+
+    /// <summary>
+    /// Makes the Gigapede scrapes with your own size of the waves and time in between. They keep coming.
+    /// </summary>
+    /// <param name="scrapes">The scrapes that come with the trainer, for the floor.</param>
+    /// <param name="gear">What you hold.</param>
+    /// <param name="atOnce">How many come in together.</param>
+    /// <param name="gap">The seconds from one wave to the next.</param>
+    /// <returns>The arena file.</returns>
+    public static Byte[] Gigapedes(Byte[] scrapes, Gear gear, Int32 atOnce, Int32 gap)
+    {
+        const Int32 CST_FIRST_AT = 3, CST_KEEP_COMING_FOR = 1500;
+        // One wave more than fits, because the game starts over right after the last one.
+        Int32 coming = ((CST_KEEP_COMING_FOR + gap - 1) / gap + 1) * atOnce;
+        Byte[] top = scrapes[..CST_SPAWNS_AT];
+        Byte[] pattern = scrapes[CST_SPAWNS_AT..(CST_SPAWNS_AT + CST_SPAWN_SIZE)];
+        BitConverter.TryWriteBytes(top.AsSpan(CST_SPAWNS_AT - sizeof(Int32)), coming);
+
+        using MemoryStream arena = new();
+        arena.Write(top);
+        for (Int32 i = 0; i < coming; i++)
+        {
+            // Only the first of a wave waits. The rest come in with it.
+            Int32 wait = i == 0 ? CST_FIRST_AT : i % atOnce == 0 ? gap : 0;
+            Write(arena, pattern, CST_GIGAPEDE, wait);
+        }
+        arena.WriteByte((Byte)gear.Hand);
+        arena.Write(BitConverter.GetBytes(gear.Gems));
+        arena.Write(BitConverter.GetBytes(0f));
         return arena.ToArray();
     }
 

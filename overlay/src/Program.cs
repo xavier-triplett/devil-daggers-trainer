@@ -44,10 +44,9 @@ public static class Program
         Write("overlay started");
         Arenas.Remember(Settings);
         if (!Settings.FindGame()) Write("could not find the game's folder yet");
+        else if (!Arenas.RenewGigapedes(Settings)) Write("could not update the Gigapedes");
         Tracker.Log = Write;
         LookSpeed.Log = Write;
-        Tracker.Shrinks = Settings.ShrinkingGreen;
-        Tracker.Level = Settings.Level;
         Tracker.Blind = Homing.Blind = Settings.Blind;
         Tracker.Refresh();
         Homing.Log = Write;
@@ -62,12 +61,14 @@ public static class Program
         Application app = new() { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         using OverlayWindow window = new() { Source = () => _game?.Shown ?? Tracker.Current };
         Win32.Borderless borderless = new();
+        Win32.TaskbarIcon taskbarIcon = new();
         using GapWindow gapWindow = new();
-        Forms.ToolStripMenuItem fill = new("Fill the screen"), shotgunHarder = new("Make shotgun harder as I improve"), homingHarder = new("Make homing harder as I improve"), blind = new("Blind mode");
+        Forms.ToolStripMenuItem fill = new("Fill the screen"), homingHarder = new("Make homing harder as I improve"), blind = new("Blind mode");
         Forms.ToolStripMenuItem againstBest = new("Compare with my best run");
         againstBest.Click += (_, _) => Controls.AgainstBest = !Controls.AgainstBest;
+        Forms.ToolStripMenuItem lateShotgun = new("Show shotgun bar in late starts");
+        lateShotgun.Click += (_, _) => Controls.LateShotgun = !Controls.LateShotgun;
         fill.Click += (_, _) => Controls.Fill = !Controls.Fill;
-        shotgunHarder.Click += (_, _) => Controls.ShotgunHarder = !Controls.ShotgunHarder;
         homingHarder.Click += (_, _) => Controls.HomingHarder = !Controls.HomingHarder;
         blind.Click += (_, _) => Controls.Blind = !Controls.Blind;
         Forms.ToolStripMenuItem arena = new("Arena");
@@ -120,12 +121,12 @@ public static class Program
         }
         menu.Opening += (_, _) =>
         {
-            shotgunHarder.Checked = Controls.ShotgunHarder;
             homingHarder.Checked = Controls.HomingHarder;
             blind.Checked = Controls.Blind;
-            shotgunHarder.Enabled = homingHarder.Enabled = !Controls.Blind;
+            homingHarder.Enabled = !Controls.Blind;
             fill.Checked = Controls.Fill;
             againstBest.Checked = Controls.AgainstBest;
+            lateShotgun.Checked = Controls.LateShotgun;
         };
         Forms.ToolStripMenuItem start = new("Start Devil Daggers");
         start.Click += (_, _) => Say(Controls.StartGame().Text);
@@ -136,8 +137,8 @@ public static class Program
         menu.Items.Add("Open the coach", null, (_, _) => Controls.OpenCoach());
         menu.Items.Add(arena);
         menu.Items.Add(againstBest);
+        menu.Items.Add(lateShotgun);
         menu.Items.Add(numbers);
-        menu.Items.Add(shotgunHarder);
         menu.Items.Add(homingHarder);
         menu.Items.Add(blind);
         menu.Items.Add(fill);
@@ -156,8 +157,10 @@ public static class Program
             Game? game = _game;
             nint gameWindow = 0;
             if (game != null) { try { gameWindow = game.Process.MainWindowHandle; if (gameWindow == 0) game.Process.Refresh(); } catch (InvalidOperationException) { } }
+            Boolean settled = gameWindow != 0 && taskbarIcon.Settled(gameWindow, Game.Now);
             if (!Controls.Fill) borderless.Undo();
-            else if (gameWindow != 0) borderless.Apply(gameWindow);
+            else if (settled) borderless.Apply(gameWindow);
+            if (settled) taskbarIcon.Renew(Game.Now);
 
             bool playing = game is { InSandbox: true } && Win32.IsForeground(game.Process.Id);
             bool inRun = game is { InRun: true }, inFront = game != null && Win32.IsForeground(game.Process.Id);
@@ -168,7 +171,6 @@ public static class Program
             {
                 nextLook = Game.Now + 1500;
                 if (game != null && !inRun) Runs.LookForSaved();
-                if (Settings.Level != Tracker.Level) Controls.Save();
             }
             waitingSince = playing && !game!.Ready ? waitingSince == 0 ? Game.Now : waitingSince : 0;
             if (!notice) window.Card = card ? _card : null;
@@ -210,7 +212,8 @@ public static class Program
             if (all.Length == 0) { Thread.Sleep(2000); continue; }
             try
             {
-                using Game game = new(all[0], Tracker) { Log = Write, Finished = Runs.Add, Homing = Homing };
+                using Game game = new(all[0], Tracker) { Log = Write, Finished = Runs.Add, Homing = Homing, LateShotgun = () => Settings.LateShotgun };
+                using LiveCoach live = new(game) { Log = Write };
                 Write("found the game");
                 if (Path.GetDirectoryName(game.Process.MainModule?.FileName) is { } folder) Settings.GameFolder = folder;
                 _game = game;

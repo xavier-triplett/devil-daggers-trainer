@@ -144,25 +144,6 @@ public sealed class Controls
     public DeathPoint? Death => BestDeath ? _runs.BestDeath : _runs.LastDeath;
 
     /// <summary>
-    /// Whether the shotgun's green shrinks and then disappears as you get better.
-    /// </summary>
-    public Boolean ShotgunHarder
-    {
-        get => _settings.ShrinkingGreen;
-        set
-        {
-            _settings.ShrinkingGreen = value;
-            _tracker.Shrinks = value;
-            if (value)
-            {
-                _tracker.Level = 1;
-            }
-            _tracker.Refresh();
-            Save();
-        }
-    }
-
-    /// <summary>
     /// Whether the homing bar disappears as you get better.
     /// </summary>
     public Boolean HomingHarder
@@ -219,6 +200,29 @@ public sealed class Controls
             _settings.LateLost = value;
             Save();
         }
+    }
+
+    /// <summary>
+    /// Whether late starts show the shotgun bar. It can change in the middle of a run.
+    /// </summary>
+    public Boolean LateShotgun
+    {
+        get => _settings.LateShotgun;
+        set
+        {
+            _settings.LateShotgun = value;
+            Save();
+        }
+    }
+
+    /// <summary>
+    /// Whether an arena shows the shotgun bar.
+    /// </summary>
+    /// <param name="arena">The arena's name.</param>
+    /// <returns>True for shotgun practice, and for a late start when you asked for it.</returns>
+    public Boolean HasShotgunBar(String arena)
+    {
+        return arena == "shotgun" || (arena == Arenas.Late && LateShotgun);
     }
 
     /// <summary>
@@ -413,9 +417,31 @@ public sealed class Controls
     }
 
     /// <summary>
-    /// The hand for the Gigapede scrapes, level 3 or 4.
+    /// The hand for the Gigapede scrapes, level 3 or 4. It stays that way the whole run.
     /// </summary>
-    public Int32 GigapedeHand => _settings.GigapedeHand == 3 ? 3 : 4;
+    public Int32 GigapedeHand => _settings.GigapedeLevel == 4 ? 4 : 3;
+
+    /// <summary>
+    /// How many Gigapedes come in together.
+    /// </summary>
+    public Int32 GigapedesAtOnce => _settings.GigapedesAtOnce;
+
+    /// <summary>
+    /// The seconds from one wave of Gigapedes to the next.
+    /// </summary>
+    public Int32 GigapedeGap => _settings.GigapedeGap;
+
+    /// <summary>
+    /// The Gigapede scrapes in a few words.
+    /// </summary>
+    public String GigapedeText
+    {
+        get
+        {
+            String apart = GigapedeGap == 1 ? "second" : $"{GigapedeGap} seconds";
+            return GigapedesAtOnce == 1 ? $"Level {GigapedeHand} hand. A new Gigapede every {apart}." : $"Level {GigapedeHand} hand. {GigapedesAtOnce} Gigapedes every {apart}.";
+        }
+    }
 
     /// <summary>
     /// Changes the hand for the Gigapede scrapes, and installs them again when they are the ones in use.
@@ -424,7 +450,22 @@ public sealed class Controls
     /// <returns>How it went.</returns>
     public Outcome ChangeGigapedeHand(Int32 hand)
     {
-        _settings.GigapedeHand = hand;
+        _settings.GigapedeLevel = hand;
+        Save();
+        return MakeAgain(Arenas.Gigapedes);
+    }
+
+    /// <summary>
+    /// Changes how many Gigapedes come in together and how far apart the waves are, and installs them again when they are the ones in use.
+    /// </summary>
+    /// <param name="atOnce">How many come in together.</param>
+    /// <param name="gap">The seconds from one wave to the next.</param>
+    /// <returns>How it went.</returns>
+    public Outcome ChangeGigapedes(Int32 atOnce, Int32 gap)
+    {
+        const Int32 CST_MOST = 10, CST_LONGEST_GAP = 300;
+        _settings.GigapedesAtOnce = Math.Clamp(atOnce, 1, CST_MOST);
+        _settings.GigapedeGap = Math.Clamp(gap, 1, CST_LONGEST_GAP);
         Save();
         return MakeAgain(Arenas.Gigapedes);
     }
@@ -467,7 +508,6 @@ public sealed class Controls
     /// </summary>
     public void Save()
     {
-        _settings.Level = _tracker.Level;
         _settings.Save();
     }
 

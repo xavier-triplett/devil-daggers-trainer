@@ -84,9 +84,26 @@ static unsafe class VerifyMac
         Tracker tracker = new();
         List<Result> results = [];
         tracker.Judged += (result, _, _, _) => results.Add(result);
-        using Game game = new(Process.GetCurrentProcess(), tracker, fake.Layout);
-        // An unknown arena counts as shotgun practice.
-        fake.Arena("00112233445566778899aabbccddeeff");
+        Boolean lateShotgun = false;
+        using Game game = new(Process.GetCurrentProcess(), tracker, fake.Layout) { LateShotgun = () => lateShotgun };
+        // Only shotgun practice gets the shotgun bar. An unknown arena and the Gigapedes get none.
+        foreach (String other in new[] { "00112233445566778899aabbccddeeff", "1b9450ab074afa10ee0d9797f079d4a6" })
+        {
+            fake.Arena(other);
+            game.Poll();
+            Check(game.InRun && !game.InSandbox, "Another arena got the shotgun bar.");
+        }
+        // A late start has the bar while it is switched on, also in the middle of a run.
+        const String CST_LATE = "0123456789abcdef0123456789abcdef";
+        Arenas.Remember(new Settings { Made = [new MadeArena(CST_LATE, Arenas.Late, Goal: 0)] });
+        fake.Arena(CST_LATE);
+        foreach (Boolean on in new[] { false, true, false })
+        {
+            lateShotgun = on;
+            game.Poll();
+            Check(game.InRun && game.InSandbox == on && tracker.InFight, "Wrong shotgun bar in a late start.");
+        }
+        fake.Arena("cbd2a12e1ed2c28bdaf7826c9f78591a");
         Int32 tick = 0;
         Single timer = Gun.Idle;
         void Step(Int32 shoot)
@@ -111,7 +128,7 @@ static unsafe class VerifyMac
         Check(found.Contains(fake.Player), "The search missed the player.");
         // The reader's own buffers hold copies of the player, and only here are they in the same memory. It may have settled on one.
         typeof(Game).GetField("_playerAt", CST_PRIVATE)!.SetValue(game, fake.Player);
-        Check(game.Ready && game.InSandbox && game.InRun, "The player wasn't found.");
+        Check(game.Ready && game.InSandbox && game.InRun && !tracker.InFight, "The player wasn't found.");
         Step(Gun.Release);
         Step(0);
         Step(0);
@@ -161,7 +178,7 @@ static unsafe class VerifyMac
             Int32 row = (Int32)(Panel.BarMiddle - 6) * 2;
             return Enumerable.Range(0, picture.Bitmap.Width).Count(x => picture.Bitmap.GetPixel(x, row) == new SKColor(0xff, 0xce, 0x3e));
         }
-        View shotgun = new Tracker { Shrinks = true }.Current;
+        View shotgun = new Tracker().Current;
         Check(Gold(new Panel { View = shotgun with { FillAt = .4 } }, "shotgun") > 0 && Gold(new Panel { View = shotgun with { Hidden = true } }, "blind") == 0
             && Gold(new Panel { View = new HomingTracker().Current }, "homing") > 0, "Unexpected target visibility.");
         Gold(new Panel { Card = new Card("Let go sooner", "You held on too long after most shotguns. A quick click right after each one starts the next in time, and leaves you more room to look around for skulls.") }, "card");

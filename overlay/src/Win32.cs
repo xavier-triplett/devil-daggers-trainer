@@ -72,6 +72,82 @@ public static class Win32
         }
     }
 
+    /// <summary>
+    /// Keeps the game's own icon in the taskbar. A window that changes shape while the game is still loading
+    /// can leave the taskbar holding the plain Windows icon, so the change waits for the icon and the taskbar is told again after.
+    /// </summary>
+    public sealed class TaskbarIcon
+    {
+        [DllImport("user32", EntryPoint = "SendMessageTimeoutW")] private static extern nint SendMessage(nint window, UInt32 message, nint which, nint value, UInt32 flags, UInt32 timeout, out nint result);
+
+        private const UInt32 CST_GET_ICON = 0x7F, CST_SET_ICON = 0x80, CST_ABORT_IF_HUNG = 2, CST_TIMEOUT_MS = 50;
+        private const nint CST_SMALL = 0, CST_BIG = 1;
+        private const Double CST_LONGEST_WAIT_MS = 5000, CST_RENEW_AFTER_MS = 2000;
+
+        private nint _window, _held;
+        private Double _seen, _settled;
+        private Boolean _renewed;
+
+        /// <summary>
+        /// Checks whether the game has given its window an icon, so the window is safe to change.
+        /// </summary>
+        /// <param name="window">The game's window.</param>
+        /// <param name="now">The time in milliseconds.</param>
+        /// <returns>Whether it has, or has taken too long to wait for.</returns>
+        public Boolean Settled(nint window, Double now)
+        {
+            if (window != _window)
+            {
+                (_window, _held, _seen, _settled, _renewed) = (window, 0, now, 0, false);
+            }
+            if (_settled > 0)
+            {
+                return true;
+            }
+            Boolean answered = Ask(window, CST_GET_ICON, CST_BIG, value: 0, out nint icon);
+            Boolean hasIcon = answered && icon != 0;
+            if (!hasIcon && now - _seen < CST_LONGEST_WAIT_MS)
+            {
+                return false;
+            }
+            _settled = now;
+            return true;
+        }
+
+        /// <summary>
+        /// Takes a settled window's small icon away and puts it back, once, which makes the taskbar read the icon again.
+        /// </summary>
+        /// <param name="now">The time in milliseconds.</param>
+        public void Renew(Double now)
+        {
+            if (_renewed || _settled == 0 || now - _settled < CST_RENEW_AFTER_MS)
+            {
+                return;
+            }
+            if (_held == 0)
+            {
+                Boolean answered = Ask(_window, CST_GET_ICON, CST_SMALL, value: 0, out nint icon);
+                if (!answered)
+                {
+                    return;
+                }
+                if (icon == 0)
+                {
+                    _renewed = true;
+                    return;
+                }
+                _held = icon;
+            }
+            // Windows ignores an icon the window already has, so it has to go first.
+            // A busy game may not answer. The icon is held until it is surely back.
+            Ask(_window, CST_SET_ICON, CST_SMALL, value: 0, out _);
+            _renewed = Ask(_window, CST_SET_ICON, CST_SMALL, _held, out _);
+        }
+
+        private static Boolean Ask(nint window, UInt32 message, nint which, nint value, out nint result) =>
+            SendMessage(window, message, which, value, CST_ABORT_IF_HUNG, CST_TIMEOUT_MS, out result) != 0;
+    }
+
     // Fills the screen with a windowed game, so overlays can always be seen. Undo puts it back.
     public sealed class Borderless
     {

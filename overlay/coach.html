@@ -64,6 +64,10 @@ body:has(#grid[hidden]) .hero{margin-top:clamp(20px,16vh,180px)}
 .gaps b.up,.plus.up{color:var(--good)}
 .gaps b.down,.plus.down{color:var(--bad)}
 .plus{margin-left:8px}
+#live{border-bottom:1px solid var(--line);padding:22px 0}
+#live h2{background:var(--gold);background-clip:text}
+#liveGems{display:flex;flex-wrap:wrap;gap:4px 28px;margin-bottom:16px;color:var(--muted)}
+#liveGems b{font:24px/1 var(--pixel);color:var(--ink);margin-right:8px}
 #aimBox{display:grid;grid-template-columns:50% 1fr;gap:5%;align-items:center;margin:32px 0}
 #aim{background:radial-gradient(ellipse,#16110f,transparent 72%)}
 #aim text{font:12px var(--mono);letter-spacing:.4px}
@@ -142,7 +146,7 @@ tr:is(.on,:hover,:focus-within) .sprite{filter:none;opacity:1}
   header span{font-size:13px}
   .split{font:clamp(12px,3.1vw,15px) var(--mono);padding:9px 4px 9px 7px;grid-template-columns:28% 12% 10% 16% 15% 19%}
   .split small,.split.labels{font:clamp(10px,2.55vw,13px) var(--mono);letter-spacing:0}
-  #scrapes svg,#homingLine svg,#gapLine svg{min-width:620px}
+  #scrapes svg,#liveScrapes svg,#homingLine svg,#gapLine svg{min-width:620px}
 }
 @media(max-width:580px){
   .intro{min-height:0;width:100%;padding:26px 0}
@@ -176,6 +180,7 @@ tr:is(.on,:hover,:focus-within) .sprite{filter:none;opacity:1}
       <a href="#history">Your runs</a>
     </nav>
   </div>
+  <section id="live" hidden><header><h2>Live</h2><span id="liveNote"></span></header><div id="liveGems"></div><div class="scroll" id="liveScrapes"></div><p class="cap segmentKey"></p></section>
   <div class="hero">
     <div class="intro">
       <div class="meta" id="meta" hidden>
@@ -227,7 +232,7 @@ tr:is(.on,:hover,:focus-within) .sprite{filter:none;opacity:1}
       </div>
       <p class="cap">Records show the share of shots that trailed moving skulls in 21 top runs. Hit rate covers rapid fire only.</p>
     </section>
-    <section class="wide" id="scrapeBox"><header><h2>Gigapede scrapes</h2><span id="scrapeCount"></span></header><div class="scroll" id="scrapes"></div><p class="cap" id="scrapeNote">The time runs from the first segment to the last. Record runs do it in 4 to 5 seconds when it goes well.</p></section>
+    <section class="wide" id="scrapeBox"><header><h2>Gigapede scrapes</h2><span id="scrapeCount"></span></header><div class="scroll" id="scrapes"></div><p class="cap segmentKey" id="scrapeKey"></p><p class="cap" id="scrapeNote">The time runs from the first segment to the last. Record runs do it in 4 to 5 seconds when it goes well.</p></section>
     <details id="details">
       <summary><span>Run details</span></summary>
       <ul class="then" id="then"></ul>
@@ -397,6 +402,45 @@ function drawLine(name,run,key,W,H){
   box.onpointerleave=()=>{$(name+'Mark').setAttribute('visibility','hidden');read.innerHTML=idle}
 }
 
+// 1, 2, 3 and 7 becomes "1 to 3, 7".
+function spans(all){
+  const found=[]
+  for(const v of all)found.length&&found.at(-1)[1]===v-1?found.at(-1)[1]=v:found.push([v,v])
+  return found.map(([a,b])=>a===b?a:b===a+1?`${a}, ${b}`:`${a} to ${b}`).join(', ')
+}
+document.querySelectorAll('.segmentKey').forEach(p=>p.innerHTML='Segment 1 is the head and 50 is the tail. <i class="key" style="background:var(--good)"></i>broken <i class="key" style="background:var(--bad);margin-left:10px"></i>missed, you broke the ones around it <i class="key" style="background:var(--line);margin-left:10px"></i>not reached. The brighter part of a segment is the damage you did to it.')
+
+// A row for each Gigapede with a block for each segment. Rows without segments come from older data and get one bar.
+function segmentRows(rows,left,label){
+  const W=740,full=W-left-200,step=full/50
+  let y=3,g=''
+  for(const r of rows){
+    g+=`<text x="0" y="${y+13}"${r.now?' style="fill:var(--good)"':''}>${r.name}</text>`
+    if(r.left){
+      const missed=new Set(r.missed)
+      g+=r.left.map((hits,i)=>{
+        const x=left+i*step,w=step-1,color=!hits?'var(--good)':missed.has(i)?'var(--bad)':'var(--faint)',hurt=hits?(5-hits)/5*16:0
+        return `<rect x="${x}" y="${y}" width="${w}" height="16" fill="${hits&&!missed.has(i)?'var(--line)':color}" opacity="${missed.has(i)?.55:.85}"/>`+(hurt?`<rect x="${x}" y="${y+16-hurt}" width="${w}" height="${hurt}" fill="${color}"/>`:'')
+      }).join('')
+    }else g+=`<rect x="${left}" y="${y}" width="${full}" height="16" fill="var(--line)"/><rect x="${left}" y="${y}" width="${full*r.part}" height="16" fill="${r.part===1?'var(--good)':'var(--hot)'}" opacity=".85"/>`
+    g+=`<text x="${left+full+12}" y="${y+13}" style="fill:var(--ink)">${r.text}</text>`
+    y+=26
+    if(r.missed?.length){g+=`<text x="${left}" y="${y+7}" style="fill:var(--bad)">Missed ${spans(r.missed.map(i=>i+1))}</text>`;y+=20}
+  }
+  return `<svg viewBox="0 0 ${W} ${y}" role="img" aria-label="${label}">${g}</svg>`
+}
+
+// Where the misses pile up over many Gigapedes. A taller block is missed more often.
+function missedMost(all,left,name){
+  const counts=Array(50).fill(0)
+  for(const s of all)for(const i of s.missed||[])counts[i]++
+  const most=Math.max(...counts)
+  if(most<2)return ''
+  const W=740,full=W-left-200,step=full/50,worst=counts.map((n,i)=>[n,i]).filter(c=>c[0]===most).map(c=>c[1]+1)
+  return `<svg viewBox="0 0 ${W} 54" style="margin-top:14px" role="img" aria-label="How often you missed each segment"><text x="0" y="28">${name}</text>`+counts.map((n,i)=>`<rect x="${left+i*step}" y="${32-28*n/most}" width="${step-1}" height="${28*n/most+1}" fill="${n?'var(--bad)':'var(--line)'}"/>`).join('')+
+    [1,10,20,30,40,50].map(n=>`<text x="${left+(n-.5)*step}" y="50" text-anchor="middle">${n}</text>`).join('')+`<text x="${left+full+12}" y="28" style="fill:var(--ink)">${worst.length>3?`Missed up to ${most} times`:`Missed ${spans(worst)} most`}</text></svg>`
+}
+
 function drawScrapes(run){
   const all=run.scrapes.slice(0,12)
   $('scrapeBox').hidden=!all.length
@@ -406,11 +450,41 @@ function drawScrapes(run){
   const together=all.every(s=>Math.round(s.at)===Math.round(all[0].at))
   $('scrapeCount').textContent=(together?`Came in at ${Math.round(all[0].at)} s, `:'')+`${dead} of ${run.scrapes.length} killed`
   $('scrapeNote').hidden=!dead
-  const W=740,left=together?110:190,row=26,H=all.length*row,full=W-left-200
-  $('scrapes').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="How many segments of each Gigapede you broke">`+all.map((s,i)=>{
-    const y=i*row+3,killed=s.took!=null,broke=killed?1:clamp(s.segments/50,0,1)
-    return `<text x="0" y="${y+13}">Gigapede ${i+1}${together?'':`, ${Math.round(s.at)} s`}</text><rect x="${left}" y="${y}" width="${full}" height="16" fill="var(--line)"/>`+(broke?`<rect x="${left}" y="${y}" width="${full*broke}" height="16" fill="${killed?'var(--good)':'var(--hot)'}" opacity=".85"/>`:'')+`<text x="${left+full+12}" y="${y+13}" style="fill:var(--ink)">${killed?`Killed in ${s.took.toFixed(1)} s`:s.segments+' of 50 segments'}</text>`
-  }).join('')+'</svg>'
+  $('scrapeKey').hidden=!all.some(s=>s.left)
+  const left=together?110:190,past=data.runs.flatMap(r=>r.scrapes).filter(s=>s.left&&s.segments)
+  $('scrapes').innerHTML=segmentRows(all.map((s,i)=>({name:`Gigapede ${i+1}${together?'':`, ${Math.round(s.at)} s`}`,left:s.left,missed:s.missed,part:s.took!=null?1:clamp(s.segments/50,0,1),
+    text:s.took!=null?`Killed in ${s.took.toFixed(1)} s`:s.segments+' of 50 segments'})),left,'Which segments of each Gigapede you broke')+missedMost(past,left,`Last ${past.length}`)
+}
+
+// The overlay writes live-data.js while you play. Loading it calls this with null when no run is in play.
+let playing=false
+function live(written,now){
+  // Without a fresh file the trainer was closed in the middle of a run.
+  const on=now!=null&&Date.now()-written<6000
+  if(playing&&!on)look()
+  playing=on
+  $('live').hidden=!on
+  if(!on)return
+  $('liveNote').textContent=arenas[now.arena]||''
+  const counted=now.arena==='normal'||now.arena==='late'
+  $('liveGems').hidden=!counted
+  $('liveGems').innerHTML=counted?`<span><b>${now.gems}</b>gems</span><span><b>${now.lost}</b>lost</span><span><b>${now.homing}</b>homing</span>`:''
+  const broken=g=>g.left.filter(hits=>!hits).length,latest=Math.max(...now.gigapedes.map(g=>g.hitAt??-1))
+  // The ones still alive matter most, so they push out the oldest dead ones.
+  const numbered=now.gigapedes.map((g,i)=>({...g,number:i+1,done:broken(g)}))
+  const shown=numbered.filter(g=>g.done<50).slice(-8),room=8-shown.length
+  if(room)shown.unshift(...numbered.filter(g=>g.done===50).slice(-room))
+  shown.sort((a,b)=>a.number-b.number)
+  document.querySelector('#live .segmentKey').hidden=!shown.length
+  $('liveScrapes').innerHTML=shown.length?segmentRows(shown.map(g=>({name:'Gigapede '+g.number,left:g.left,missed:g.missed,now:g.hitAt===latest&&latest>=0,text:g.done===50?'Killed':`${g.done} of 50 segments`})),110,'Which segments of each Gigapede you have broken so far')+missedMost(now.gigapedes,110,'This run')
+    :`<p class="cap">${now.followed?'No Gigapedes yet.':'Finding your run.'}</p>`
+}
+function lookLive(){
+  const s=document.createElement('script')
+  s.src='live-data.js?'+Date.now()
+  // One at a time, so a slow load never shows an older moment after a newer one.
+  s.onload=s.onerror=()=>{s.remove();if(!s.ran)setTimeout(lookLive,playing?200:1000);s.ran=true}
+  document.head.append(s)
 }
 
 function drawSplits(run){
@@ -518,6 +592,7 @@ function drawRuns(){
     return tr}))
 }
 look()
+lookLive()
 setInterval(look,2000)
 </script>
 </body>
