@@ -69,32 +69,40 @@ public sealed class GapWindow : IDisposable
     }
 
     /// <summary>
-    /// Draws the gems and the gems lost and eaten on the counter's line, and the homing under them once either run has its
-    /// level 3 hand. Without a run to compare with it draws just the gems lost and eaten.
+    /// Draws the comparisons on the left, with farmed directly under lost on the right.
     /// </summary>
-    /// <param name="canvas">Where to draw, in the counter's units.</param>
-    /// <param name="gap">How far you are ahead.</param>
     public static void Draw(SKCanvas canvas, Gap gap)
     {
+        const Double CST_LINE = 15;
         // Digits stand about seven tenths of the font size tall, so this puts their middle on the game's.
         Double size = gap.Gems == null ? CST_HOMING_SIZE : CST_GEMS_SIZE, x = 0;
         Double baseline = CST_DIGITS_MIDDLE - CST_TOP + size * .35;
         if (gap.Gems is { } gems)
         {
-            x += Write(canvas, Signed(gems), CST_GEMS_SIZE, Tone(gems), x, baseline) + CST_BETWEEN;
+            x = Write(canvas, Signed(gems), CST_GEMS_SIZE, Tone(gems), 0, baseline);
+            if (gap.HasHoming)
+            {
+                Double wide = Write(canvas, Signed(gap.Homing), CST_HOMING_SIZE, Tone(gap.Homing), 0, baseline + CST_LINE) + 4;
+                wide += Write(canvas, "homing", CST_HOMING_SIZE, Hud.Muted, wide, baseline + CST_LINE);
+                x = Math.Max(x, wide);
+            }
+            x += CST_BETWEEN;
         }
-        x += Write(canvas, gap.Lost.ToString(CultureInfo.InvariantCulture) + " lost", CST_HOMING_SIZE, gap.Lost > 0 ? Hud.Red : Hud.Muted, x, baseline) + CST_BETWEEN;
-        if (gap.Eaten > 0)
-        {
-            Write(canvas, gap.Eaten.ToString(CultureInfo.InvariantCulture) + " eaten", CST_HOMING_SIZE, Hud.Red, x, baseline);
-        }
-        if (gap.Gems == null || !gap.HasHoming)
+
+        if (gap.Lost is not { } lost)
         {
             return;
         }
-        const Double CST_LINE = 15;
-        Double wide = Write(canvas, Signed(gap.Homing), CST_HOMING_SIZE, Tone(gap.Homing), 0, baseline + CST_LINE);
-        Write(canvas, "homing", CST_HOMING_SIZE, Hud.Muted, wide + 4, baseline + CST_LINE);
+        // Keep both counts in one column clear of the wider of the two comparisons.
+        Double lostWidth = Write(canvas, lost.ToString(CultureInfo.InvariantCulture) + " lost", CST_HOMING_SIZE, lost > 0 ? Hud.Red : Hud.Muted, x, baseline);
+        if (gap.Eaten > 0)
+        {
+            Write(canvas, gap.Eaten.ToString(CultureInfo.InvariantCulture) + " eaten", CST_HOMING_SIZE, Hud.Red, x + lostWidth + CST_BETWEEN, baseline);
+        }
+        if (gap.Farmed is { } farmed)
+        {
+            Write(canvas, farmed.ToString(CultureInfo.InvariantCulture) + " farmed", CST_HOMING_SIZE, farmed > 0 ? Hud.Gold : Hud.Muted, x, baseline + CST_LINE);
+        }
     }
 
     /// <summary>

@@ -70,6 +70,11 @@ static class VerifyOverlay
         byte[] events = Replay.Events(File.ReadAllBytes(file));
         if (!events.AsSpan().StartsWith(Replay.EventsStart)) throw new Exception($"{Path.GetFileName(file)} starts differently.");
         LiveRun live = new();
+        // Compare each live update with the finished replay, skipping each squid's first gem skull in spawn order.
+        var squids = replay.Enemies.Where(e => e.IsSquid).Select(e => e.Id).ToHashSet();
+        int[] farmedAt = [.. replay.Enemies.Where(e => e.IsSkull && e.HasGems && squids.Contains(e.SpawnedBy))
+            .GroupBy(e => e.SpawnedBy).SelectMany(group => group.Skip(1))
+            .Select(e => e.KilledAt).OfType<int>().Order()];
         int at = 0;
         for (int until = 0; live.Ticks < replay.Ticks.Count;)
         {
@@ -84,6 +89,8 @@ static class VerifyOverlay
                 if (read == 0) throw new Exception($"Stuck at tick {live.Ticks} in {Path.GetFileName(file)}.");
                 at += read;
             }
+            if (live.Farmed != farmedAt.Count(tick => tick < live.Ticks))
+                throw new Exception($"Wrong farmed count at tick {live.Ticks} in {Path.GetFileName(file)}.");
         }
         Enemy[] all = [.. replay.Enemies.Where(e => e.Kind == Kind.Gigapede)];
         if (all.Length != live.Gigapedes.Count) throw new Exception($"Wrong number of Gigapedes in {Path.GetFileName(file)}.");
@@ -198,6 +205,125 @@ static class VerifyOverlay
         return row.Count(p => (p & 0xffffff) == 0xffce3e);
     }
 
+    static void CheckFarmedDrawing()
+    {
+        // Lost and farmed share a column, even beside a wide homing difference.
+        Gap gap = new(Gems: 2, Homing: -123, HasHoming: true, Lost: 3, Eaten: 1, Farmed: 18);
+        DrawingVisual visual = new();
+        using (DrawingContext dc = visual.RenderOpen()) GapWindow.Draw(dc, gap, 3);
+        RenderTargetBitmap bitmap = new(690, 138, 288, 288, PixelFormats.Pbgra32);
+        bitmap.Render(visual);
+        int[] pixels = new int[bitmap.PixelWidth * bitmap.PixelHeight];
+        bitmap.CopyPixels(pixels, bitmap.PixelWidth * 4, 0);
+        int Left(int color, int row) => Enumerable.Range(0, pixels.Length)
+            .Where(i => i / bitmap.PixelWidth / (bitmap.PixelHeight / 2) == row && (pixels[i] & 0xffffff) == color)
+            .Select(i => i % bitmap.PixelWidth).DefaultIfEmpty(-1).Min();
+        int farmed = Left(0xffd26a, 1);
+        if (farmed < 0 || Math.Abs(farmed - Left(0xff5d48, 0)) > 6 || Left(0xff5d48, 1) < 0)
+            throw new Exception("Farmed wasn't under lost alongside homing.");
+        // With the counts off only the comparison is left.
+        Rect Drawn(Gap shown)
+        {
+            DrawingVisual drawn = new();
+            using (DrawingContext dc = drawn.RenderOpen()) GapWindow.Draw(dc, shown, 3);
+            return drawn.ContentBounds;
+        }
+        Gap alone = gap with { Lost = null, Eaten = 0, Farmed = null };
+        if (Drawn(alone).IsEmpty || Drawn(alone).Right >= Drawn(gap).Right) throw new Exception("The comparison wasn't drawn by itself.");
+    }
+
+    /// <summary>
+    /// Checks every pair of the two switches in the normal game with a best run to compare with.
+    /// </summary>
+    static void CheckSwitches(Pace pace)
+    {
+        Runs runs = new();
+        typeof(Runs).GetField("_pace", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.SetValue(runs, pace);
+        Settings settings = new();
+        Controls controls = new(settings, runs, new Tracker(), new HomingTracker());
+        Haul haul = new(Time: 1, Gems: 45, Homing: 0, Lost: 3, Eaten: 2, HandGems: 45);
+        foreach (bool counts in new[] { true, false })
+        {
+            foreach (bool best in new[] { true, false })
+            {
+                (settings.NormalCounts, settings.AgainstBest) = (counts, best);
+                Gap? gap = controls.GapFor("normal", haul, 7);
+                if ((gap?.Gems != null) != best || gap?.Lost != (counts ? 3 : null) || (gap?.Eaten ?? 0) != (counts ? 2 : 0) || gap?.Farmed != (counts ? 7 : null) || (gap == null) != (!counts && !best))
+                    throw new Exception($"Wrong numbers with the counts {counts} and the comparison {best}, {gap}.");
+            }
+        }
+    }
+
+    static void CheckFarmed()
+    {
+        LiveRun live = new();
+        using MemoryStream events = new();
+        using BinaryWriter writer = new(events);
+        int id = 0;
+        int Spawn(byte type, int parent = -1, Kind skull = Kind.Other, byte daggerType = 0)
+        {
+            writer.Write(Replay.CST_SPAWN);
+            writer.Write(type);
+            byte[] data = new byte[Replay.SpawnSize[type]];
+            BitConverter.TryWriteBytes(data, parent);
+            if (type == 1) data[29] = daggerType;
+            if (type == 6) data[4] = (byte)skull;
+            writer.Write(data);
+            return ++id;
+        }
+        void Hit(int target, byte type)
+        {
+            int dagger = Spawn(1, daggerType: type);
+            writer.Write(Replay.CST_HIT);
+            writer.Write(target);
+            writer.Write(dagger);
+            writer.Write(0);
+        }
+        void Tick(int expected)
+        {
+            writer.Write(Replay.CST_TICK);
+            writer.Write(new byte[live.Ticks == 0 ? 16 : 12]);
+            byte[] block = events.ToArray();
+            if (live.Take(block.AsSpan(0, block.Length - 1), live.Ticks + 1) != 0
+                || live.Take(block, live.Ticks + 1) != block.Length || live.Farmed != expected)
+                throw new Exception($"Expected {expected} farmed at tick {live.Ticks}, got {live.Farmed}.");
+            events.SetLength(0);
+        }
+        int a = Spawn(3), b = Spawn(4);
+        Spawn(6, a, Kind.SkullI);
+        int first = Spawn(6, a, Kind.SkullII);
+        Hit(Spawn(6, b, Kind.SkullIII), 4);
+        Hit(Spawn(6, -1, Kind.SkullII), 4);
+        Hit(Spawn(6, -1, Kind.SkullII), 4);
+        int second = Spawn(6, a, Kind.SkullII);
+        for (int i = 0; i < 4; i++) Hit(second, 0);
+        Tick(0);
+        Hit(second, 0);
+        Hit(second, 4);
+        Hit(first, 4);
+        Tick(1);
+        Hit(Spawn(6, b, Kind.SkullIII), 4);
+        Hit(Spawn(6, a, Kind.SkullII), 4);
+        Tick(3);
+
+        Settings settings = new();
+        Controls controls = new(settings, new Runs(), new Tracker(), new HomingTracker());
+        Haul haul = new(Time: 114, Gems: 45, Homing: 0, Lost: 3, Eaten: 2, HandGems: 45);
+        if (controls.GapFor("normal", haul, live.Farmed) is not { Gems: null, Lost: 3, Eaten: 2, Farmed: 3 }
+            || controls.GapFor("normal", haul, null) is not { Farmed: null, Lost: 3 }
+            || controls.GapFor("normal", haul, new LiveRun().Farmed)?.Farmed != 0)
+            throw new Exception("Wrong count for the live run, missing events or a restart.");
+        settings.AgainstBest = false;
+        if (controls.GapFor("normal", haul, 3) is not { Gems: null, Lost: 3, Farmed: 3 }) throw new Exception("Turning off the comparison hid the counts.");
+        settings.AgainstBest = true;
+        settings.NormalCounts = false;
+        if (controls.GapFor("normal", haul, 3) != null || controls.GapFor(Arenas.Late, haul, 3) is not { Farmed: null, Lost: 3, Eaten: 2 })
+            throw new Exception("Wrong switch for the farmed count.");
+        settings.NormalCounts = true;
+        if (controls.GapFor(Arenas.Late, haul, 3)?.Farmed != null || controls.GapFor(Arenas.Gigapedes, haul, 3) != null)
+            throw new Exception("Farmed appeared outside the normal game.");
+    }
+
     static void CheckLauncher()
     {
         DirectoryInfo game = Directory.CreateTempSubdirectory("trainer-ui-");
@@ -223,6 +349,8 @@ static class VerifyOverlay
                 var selected = modes.Single(m => m.IsChecked == true);
                 if ((string)selected.Tag != name || title.Text != (string)selected.Content)
                     throw new Exception($"Wrong mode or heading for {name}.");
+                foreach (string toggle in new[] { "NormalCounts", "AgainstBest" })
+                    if ((((CheckBox)window.FindName(toggle)).Visibility == Visibility.Visible) != (name == "normal")) throw new Exception($"Unexpected {toggle} control for {name}.");
                 var blind = (CheckBox)window.FindName("Blind");
                 if ((blind.Visibility == Visibility.Visible) != (name is "shotgun" or "homing"))
                     throw new Exception($"Unexpected blind mode control for {name}.");
@@ -373,6 +501,8 @@ static class VerifyOverlay
             throw new Exception("Unexpected target visibility.");
         CheckBarStays();
         CheckRapidFire();
+        CheckFarmedDrawing();
+        CheckFarmed();
         Console.WriteLine("Shotgun, homing and blind HUD checks passed.");
         // The game's counter changes from gems to homing with the level 3 hand, also in a late start without a gem picked up yet.
         if (new Haul(Time: 0, Gems: 35, Homing: 0, Lost: 0, Eaten: 0, HandGems: 35).Counter != 35
@@ -397,6 +527,7 @@ static class VerifyOverlay
             if (replay.Player == null) gigapedes += CheckLive(file, new Replay(File.ReadAllBytes(file)));
             if (replay.Player == null && Arenas.NameOf(replay.Arena) != "normal") continue;
             Pace pace = Pace.Of(replay);
+            CheckSwitches(pace);
             Timeline line = Timeline.Of(replay);
             for (int second = 0, hand = 1; second <= line.Seconds; second++)
             {

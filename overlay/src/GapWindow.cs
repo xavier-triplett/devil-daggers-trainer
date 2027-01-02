@@ -108,64 +108,47 @@ public sealed class GapWindow : Forms.NativeWindow, IDisposable
     }
 
     /// <summary>
-    /// Draws the gems and the gems lost on the counter's line, and the homing under them once either run has its level 3 hand.
-    /// The gems eaten by spiders follow the ones lost, once there are any.
-    /// Without a run to compare with it draws just the gems lost and eaten.
+    /// Draws the comparisons on the left, with farmed directly under lost on the right.
     /// </summary>
-    /// <param name="dc">Where to draw, in the counter's units.</param>
-    /// <param name="gap">How far you are ahead.</param>
-    /// <param name="unit">Screen pixels to a unit, for sharp text.</param>
-    private static void Draw(DrawingContext dc, Gap gap, Double unit)
+    public static void Draw(DrawingContext dc, Gap gap, Double unit)
     {
-        String lostText = gap.Lost.ToString(CultureInfo.InvariantCulture) + " lost";
-        Brush lostTone = gap.Lost > 0 ? Hud.Red : Hud.Muted;
-        FormattedText lost = Words(lostText, CST_HOMING_SIZE, lostTone, unit);
-        FormattedText lostShadow = Words(lostText, CST_HOMING_SIZE, Hud.Shadow, unit);
-        if (gap.Gems == null)
+        Double Write(String text, Double size, Brush color, Double x, Double baseline)
         {
-            // On its own it takes the place of the gap, level with the middle of the game's digits.
-            Double lostTop = CST_DIGITS_MIDDLE - CST_TOP - (lost.Baseline - CST_HOMING_SIZE * .35);
-            Shadowed(dc, lost, lostShadow, new Point(0, lostTop));
-            DrawEaten(dc, gap.Eaten, new Point(lost.WidthIncludingTrailingWhitespace + CST_BETWEEN, lostTop), unit);
-            return;
+            FormattedText words = Words(text, size, color, unit);
+            Shadowed(dc, words, Words(text, size, Hud.Shadow, unit), new Point(x, baseline - words.Baseline));
+            return words.WidthIncludingTrailingWhitespace;
         }
-        String gemsText = Signed(gap.Gems.Value);
-        FormattedText gems = Words(gemsText, CST_GEMS_SIZE, Tone(gap.Gems.Value), unit);
-        // Digits stand about seven tenths of the font size tall, so this puts their middle on the game's.
-        Double gemsTop = CST_DIGITS_MIDDLE - CST_TOP - (gems.Baseline - CST_GEMS_SIZE * .35);
-        Shadowed(dc, gems, Words(gemsText, CST_GEMS_SIZE, Hud.Shadow, unit), new Point(0, gemsTop));
-        // The gems lost so far share the line, on the same baseline as the gap.
-        Point lostAt = new(gems.WidthIncludingTrailingWhitespace + CST_BETWEEN, gemsTop + gems.Baseline - lost.Baseline);
-        Shadowed(dc, lost, lostShadow, lostAt);
-        DrawEaten(dc, gap.Eaten, new Point(lostAt.X + lost.WidthIncludingTrailingWhitespace + CST_BETWEEN, lostAt.Y), unit);
-        if (!gap.HasHoming)
-        {
-            return;
-        }
-        String homingText = Signed(gap.Homing);
-        FormattedText homing = Words(homingText, CST_HOMING_SIZE, Tone(gap.Homing), unit);
-        FormattedText word = Words("homing", CST_HOMING_SIZE, Hud.Muted, unit);
-        Double homingTop = gemsTop + gems.Height - 2;
-        Shadowed(dc, homing, Words(homingText, CST_HOMING_SIZE, Hud.Shadow, unit), new Point(0, homingTop));
-        Point wordAt = new(homing.WidthIncludingTrailingWhitespace + 4, homingTop + homing.Baseline - word.Baseline);
-        Shadowed(dc, word, Words("homing", CST_HOMING_SIZE, Hud.Shadow, unit), wordAt);
-    }
 
-    /// <summary>
-    /// Draws the gems eaten by spiders, or nothing while there are none.
-    /// </summary>
-    /// <param name="dc">Where to draw.</param>
-    /// <param name="eaten">How many there are.</param>
-    /// <param name="at">The top left corner of the text.</param>
-    /// <param name="unit">Screen pixels to a unit, for sharp text.</param>
-    private static void DrawEaten(DrawingContext dc, Int32 eaten, Point at, Double unit)
-    {
-        if (eaten <= 0)
+        const Double CST_LINE = 15;
+        // Digits stand about seven tenths of the font size tall, so this puts their middle on the game's.
+        Double size = gap.Gems == null ? CST_HOMING_SIZE : CST_GEMS_SIZE, x = 0;
+        Double baseline = CST_DIGITS_MIDDLE - CST_TOP + size * .35;
+        if (gap.Gems is { } gems)
+        {
+            x = Write(Signed(gems), CST_GEMS_SIZE, Tone(gems), 0, baseline);
+            if (gap.HasHoming)
+            {
+                Double wide = Write(Signed(gap.Homing), CST_HOMING_SIZE, Tone(gap.Homing), 0, baseline + CST_LINE) + 4;
+                wide += Write("homing", CST_HOMING_SIZE, Hud.Muted, wide, baseline + CST_LINE);
+                x = Math.Max(x, wide);
+            }
+            x += CST_BETWEEN;
+        }
+
+        if (gap.Lost is not { } lost)
         {
             return;
         }
-        String text = eaten.ToString(CultureInfo.InvariantCulture) + " eaten";
-        Shadowed(dc, Words(text, CST_HOMING_SIZE, Hud.Red, unit), Words(text, CST_HOMING_SIZE, Hud.Shadow, unit), at);
+        // Keep both counts in one column clear of the wider of the two comparisons.
+        Double lostWidth = Write(lost.ToString(CultureInfo.InvariantCulture) + " lost", CST_HOMING_SIZE, lost > 0 ? Hud.Red : Hud.Muted, x, baseline);
+        if (gap.Eaten > 0)
+        {
+            Write(gap.Eaten.ToString(CultureInfo.InvariantCulture) + " eaten", CST_HOMING_SIZE, Hud.Red, x + lostWidth + CST_BETWEEN, baseline);
+        }
+        if (gap.Farmed is { } farmed)
+        {
+            Write(farmed.ToString(CultureInfo.InvariantCulture) + " farmed", CST_HOMING_SIZE, farmed > 0 ? Hud.Gold : Hud.Muted, x, baseline + CST_LINE);
+        }
     }
 
     /// <summary>

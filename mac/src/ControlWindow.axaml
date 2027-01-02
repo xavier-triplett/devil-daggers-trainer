@@ -341,6 +341,12 @@
             <TextBlock x:Name="DeathText" Classes="note" Margin="0,10,0,0"/>
           </StackPanel>
 
+          <CheckBox x:Name="NormalCounts" Classes="switch" AutomationProperties.Name="Show gems lost, eaten and farmed">
+            <StackPanel>
+              <TextBlock Text="Show gems lost, eaten and farmed" FontWeight="SemiBold"/>
+              <TextBlock Classes="note" Text="Counts them next to the game's gem counter while you play."/>
+            </StackPanel>
+          </CheckBox>
           <CheckBox x:Name="AgainstBest" Classes="switch" AutomationProperties.Name="Compare with my best run">
             <StackPanel>
               <TextBlock Text="Compare with my best run" FontWeight="SemiBold"/>

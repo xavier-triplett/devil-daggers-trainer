@@ -35,6 +35,7 @@ public sealed class Dagger
 public sealed class Enemy
 {
     public int Id, From, Until;
+    public int SpawnedBy = -1;   // the parent enemy's ID, or -1 for an arena spawn
     public int? KilledAt;
     public Kind Kind;
     public float Speed;
@@ -51,7 +52,8 @@ public sealed class Enemy
     public readonly List<int> Breaks = [];
 
     // Health of one part, how many parts, and whether the parts are gems you have to aim for.
-    public (int Health, int Parts, bool Gems) Body => Kind switch
+    public (int Health, int Parts, bool Gems) Body => BodyOf(Kind);
+    internal static (int Health, int Parts, bool Gems) BodyOf(Kind kind) => kind switch
     {
         Kind.SkullI => (1, 1, false), Kind.SkullII => (5, 1, false), Kind.SkullIII => (10, 1, false), Kind.Spiderling => (3, 1, false), Kind.SkullIV => (100, 1, false),
         Kind.SquidI => (10, 1, true), Kind.SquidII => (10, 2, true), Kind.SquidIII => (30, 3, true), Kind.SpiderI => (25, 1, true), Kind.SpiderII => (200, 1, true),
@@ -235,7 +237,7 @@ public sealed class Replay
                         Daggers.Add(dagger);
                         break;
                     }
-                    Enemy enemy = new() { Id = id, From = tick, Kind = KindOf(type, type == 6 ? s[4] : (byte)0) };
+                    Enemy enemy = new() { Id = id, From = tick, Kind = KindOf(type, s), SpawnedBy = BitConverter.ToInt32(s) };
                     if (type == 6) { enemy.Speed = BitConverter.ToSingle(s[41..]); enemy.Seen.Add((tick, Place(s[5..]))); }
                     else if (type != 11) enemy.Seen.Add((tick, new Vector3(BitConverter.ToSingle(s[4..]), BitConverter.ToSingle(s[8..]), BitConverter.ToSingle(s[12..]))));
                     enemies[id] = enemy;
@@ -343,10 +345,10 @@ public sealed class Replay
         e.Until = e.KilledAt ?? (e.IsSkull ? last + SkullGap + 15 : Ticks.Count);
     }
 
-    private static Kind KindOf(int type, byte skull) => type switch
+    internal static Kind KindOf(int type, ReadOnlySpan<byte> spawn) => type switch
     {
         3 => Kind.SquidI, 4 => Kind.SquidII, 5 => Kind.SquidIII, 8 => Kind.SpiderI, 9 => Kind.SpiderII, 7 => Kind.Centipede, 12 => Kind.Gigapede, 15 => Kind.Ghostpede, 11 => Kind.Leviathan, 13 => Kind.Thorn,
-        6 when skull is >= 1 and <= 5 => (Kind)skull,
+        6 when spawn[4] is >= 1 and <= 5 => (Kind)spawn[4],
         _ => Kind.Other,
     };
 

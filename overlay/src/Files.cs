@@ -29,6 +29,7 @@ public sealed class Settings
     public Int32 GigapedeGap { get; set; } = 15;       // the seconds from one wave to the next
     public bool BestDeath { get; set; }                // replays your best run's death, not your last run's
     public Boolean AgainstBest { get; set; } = true;   // gems and homing against your best run, by the game's gem counter
+    public Boolean? NormalCounts { get; set; }         // gems lost, eaten and farmed in the normal game, by the same counter
     public Boolean LateLost { get; set; } = true;      // the gems lost in a late start, by the game's gem counter
     public Boolean LateShotgun { get; set; }           // the shotgun bar in a late start
     public List<MadeArena> Made { get; set; } = [];    // the latest arenas made here, so they are known again next time
@@ -38,7 +39,10 @@ public sealed class Settings
     {
         try
         {
-            return JsonSerializer.Deserialize<Settings>(File.ReadAllText(At)) ?? new();
+            Settings settings = JsonSerializer.Deserialize<Settings>(File.ReadAllText(At)) ?? new();
+            // One switch used to cover both, so settings from then keep the counts the way they were.
+            settings.NormalCounts ??= settings.AgainstBest;
+            return settings;
         }
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { return new(); }
     }

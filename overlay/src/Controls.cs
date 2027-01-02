@@ -190,6 +190,19 @@ public sealed class Controls
     }
 
     /// <summary>
+    /// Whether runs of the normal game show the gems lost, eaten and farmed, next to the game's gem counter.
+    /// </summary>
+    public Boolean NormalCounts
+    {
+        get => _settings.NormalCounts ?? true;
+        set
+        {
+            _settings.NormalCounts = value;
+            Save();
+        }
+    }
+
+    /// <summary>
     /// Whether late starts show how many gems you have lost and spiders have eaten, next to the game's gem counter.
     /// </summary>
     public Boolean LateLost
@@ -243,11 +256,30 @@ public sealed class Controls
         {
             return null;
         }
-        if (game.Arena == Arenas.Late)
+        FarmCount? farm = game.Farm;
+        return GapFor(game.Arena, haul, farm != null && farm.Time <= haul.Time ? farm.Kills : null);
+    }
+
+    /// <summary>
+    /// The comparison and the counts each have their own switch in the normal game.
+    /// The live counts can continue past the end of the best run, or before there is one.
+    /// </summary>
+    public Gap? GapFor(String arena, Haul haul, Int32? farmed)
+    {
+        if (arena == Arenas.Late)
         {
             return LateLost ? new Gap(Gems: null, Homing: 0, HasHoming: false, haul.Lost, haul.Eaten) : null;
         }
-        return AgainstBest ? BestPace?.Against(haul) : null;
+        if (arena != "normal")
+        {
+            return null;
+        }
+        Gap? gap = AgainstBest ? BestPace?.Against(haul) : null;
+        if (!NormalCounts)
+        {
+            return gap == null ? null : gap with { Lost = null, Eaten = 0 };
+        }
+        return gap == null ? new Gap(Gems: null, Homing: 0, HasHoming: false, haul.Lost, haul.Eaten, farmed) : gap with { Farmed = farmed };
     }
 
     /// <summary>

@@ -64,6 +64,8 @@ public static class Program
         Win32.TaskbarIcon taskbarIcon = new();
         using GapWindow gapWindow = new();
         Forms.ToolStripMenuItem fill = new("Fill the screen"), homingHarder = new("Make homing harder as I improve"), blind = new("Blind mode");
+        Forms.ToolStripMenuItem normalCounts = new("Show gems lost, eaten and farmed");
+        normalCounts.Click += (_, _) => Controls.NormalCounts = !Controls.NormalCounts;
         Forms.ToolStripMenuItem againstBest = new("Compare with my best run");
         againstBest.Click += (_, _) => Controls.AgainstBest = !Controls.AgainstBest;
         Forms.ToolStripMenuItem lateShotgun = new("Show shotgun bar in late starts");
@@ -125,6 +127,7 @@ public static class Program
             blind.Checked = Controls.Blind;
             homingHarder.Enabled = !Controls.Blind;
             fill.Checked = Controls.Fill;
+            normalCounts.Checked = Controls.NormalCounts;
             againstBest.Checked = Controls.AgainstBest;
             lateShotgun.Checked = Controls.LateShotgun;
         };
@@ -136,6 +139,7 @@ public static class Program
         menu.Items.Add(start);
         menu.Items.Add("Open the coach", null, (_, _) => Controls.OpenCoach());
         menu.Items.Add(arena);
+        menu.Items.Add(normalCounts);
         menu.Items.Add(againstBest);
         menu.Items.Add(lateShotgun);
         menu.Items.Add(numbers);

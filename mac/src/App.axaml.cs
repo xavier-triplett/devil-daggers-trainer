@@ -213,6 +213,7 @@ public partial class App : Application
             Item("Open the coach", () => _controls.OpenCoach()),
             new NativeMenuItemSeparator(),
             new NativeMenuItem("Arena") { Menu = arenas },
+            Checked("Show gems lost, eaten and farmed", () => _controls.NormalCounts, () => _controls.NormalCounts = !_controls.NormalCounts),
             Checked("Compare with my best run", () => _controls.AgainstBest, () => _controls.AgainstBest = !_controls.AgainstBest),
             Checked("Show shotgun bar in late starts", () => _controls.LateShotgun, () => _controls.LateShotgun = !_controls.LateShotgun),
             new NativeMenuItem("Homing numbers") { Menu = numbers },

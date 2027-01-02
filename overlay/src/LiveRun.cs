@@ -14,7 +14,7 @@ using System.Threading;
 namespace DevilDaggersTrainer;
 
 /// <summary>
-/// The Gigapedes of a run in play and every hit on them.
+/// Gigapede hits and gem-bearing skulls killed from repeat squid waves in a run in play.
 /// </summary>
 public sealed class LiveRun
 {
@@ -22,12 +22,19 @@ public sealed class LiveRun
 
     private readonly Dictionary<Int32, Dagger> _daggers = [];
     private readonly Dictionary<Int32, Enemy> _byId = [];
+    private readonly Dictionary<Int32, Boolean> _hasGushed = [];
+    private readonly Dictionary<Int32, Int32> _regushHealth = [];
     private Int32 _id;
 
     /// <summary>
     /// How many whole ticks have been read.
     /// </summary>
     public Int32 Ticks { get; private set; }
+
+    /// <summary>
+    /// Gems dropped by Skull IIs and IIIs from a squid's second or later wave.
+    /// </summary>
+    public Int32 Farmed { get; private set; }
 
     /// <summary>
     /// Every Gigapede so far, in the order they came in.
@@ -117,15 +124,63 @@ public sealed class LiveRun
                     _byId[_id] = gigapede;
                     Gigapedes.Add(gigapede);
                 }
+                else
+                {
+                    TrackGush(one[1], one[2..]);
+                }
             }
             else if (one[0] == Replay.CST_HIT)
             {
                 Int32 target = BitConverter.ToInt32(one[1..]), by = BitConverter.ToInt32(one[5..]);
-                if (_byId.TryGetValue(target, out Enemy? hit) && _daggers.TryGetValue(by, out Dagger? dagger))
+                if (!_daggers.TryGetValue(by, out Dagger? dagger))
+                {
+                    continue;
+                }
+                if (_byId.TryGetValue(target, out Enemy? hit))
                 {
                     dagger.Part = BitConverter.ToInt32(one[9..]);
                     hit.Hits.Add((Ticks, dagger));
                 }
+                else if (_regushHealth.TryGetValue(target, out Int32 health))
+                {
+                    health -= dagger.Damage;
+                    if (health <= 0)
+                    {
+                        _regushHealth.Remove(target);
+                        Farmed++;
+                    }
+                    else
+                    {
+                        _regushHealth[target] = health;
+                    }
+                }
+            }
+        }
+    }
+
+    // Each Squid I or II releases one gem-bearing skull per wave. Skip the first one at spawn,
+    // even if it lives longer than the skull from the next wave.
+    private void TrackGush(Byte type, ReadOnlySpan<Byte> spawn)
+    {
+        Kind kind = Replay.KindOf(type, spawn);
+        if (kind is Kind.SquidI or Kind.SquidII)
+        {
+            _hasGushed[_id] = false;
+        }
+        else if (kind is Kind.SkullII or Kind.SkullIII)
+        {
+            Int32 squid = BitConverter.ToInt32(spawn);
+            if (!_hasGushed.TryGetValue(squid, out Boolean repeated))
+            {
+                return;
+            }
+            if (repeated)
+            {
+                _regushHealth[_id] = Enemy.BodyOf(kind).Health;
+            }
+            else
+            {
+                _hasGushed[squid] = true;
             }
         }
     }
@@ -187,8 +242,11 @@ public sealed record Segments(Int32[] Left, Int32[] Missed)
     }
 }
 
+// Published together so the counter can reject a previous run's count when the clock restarts.
+internal sealed record FarmCount(Single Time, Int32 Kills);
+
 /// <summary>
-/// Follows the run in play and hands it to the coach page a few times a second.
+/// Follows the run in play and hands it to the gem counter and coach page a few times a second.
 /// </summary>
 public sealed class LiveCoach : IDisposable
 {
@@ -234,9 +292,10 @@ public sealed class LiveCoach : IDisposable
     {
         while (!_stop.Wait(CST_WAIT_MS))
         {
-            Haul? haul = _game.InRun ? _game.Look() : null;
+            Haul? haul = _game.InRun ? _game.Haul ?? _game.Look() : null;
             if (haul == null)
             {
+                _game.Farm = null;
                 if (_shown)
                 {
                     _shown = !Write(haul: null);
@@ -245,6 +304,7 @@ public sealed class LiveCoach : IDisposable
                 continue;
             }
             Boolean followed = Follow(haul.Time);
+            _game.Farm = followed && _game.Arena == "normal" ? new FarmCount(haul.Time, _run.Farmed) : null;
             _shown = true;
             Write(haul, followed);
         }

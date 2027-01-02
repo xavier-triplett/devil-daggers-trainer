@@ -39,7 +39,9 @@ Pick **Normal game** to go back to the regular game. Closing the window keeps th
 | Late start | Starting the normal game at a later second with what you'd hold by then without farming, with some gems farmed on top, or what your best run had |
 | Replay my death | The 30 seconds before your last or best death |
 
-In the normal game, **Compare with my best run** shows how many gems and homing you're ahead or behind next to the game's gem counter. It needs one normal run, or a look at your own replay on the leaderboard.
+In the normal game, **Show gems lost, eaten and farmed** counts them next to the game's gem counter. **Compare with my best run** shows how far ahead or behind your best you are in gems and homing, once you've played a normal run or watched your own leaderboard replay. You can turn each one on or off by itself.
+
+**Farmed** counts the Skull IIs and IIIs you kill from each squid's second and later waves (regushes). Each kill counts once, even if you miss the gem or a spider eats it. The row appears once the trainer catches up with the live replay.
 
 A late start begins with what spawns at that second and leaves out everything from before. You can save a start with its second, hand and gems and go back to it in one click.
 

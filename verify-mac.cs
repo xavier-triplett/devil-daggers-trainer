@@ -186,7 +186,7 @@ static unsafe class VerifyMac
         gap.Draw(canvas =>
         {
             canvas.Clear(SKColors.DimGray);
-            GapWindow.Draw(canvas, new Gap(Gems: 12, Homing: -7, HasHoming: true, Lost: 3, Eaten: 1));
+            GapWindow.Draw(canvas, new Gap(Gems: 12, Homing: -7, HasHoming: true, Lost: 3, Eaten: 1, Farmed: 18));
         });
         Save(gap.Bitmap, pictures, "gap");
         Check(Hud.Pixel.FamilyName == "Pit Serif", "The overlay fell back to a system font.");

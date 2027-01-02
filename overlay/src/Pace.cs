@@ -26,9 +26,9 @@ public sealed record Haul(Single Time, Int32 Gems, Int32 Homing, Int32 Lost, Int
 /// <summary>
 /// How far a run in play is ahead of your best run at the same moment. Below 0 is behind.
 /// Lost and Eaten are not a gap, they are how many gems the run in play has lost so far.
-/// Gems is null when there is nothing to compare with and only those two are shown.
+/// Gems is null without a comparison, and Lost is null when the counts are off. Farmed counts gem-bearing regush skulls killed in the normal game.
 /// </summary>
-public sealed record Gap(Int32? Gems, Int32 Homing, Boolean HasHoming, Int32 Lost, Int32 Eaten);
+public sealed record Gap(Int32? Gems, Int32 Homing, Boolean HasHoming, Int32? Lost, Int32 Eaten, Int32? Farmed = null);
 
 /// <summary>
 /// The gems and homing of one run, tick by tick.

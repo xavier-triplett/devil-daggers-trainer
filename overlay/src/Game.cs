@@ -54,6 +54,9 @@ public sealed unsafe partial class Game : IDisposable
     /// </summary>
     public Haul? Haul => Volatile.Read(ref _haul);
 
+    // Read from the live replay on the coach thread. Null until the events are caught up.
+    internal volatile FarmCount? Farm;
+
     /// <summary>
     /// Whether the game draws its gem counter. True when that can't be told.
     /// </summary>
@@ -160,11 +163,16 @@ public sealed unsafe partial class Game : IDisposable
     {
         if (!followed)
         {
+            Farm = null;
             Volatile.Write(ref _haul, null);
             return;
         }
         Haul? held = _haul;
         Haul now = HaulIn(_stats);
+        if (held == null || now.Time < held.Time)
+        {
+            Farm = null;
+        }
         if (now != held)
         {
             Volatile.Write(ref _haul, now);

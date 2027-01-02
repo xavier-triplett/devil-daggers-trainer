@@ -101,6 +101,7 @@ public partial class ControlWindow : Window
             _controls.LateShotgun = LateShotgun.IsChecked == true;
             Update();
         };
+        NormalCounts.Click += (_, _) => _controls.NormalCounts = NormalCounts.IsChecked == true;
         AgainstBest.Click += (_, _) => _controls.AgainstBest = AgainstBest.IsChecked == true;
         HomingHarder.Click += (_, _) => _controls.HomingHarder = HomingHarder.IsChecked == true;
         Blind.Click += (_, _) =>
@@ -378,12 +379,13 @@ public partial class ControlWindow : Window
     }
 
     /// <summary>
-    /// Shows the switch for comparing with your best run, and which run that is.
+    /// Shows the switches for the counts and for comparing with your best run, and which run that is.
     /// </summary>
-    /// <param name="installed">Whether the normal game is installed, the only one it works in.</param>
+    /// <param name="installed">Whether the normal game is installed, the only one they work in.</param>
     private void ShowAgainstBest(Boolean installed)
     {
-        AgainstBest.Visibility = installed ? Visibility.Visible : Visibility.Collapsed;
+        NormalCounts.Visibility = AgainstBest.Visibility = installed ? Visibility.Visible : Visibility.Collapsed;
+        NormalCounts.IsChecked = _controls.NormalCounts;
         AgainstBest.IsChecked = _controls.AgainstBest;
         Pace? best = _controls.BestPace;
         if (best == null)
@@ -391,7 +393,7 @@ public partial class ControlWindow : Window
             AgainstBestNote.Text = "Play a normal run or watch your leaderboard replay to set a reference.";
             return;
         }
-        AgainstBestNote.Text = $"Show gem and homing differences against your {best.Ticks / 60.0:0.00} s best, and the gems you have lost or spiders have eaten.";
+        AgainstBestNote.Text = $"Show how many gems and homing you are ahead of or behind your {best.Ticks / 60.0:0.00} s best.";
     }
 
     /// <summary>
